@@ -2,7 +2,7 @@
 import { reactive, ref, watch } from 'vue';
 import { useQuestionDependenciesStore } from '~/stores/api/questionDependencies';
 import { useQuestionBankStore } from '~/stores/api/questionBank';
-import { LoaderCircle, Save } from 'lucide-vue-next';
+import { Save } from 'lucide-vue-next';
 
 const props = defineProps<{ initial?: Record<string, any> | null; categories?: Array<{ id: string; name: string }>; saving?: boolean; tutor?: boolean; defaultStatus?: 'draft' | 'active' }>();
 const emit = defineEmits<{ (e: 'submit', payload: Record<string, any>): void }>();
@@ -71,7 +71,7 @@ function submit() {
         <select v-app-select v-model="form.subtest" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Kategori/Topik
-        <select v-app-select v-model="form.category_id" required :disabled="!form.subtest || dependencies.isLoadingCategories" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-60"><option value="" disabled>{{ !form.subtest ? 'Pilih subtes terlebih dahulu' : dependencies.isLoadingCategories ? 'Memuat kategori...' : dependencies.categories.length ? 'Pilih kategori' : 'Belum ada kategori untuk subtes ini.' }}</option><option v-for="item in dependencies.categories" :key="item.id" :value="item.id">{{ item.name }}</option></select>
+        <select v-app-select v-model="form.category_id" required :disabled="!form.subtest || dependencies.isLoadingCategories" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-60"><option value="" disabled>{{ !form.subtest ? 'Pilih subtes terlebih dahulu' : (dependencies.isLoadingCategories || dependencies.categories.length) ? 'Pilih kategori' : 'Belum ada kategori untuk subtes ini.' }}</option><option v-for="item in dependencies.categories" :key="item.id" :value="item.id">{{ item.name }}</option></select><MatriqLoader v-if="dependencies.isLoadingCategories" size="small" label="Memuat kategori" />
         <span v-if="dependencies.categoryError" class="mt-1 block text-xs text-danger-rose">{{ dependencies.categoryError }}</span>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Tingkat Kesulitan
@@ -94,6 +94,6 @@ function submit() {
     </label>
     <label class="block font-label-sm text-label-sm text-on-surface">Gambar pembahasan (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'explanation_image_url')"><img v-if="form.explanation_image_url" :src="form.explanation_image_url" alt="Pratinjau gambar pembahasan" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
     <p v-if="error" role="alert" class="font-body-sm text-body-sm text-danger-rose">{{ error }}</p>
-    <div class="flex justify-end"><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-60"><LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" /><Save v-else class="h-4 w-4" />{{ tutor && !initial ? 'Kirim untuk Review' : 'Simpan Soal' }}</button></div>
+    <div class="flex justify-end"><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" /><Save v-else class="h-4 w-4" />{{ tutor && !initial ? 'Kirim untuk Review' : 'Simpan Soal' }}</button></div>
   </form>
 </template>

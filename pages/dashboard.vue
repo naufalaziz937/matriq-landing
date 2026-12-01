@@ -45,7 +45,7 @@ import OnboardingProfileModal from "~/components/form/OnboardingProfileModal.vue
 
 const config = useRuntimeConfig();
 
-const apiBase = config.public.apiBase || "http://localhost:4000/api";
+const apiBase = config.public.apiBase;
 
 const onboardingStore = useOnboardingStore();
 const userDashboardStore = useUserDashboardStore();
@@ -608,9 +608,9 @@ function adminRoleLabel(role: number | string) {
     <div
       v-if="isDashboardBootstrapping"
       class="mx-auto grid w-full max-w-[1536px] grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
-      aria-label="Memuat dashboard"
+      aria-busy="true"
     >
-      <div class="col-span-12 h-44 animate-pulse rounded-3xl bg-slate-200" />
+      <div class="col-span-12 grid h-44 place-items-center rounded-3xl bg-blue-50"><MatriqLoader size="large" label="Memuat dashboard" /></div>
       <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-8" />
       <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-4" />
     </div>
@@ -998,24 +998,11 @@ function adminRoleLabel(role: number | string) {
       v-else
       class="mx-auto grid w-full max-w-[1536px] flex-1 grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
     >
-      <template v-if="userDashboardStore.error">
-        <div
-        role="alert"
-        class="col-span-12 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-700"
-      >
-        <span>{{ userDashboardStore.error }}</span
-        ><button
-          class="rounded-xl border border-rose-200 px-3 py-1.5"
-          @click="fetchDashboard()"
-        >
-          Coba Lagi
-        </button>
-      </div>
-      </template>
+      <MatriqErrorState v-if="userDashboardStore.error" class="col-span-12" :message="userDashboardStore.error" @retry="fetchDashboard" />
       <template v-else>
       <section
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-8"
-        data-purpose="primary-content-column"
+        data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
       >
         <div
           v-if="userDashboardStore.isLoading"

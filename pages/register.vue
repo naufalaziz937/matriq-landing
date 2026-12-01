@@ -9,7 +9,7 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  Loader2,
+
   CheckCircle2,
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
@@ -428,15 +428,9 @@ async function handleRegister() {
               :disabled="isSubmitting || authStore.isLoading"
               class="flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-[#1D4ED8] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-75"
             >
-              <Loader2
-                v-if="isSubmitting || authStore.isLoading"
-                class="h-4 w-4 animate-spin text-white"
-              />
-              <span>{{
-                isSubmitting || authStore.isLoading
-                  ? "Membuat akun..."
-                  : "Daftar"
-              }}</span>
+              <MatriqLoader size="small"
+                v-if="isSubmitting || authStore.isLoading" />
+              <span>Daftar</span>
             </button>
           </div>
         </form>

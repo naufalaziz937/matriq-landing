@@ -106,7 +106,39 @@ const routes = [
     await page.getByRole('heading', { name: 'Latihan Selesai', exact: true }).waitFor();
     await page.goto(baseUrl + '/practice/session/1?view=review');
     await page.getByRole('link', { name: '1', exact: true }).waitFor();
+    let releaseHistory;
+    const waitForHistory = new Promise(resolve => { releaseHistory = resolve; });
+    await page.route('**/api/user/tryout-recap/history?*', async route => {
+      const params = new URL(route.request().url()).searchParams;
+      for (const key of ['platform','date_from','date_to']) assert.equal(params.has(key), false);
+      await waitForHistory;
+      await route.fulfill({ json:{success:true,data:fixture['/user/tryout-recap/history']} });
+    });
+    await page.goto(baseUrl + '/tryout-recap');
+    const history = page.locator('section[aria-busy="true"]').filter({ hasText:'Riwayat Rekap' });
+    const dots = history.locator('.matriq-loader__dot');
+    try {
+      await dots.first().waitFor();
+      assert.equal(await dots.count(),3);
+      assert.equal(await dots.first().evaluate(el => getComputedStyle(el).animationName),'none');
+      assert.equal(await page.getByText('Belum ada riwayat rekap.', { exact:false }).isVisible(),false);
+    } finally { releaseHistory(); }
+    await page.getByText('Belum ada riwayat rekap.', { exact:false }).waitFor();
+
+    let dashboardAttempts = 0;
+    await page.route('**/api/user/dashboard', async route => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (++dashboardAttempts === 1) return route.fulfill({status:500,json:{success:false,message:'Dashboard tidak tersedia.'}});
+      return route.fulfill({json:{success:true,data:fixture['/user/dashboard']}});
+    });
+    await page.goto(baseUrl + '/dashboard');
+    const retry = page.getByRole('alert').filter({hasText:'Dashboard tidak tersedia.'}).getByRole('button',{name:'Coba Lagi'});
+    await retry.waitFor();
+    const beforeRetry = dashboardAttempts;
+    await retry.click();
+    await page.getByText('10 / 20 Soal', {exact:false}).first().waitFor();
+    assert.equal(dashboardAttempts,beforeRetry+1);
     assert.deepEqual(errors, []);
-    console.log('Filter, configuration, dialog Escape, review numbering, and console passed');
+    console.log('Practice flow, history loader and empty state, dashboard retry, and console passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  AlertCircle, Check, ChevronLeft, ChevronRight, LoaderCircle, Pencil,
+  AlertCircle, Check, ChevronLeft, ChevronRight, Pencil,
   Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, Users, X,
 } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
@@ -21,7 +21,7 @@ type UserRow = {
 };
 
 const authStore = useAuthStore();
-const apiBase = useRuntimeConfig().public.apiBase || 'http://localhost:4000/api';
+const apiBase = useRuntimeConfig().public.apiBase;
 const users = ref<UserRow[]>([]);
 const loading = ref(false);
 const saving = ref(false);
@@ -226,7 +226,7 @@ onMounted(async () => {
       <p v-if="notice" role="status" class="mb-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700"><Check class="h-4 w-4" />{{ notice }}</p>
       <p v-if="error && !showForm && !deleteTarget" role="alert" class="mb-4 flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"><AlertCircle class="h-4 w-4" />{{ error }}</p>
 
-      <div v-if="loading" class="flex items-center justify-center gap-2 py-16 text-sm font-semibold text-slate-500"><LoaderCircle class="h-5 w-5 animate-spin" /> Memuat pengguna...</div>
+      <div v-if="loading" class="flex items-center justify-center gap-2 py-16 text-sm font-semibold text-slate-500"><MatriqLoader size="small" /></div>
       <div v-else-if="!users.length" class="flex flex-col items-center py-12 text-center">
         <img src="/mascot/memandang.svg" alt="Maskot MatrIQ mencari pengguna" class="mb-3 h-28 w-28 object-contain">
         <h2 class="text-base font-bold text-slate-900">Pengguna tidak ditemukan</h2>
@@ -265,12 +265,12 @@ onMounted(async () => {
           <label class="text-xs font-bold text-slate-700">{{ isEditing ? 'Password Baru (opsional)' : 'Password' }} <input v-model="form.password" type="password" :required="!isEditing" minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
           <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><input v-model="form.is_activate" type="checkbox" class="h-4 w-4 accent-blue-600"> Akun aktif</label>
           <p v-if="error" role="alert" class="flex items-center gap-2 text-sm font-semibold text-red-600 sm:col-span-2"><AlertCircle class="h-4 w-4" />{{ error }}</p>
-          </div><footer><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></footer>
+          </div><footer><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></footer>
       </form>
     </div>
 
     <div v-if="deleteTarget" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4" @click.self="deleteTarget = null">
-      <div role="alertdialog" aria-modal="true" v-app-modal aria-label="Konfirmasi hapus user" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h2 class="text-lg font-extrabold text-slate-900">Hapus pengguna?</h2><p class="mt-2 text-sm text-slate-500">Akun <strong>{{ deleteTarget.nama }}</strong> akan dihapus permanen.</p><p v-if="error" role="alert" class="mt-3 text-sm font-semibold text-red-600">{{ error }}</p><div class="mt-6 flex justify-end gap-2"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600" @click="deleteTarget = null">Batal</button><button type="button" :disabled="deleting" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60" @click="deleteUser"><LoaderCircle v-if="deleting" class="h-4 w-4 animate-spin" />Hapus User</button></div></div>
+      <div role="alertdialog" aria-modal="true" v-app-modal aria-label="Konfirmasi hapus user" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h2 class="text-lg font-extrabold text-slate-900">Hapus pengguna?</h2><p class="mt-2 text-sm text-slate-500">Akun <strong>{{ deleteTarget.nama }}</strong> akan dihapus permanen.</p><p v-if="error" role="alert" class="mt-3 text-sm font-semibold text-red-600">{{ error }}</p><div class="mt-6 flex justify-end gap-2"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600" @click="deleteTarget = null">Batal</button><button type="button" :disabled="deleting" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60" @click="deleteUser"><MatriqLoader size="small" v-if="deleting" />Hapus User</button></div></div>
     </div>
   </div>
 </template>

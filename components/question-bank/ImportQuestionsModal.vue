@@ -7,7 +7,7 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   AlertCircle,
-  LoaderCircle,
+
 } from "lucide-vue-next";
 import { useQuestionBankStore } from "~/stores/api/questionBank";
 
@@ -424,7 +424,7 @@ function reset() {
           class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
           @click="validateFile"
         >
-          <LoaderCircle v-if="validating" class="h-4 w-4 animate-spin" />
+          <MatriqLoader size="small" v-if="validating" />
           <Upload v-else class="h-4 w-4" />
           {{ validating ? "Memvalidasi..." : "Parse & Validasi" }}
         </button>
@@ -435,7 +435,7 @@ function reset() {
           class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
           @click="doImport"
         >
-          <LoaderCircle v-if="importing" class="h-4 w-4 animate-spin" />
+          <MatriqLoader size="small" v-if="importing" />
           <Upload v-else class="h-4 w-4" />
           {{ importing ? "Mengimpor..." : `Import ${preview.valid} Soal` }}
         </button>

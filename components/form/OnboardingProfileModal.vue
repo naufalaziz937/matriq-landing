@@ -285,11 +285,7 @@
                     class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
                   >
                     <option disabled value="">
-                      {{
-                        isLoadingProvince
-                          ? "Memuat provinsi..."
-                          : "Pilih provinsi"
-                      }}
+                      Pilih provinsi
                     </option>
 
                     <option
@@ -299,7 +295,7 @@
                     >
                       {{ province.nama }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingProvince" size="small" />
                 </div>
 
                 <!-- KOTA / KAB -->
@@ -322,9 +318,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingCity
-                          ? "Memuat kota / kabupaten..."
-                          : !form.provinsi
+                        !form.provinsi
                             ? "Pilih provinsi terlebih dahulu"
                             : "Pilih kota / kabupaten"
                       }}
@@ -337,7 +331,7 @@
                     >
                       {{ city.label || `${city.jenis} ${city.nama}` }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingCity" size="small" />
                 </div>
               </div>
             </section>
@@ -382,7 +376,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingKampus ? "Memuat kampus..." : "Pilih kampus"
+                        "Pilih kampus"
                       }}
                     </option>
 
@@ -397,7 +391,7 @@
                           : item.nama
                       }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingKampus" size="small" />
                 </div>
 
                 <!-- PRODI -->
@@ -420,9 +414,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingProdi
-                          ? "Memuat program studi..."
-                          : !form.kampus_id
+                        !form.kampus_id
                             ? "Pilih kampus terlebih dahulu"
                             : "Pilih program studi"
                       }}
@@ -435,7 +427,7 @@
                     >
                       {{ item.nama }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingProdi" size="small" />
                 </div>
 
                 <!-- TARGET SCORE -->
@@ -505,28 +497,9 @@
               </template>
 
               <template v-else>
-                <svg
-                  class="w-4 h-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  />
+                <MatriqLoader size="small" label="Menyimpan profil" />
 
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-
-                <span> Menyimpan... </span>
+                <span>  </span>
               </template>
             </button>
           </div>

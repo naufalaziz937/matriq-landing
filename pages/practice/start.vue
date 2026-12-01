@@ -96,7 +96,7 @@ onMounted(async () => {
     <PageHero title="Pilih subtes latihan" description="Pilih bidang yang ingin kamu latih, lalu atur topik, level, dan durasinya." mascot="thumbs">
       <template #actions><NuxtLink to="/practice" class="learning-action learning-action--quiet"><ArrowLeft class="size-4" /> Practice Analytics</NuxtLink></template>
     </PageHero>
-    <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status">Memuat daftar subtes…</p>
+    <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
     <div v-else-if="store.error && !store.subtests.length" class="learning-card space-y-2" role="alert">
       <p>{{ store.error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button>
     </div>
@@ -126,7 +126,7 @@ onMounted(async () => {
             </div>
           </fieldset>
           <fieldset class="min-w-0" :disabled="choosing"><legend class="mb-2 text-sm font-bold">Kategori soal</legend>
-            <p v-if="choosing" role="status" class="text-sm text-slate-600">Memuat kategori…</p>
+            <p v-if="choosing" role="status" class="text-sm text-slate-600"><MatriqLoader /></p>
             <p v-else-if="!store.categories.length" class="text-sm text-slate-600">Belum ada kategori yang tersedia.</p>
             <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <label v-for="category in store.categories" :key="category.id" class="flex min-w-0 items-center gap-2 rounded-xl border border-blue-100 p-3 text-sm has-[:checked]:bg-blue-50">

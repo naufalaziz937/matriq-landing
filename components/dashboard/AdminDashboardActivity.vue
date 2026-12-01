@@ -24,7 +24,7 @@ onMounted(load);
       <h2 id="admin-activity-title" class="font-extrabold text-blue-900">Aktivitas platform</h2>
       <button type="button" class="learning-action learning-action--quiet" :disabled="loading" @click="load"><RefreshCw class="size-4" /> Muat ulang</button>
     </div>
-    <p v-if="loading" class="learning-card motion-safe:animate-pulse" role="status">Memuat aktivitas…</p>
+    <p v-if="loading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
     <div v-else class="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <article class="learning-card">
         <h3 class="flex items-center gap-2 font-bold"><ChartNoAxesCombined class="size-5 text-blue-700" /> Pengguna baru · 30 hari</h3>

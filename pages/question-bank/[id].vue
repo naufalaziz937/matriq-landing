@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { ArrowLeft, LoaderCircle, Pencil, RefreshCw } from 'lucide-vue-next';
+import { ArrowLeft, Pencil, RefreshCw } from 'lucide-vue-next';
 import QuestionForm from '~/components/question-bank/QuestionForm.vue';
 import { useAuthStore } from '~/stores/api/auth';
 import { useQuestionBankStore } from '~/stores/api/questionBank';
@@ -55,7 +55,7 @@ onMounted(async () => {
   <div v-if="ready" class="mx-auto w-full max-w-[1536px] px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pb-10">
     <NuxtLink to="/question-bank" class="mb-5 inline-flex items-center gap-2 font-label-sm text-label-sm text-primary-container"><ArrowLeft class="h-4 w-4" />Kembali ke Bank Soal</NuxtLink>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 class="font-headline-md text-headline-md text-on-surface">{{ isEditing ? 'Edit Soal' : 'Detail Soal' }}</h1><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Soal #{{ route.params.id }}</p></div><NuxtLink v-if="!isEditing && question && canAccessPage(authStore.user?.role, 'question.update')" :to="`/question-bank/${route.params.id}?edit=1`" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white"><Pencil class="h-4 w-4" />Edit Soal</NuxtLink></div>
-    <div v-if="loading" class="flex items-center gap-2 rounded-3xl border border-soft-blue bg-surface-white p-6 font-body-sm text-body-sm text-on-surface-variant"><LoaderCircle class="h-5 w-5 animate-spin" />Memuat soal...</div>
+    <div v-if="loading" class="flex items-center gap-2 rounded-3xl border border-soft-blue bg-surface-white p-6 font-body-sm text-body-sm text-on-surface-variant"><MatriqLoader size="small" /></div>
     <div v-else-if="error && !question" role="alert" class="rounded-3xl border border-soft-blue bg-surface-white p-6"><p class="font-body-sm text-body-sm text-danger-rose">{{ error }}</p><button type="button" class="mt-4 inline-flex items-center gap-2 font-label-sm text-label-sm text-primary-container" @click="loadQuestion"><RefreshCw class="h-4 w-4" />Coba Lagi</button></div>
     <template v-else-if="question">
       <p v-if="error" role="alert" class="mb-4 rounded-2xl bg-danger-soft px-4 py-3 font-body-sm text-body-sm text-danger-rose">{{ error }}</p>

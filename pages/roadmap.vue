@@ -31,7 +31,7 @@ onMounted(async () => { if (await authorize()) await load(); });
   <div class="learning-page space-y-4">
     <PageHero title="Roadmap Belajar" description="Satu tahap demi satu tahap menuju SNBT." mascot="slide" />
 
-    <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status">Memuat perjalanan belajar…</p>
+    <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
     <div v-else-if="store.error" class="learning-card space-y-2" role="alert">
       <p>{{ store.error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button>
     </div>

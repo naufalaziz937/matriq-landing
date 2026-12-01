@@ -315,7 +315,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
         </aside>
 
         <footer class="flex min-w-0 flex-wrap items-center gap-2 border-t border-soft-blue pt-4 xl:col-span-2">
-          <button type="submit" class="rounded-xl bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="(!dirty(tab) && (tab !== 'announcement' || Boolean(announcementId))) || saving">{{ saving ? 'Menyimpan…' : 'Simpan perubahan' }}</button>
+          <button type="submit" class="rounded-xl bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="(!dirty(tab) && (tab !== 'announcement' || Boolean(announcementId))) || saving"><MatriqLoader v-if="saving" size="small" /><template v-else>Simpan perubahan</template></button>
           <button type="button" :class="button" class="disabled:opacity-50" :disabled="!dirty(tab) || saving" @click="reset">Batalkan perubahan</button>
           <p v-if="error" role="alert" class="text-sm font-semibold text-rose-700">{{ error }}</p>
           <p role="status" class="text-sm text-slate-700">{{ dirty(tab) ? 'Draf belum diterapkan.' : notice }}</p>

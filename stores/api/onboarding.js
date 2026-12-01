@@ -18,7 +18,7 @@ export const useOnboardingStore = defineStore("onboarding", {
   actions: {
     getApiBase() {
       const config = useRuntimeConfig();
-      return config.public.apiBase || "http://localhost:4000/api";
+      return config.public.apiBase;
     },
 
     async fetchProvinces() {

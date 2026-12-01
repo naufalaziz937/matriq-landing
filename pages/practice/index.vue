@@ -85,7 +85,7 @@ onMounted(async () => {
         </select>
       </label>
     </div>
-    <div v-if="!ready || loading" role="status" class="learning-card motion-safe:animate-pulse">Memuat statistik latihan…</div>
+    <div v-if="!ready || loading" role="status" class="learning-card motion-safe:animate-pulse"><MatriqLoader /></div>
     <div v-else-if="error" role="alert" class="learning-card flex flex-wrap items-center justify-between gap-3"><p>{{ error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button></div>
     <section v-else-if="!data?.summary.sessions" class="learning-card py-8 text-center">
       <img src="/mascot/duduk-nobg.svg" width="112" height="112" alt="" class="mx-auto mb-3 size-24 object-contain">

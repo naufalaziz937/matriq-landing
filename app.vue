@@ -10,12 +10,9 @@
         <img
           src="/mascot/logo-teks.svg"
           alt="MatrIQ"
-          class="h-20 w-auto animate-pulse object-contain"
+          class="h-16 w-auto object-contain"
         >
-        <div class="h-1.5 w-32 overflow-hidden rounded-full bg-blue-100">
-          <div class="h-full w-1/2 animate-pulse rounded-full bg-blue-600" />
-        </div>
-        <p class="text-sm font-medium text-slate-500">Menyiapkan MatrIQ...</p>
+        <MatriqLoader size="large" label="Menyiapkan MatrIQ" />
       </div>
     </div>
 
@@ -45,12 +42,7 @@
         class="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-6"
         role="status"
         aria-label="Menyiapkan MatrIQ"
-      >
-        <img
-          src="/mascot/logo-teks.svg"
-          alt="MatrIQ"
-          class="h-20 w-auto animate-pulse object-contain"
-        >
+      ><MatriqLoader size="large" label="Menyiapkan MatrIQ" />
       </div>
     </template>
   </ClientOnly>

@@ -7,7 +7,7 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  Loader2,
+
   CheckCircle2,
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
@@ -304,11 +304,8 @@ async function handleForgotPassword() {
             :disabled="authStore.isLoading"
             class="mt-2 flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-blue-600/30 active:scale-[0.985] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Loader2
-              v-if="authStore.isLoading"
-              class="h-4 w-4 animate-spin text-white"
-            />
-            <span>{{ authStore.isLoading ? "Memproses..." : "Masuk" }}</span>
+            <MatriqLoader size="small"
+              v-if="authStore.isLoading" /><span>Masuk</span>
           </button>
         </form>
 

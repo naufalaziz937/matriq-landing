@@ -74,7 +74,7 @@
 
         <!-- Step 2 & 3: Loading Progress -->
         <div v-if="currentStep === 2 || currentStep === 3" class="py-12 text-center space-y-4">
-          <div class="w-16 h-16 rounded-full border-4 border-blue-100 border-t-blue-600 animate-spin mx-auto"></div>
+          <MatriqLoader />
           <div>
             <h4 class="text-base font-bold text-slate-800">
               {{ currentStep === 2 ? 'Mengekstrak teks & gambar dokumen...' : 'AI sedang menyusun taksonomi & opsi soal...' }}
