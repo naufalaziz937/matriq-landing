@@ -1,4 +1,6 @@
 <script setup>
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+const branding = useSupportSettingsStore();
 import {
   Mail,
   Lock,
@@ -26,6 +28,7 @@ useHead({
 
 const route = useRoute();
 const authStore = useAuthStore();
+const { $appDialog } = useNuxtApp();
 
 const email = ref("");
 const password = ref("");
@@ -77,10 +80,12 @@ async function handleLogin() {
   }
 }
 
-function handleForgotPassword() {
-  alert(
-    "Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.",
-  );
+async function handleForgotPassword() {
+  await $appDialog.alert({
+    type: 'info',
+    title: 'Lupa kata sandi?',
+    message: 'Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.',
+  });
 }
 </script>
 
@@ -135,8 +140,8 @@ function handleForgotPassword() {
         aria-label="Beranda MatrIQ"
       >
         <img
-          src="/mascot/logo-teks.svg"
-          alt="MatrIQ Logo"
+          :src="branding.logo"
+          :alt="branding.name"
           class="h-9 sm:h-10 w-auto object-contain drop-shadow-sm"
         />
       </NuxtLink>
@@ -313,7 +318,7 @@ function handleForgotPassword() {
         >
           Belum punya akun?
           <NuxtLink
-            to="/register"
+            v-if="branding.users.registration_enabled !== false" to="/register"
             class="ml-1 font-bold text-blue-600 hover:text-blue-700 hover:underline"
           >
             Daftar

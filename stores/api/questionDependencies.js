@@ -3,8 +3,8 @@ import { useAuthStore } from '~/stores/api/auth';
 
 export const useQuestionDependenciesStore = defineStore('questionDependencies', {
   state: () => ({
-    categories: [], materials: [], isLoadingCategories: false, isLoadingMaterials: false,
-    categoryError: '', materialError: '', categoryRequestId: 0, materialRequestId: 0,
+    categories: [], isLoadingCategories: false,
+    categoryError: '', categoryRequestId: 0,
   }),
   actions: {
     request(path, query) {
@@ -13,7 +13,7 @@ export const useQuestionDependenciesStore = defineStore('questionDependencies', 
     },
     async fetchCategories(subtest) {
       const current = ++this.categoryRequestId;
-      this.categories = []; this.materials = []; this.categoryError = '';
+      this.categories = []; this.categoryError = '';
       if (!subtest) return;
       this.isLoadingCategories = true;
       try {
@@ -22,18 +22,6 @@ export const useQuestionDependenciesStore = defineStore('questionDependencies', 
       } catch (error) {
         if (current === this.categoryRequestId) this.categoryError = error?.data?.message || 'Gagal memuat kategori.';
       } finally { if (current === this.categoryRequestId) this.isLoadingCategories = false; }
-    },
-    async fetchMaterials(subtest, categoryId) {
-      const current = ++this.materialRequestId;
-      this.materials = []; this.materialError = '';
-      if (!subtest || !categoryId) return;
-      this.isLoadingMaterials = true;
-      try {
-        const response = await this.request('/question-materials', { subtest, category_id: categoryId });
-        if (current === this.materialRequestId) this.materials = Array.isArray(response?.data) ? response.data : [];
-      } catch (error) {
-        if (current === this.materialRequestId) this.materialError = error?.data?.message || 'Gagal memuat materi aktif.';
-      } finally { if (current === this.materialRequestId) this.isLoadingMaterials = false; }
     },
   },
 });

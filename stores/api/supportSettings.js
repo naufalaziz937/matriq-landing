@@ -1,20 +1,39 @@
 import { defineStore } from 'pinia';
+import { useAuthStore } from '~/stores/api/auth';
 
 export const useSupportSettingsStore = defineStore('supportSettings', {
-  state: () => ({ loaded: false, isLoading: false, whatsapp: '', instagram: '', appVersion: '' }),
+  state: () => ({ loaded: false, isLoading: false, data: {}, fetchedAt: 0, token: null }),
+  getters: {
+    general: state => state.data.general || {},
+    system: state => state.data.system || {},
+    users: state => state.data.users || {},
+    whatsapp() { return this.general.support_whatsapp || ''; },
+    instagram() { return this.general.support_instagram || ''; },
+    appVersion() { return this.general.app_version || ''; },
+    name() { return this.general.app_name || 'MatrIQ'; },
+    logo() { return this.general.app_logo || '/mascot/logo-teks.svg'; },
+  },
   actions: {
-    async fetchOnce() {
-      if (this.loaded || this.isLoading) return;
+    async fetchOnce(force = false) {
+      const auth = useAuthStore();
+      const token = auth.token || null;
+      if (this.isLoading || (!force && this.loaded && this.token === token && Date.now() - this.fetchedAt < 30000)) return;
+      if (token !== this.token) this.data = {};
       this.isLoading = true;
       try {
-        const response = await $fetch('/settings/public', { baseURL: useRuntimeConfig().public.apiBase });
-        const general = response.data?.general || {};
-        this.whatsapp = general.support_whatsapp || '';
-        this.instagram = general.support_instagram || '';
-        this.appVersion = general.app_version || '';
+        const response = await $fetch('/settings/public', {
+          baseURL: useRuntimeConfig().public.apiBase,
+          headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+        });
+        this.data = response.data || {};
+        this.token = token;
+        this.fetchedAt = Date.now();
         this.loaded = true;
-      } catch { /* Runtime config remains available when public settings are offline. */ }
-      finally { this.isLoading = false; }
+      } catch { /* Keep the last successful configuration during a transient outage. */ }
+      finally {
+        this.isLoading = false;
+        if ((auth.token || null) !== token) void this.fetchOnce(true);
+      }
     },
   },
 });

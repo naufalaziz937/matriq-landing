@@ -1,7 +1,7 @@
 <template>
   <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-card card-hover-lift select-none" data-purpose="overall-progress">
     <div class="flex items-center justify-between mb-4">
-      <h3 class="text-base font-bold text-slate-900">Progres Keseluruhan</h3>
+      <h3 class="text-base font-bold text-slate-900">Target Soal Hari Ini</h3>
       <a v-if="showViewAll" class="text-xs font-semibold text-blue-600 hover:underline cursor-pointer" @click="$emit('view-all-progress')">
         Lihat Semua
       </a>

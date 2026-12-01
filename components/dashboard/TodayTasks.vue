@@ -67,7 +67,7 @@
       class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in"
       @click.self="showAddModal = false"
     >
-      <div class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
+      <div role="dialog" aria-modal="true" aria-label="Tambah target hari ini" v-app-modal="() => showAddModal = false" class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <h4 class="text-base font-bold text-slate-900">Tambah Target Hari Ini</h4>
           <button @click="showAddModal = false" class="text-slate-400 hover:text-slate-600">
@@ -77,12 +77,12 @@
 
         <form @submit.prevent="handleAddTask" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Materi / Subtes UTBK</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subtes / Kategori Soal</label>
             <input
               v-model="newTask.title"
               type="text"
               required
-              placeholder="Contoh: Fisika - Dinamika Gerak"
+              placeholder="Contoh: PU - Penarikan Kesimpulan"
               class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
             />
           </div>

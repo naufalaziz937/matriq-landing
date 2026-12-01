@@ -1,194 +1,70 @@
-<script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import {
-  Headset,
-  X,
-  CircleAlert,
-  Instagram,
-  MessageCircle,
-} from "lucide-vue-next";
-import { useSupportSettingsStore } from "~/stores/api/supportSettings";
-import { contactConfig } from "~/config/contact";
-
+<script setup>
+import { useAuthStore } from '~/stores/api/auth';
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const store = useSupportSettingsStore();
-const config = useRuntimeConfig();
+const auth = useAuthStore();
 const route = useRoute();
-const isOpen = ref(false);
-const root = ref<HTMLElement | null>(null);
-const notice = ref("");
-const whatsapp = computed(
-  () => store.whatsapp || config.public.supportWhatsapp || contactConfig.whatsapp.phone,
-);
-const instagram = computed(
-  () => store.instagram || config.public.supportInstagram || contactConfig.instagram.username || contactConfig.instagram.url,
-);
-const whatsappUrl = computed(() => {
-  const number = String(whatsapp.value).replace(/[^0-9]/g, "");
-  if (number.length < 8 || number.length > 15) return "";
-  return `https://wa.me/${number}?text=${encodeURIComponent(contactConfig.whatsapp.message)}`;
+const open = ref(false);
+const now = ref(new Date());
+const settings = computed(() => store.general);
+const allowed = computed(() => {
+  if (settings.value.support_enabled === false || !store.loaded) return false;
+  const surface = settings.value.support_surface;
+  if (store.system.maintenance_mode && route.path !== '/login') return Boolean(store.system.maintenance_support);
+  if (['/login','/register'].includes(route.path)) return surface === 'Login dan maintenance';
+  if (surface === 'Login dan maintenance') return false;
+  return surface === 'Siswa' ? Number(auth.user?.role) === 2 :
+    surface === 'Tutor' ? Number(auth.user?.role) === 3 : [1,2,3].includes(Number(auth.user?.role));
 });
-const instagramUrl = computed(() => {
-  const source = String(instagram.value).trim();
-  if (/^[a-zA-Z0-9._]{1,30}$/.test(source))
-    return `https://www.instagram.com/${source}/`;
-  try {
-    const url = new URL(source);
-    if (
-      url.protocol === "https:" &&
-      ["instagram.com", "www.instagram.com"].includes(url.hostname) &&
-      /^\/[a-zA-Z0-9._]{1,30}\/?$/.test(url.pathname)
-    )
-      return url.href;
-  } catch {
-    /* Invalid configuration is treated as unavailable. */
-  }
-  return "";
+const inHours = computed(() => {
+  const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now.value);
+  const get = key => parts.find(part => part.type === key)?.value;
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const day = days.indexOf(get('weekday'));
+  const time = get('hour') + ':' + get('minute');
+  const start = settings.value.support_opens, end = settings.value.support_closes;
+  const allowedDay = index => settings.value.support_days === 'Setiap hari' || (index > 0 && (index < 6 || settings.value.support_days === 'Senin–Sabtu'));
+  if (!start || !end || start === end) return false;
+  if (start < end) return allowedDay(day) && time >= start && time < end;
+  return (allowedDay(day) && time >= start) || (allowedDay((day + 6) % 7) && time < end);
 });
-function external(url: string, label: string) {
-  if (!url) {
-    notice.value = `${label} belum tersedia. Silakan coba lagi nanti.`;
-    return;
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-  isOpen.value = false;
-  notice.value = "";
-}
-async function openInfo() {
-  isOpen.value = false;
-  notice.value = "";
-  await navigateTo('/about');
-}
-function outside(event: MouseEvent) {
-  if (
-    root.value &&
-    !root.value.contains(event.target as Node)
-  )
-    isOpen.value = false;
-}
-function keydown(event: KeyboardEvent) {
-  if (event.key === "Escape") {
-    isOpen.value = false;
-  }
-}
-watch(
-  () => route.fullPath,
-  () => {
-    isOpen.value = false;
-    notice.value = "";
-  },
-);
-onMounted(() => {
-  store.fetchOnce();
-  document.addEventListener("click", outside);
-  document.addEventListener("keydown", keydown);
+const links = computed(() => {
+  let number = store.whatsapp.replace(/\D/g,'');
+  if (number.startsWith('0')) number = '62' + number.slice(1);
+  const instagram = /^[A-Za-z0-9._]{1,30}$/.test(store.instagram) ? 'https://www.instagram.com/' + store.instagram : store.instagram;
+  return [
+    ['WhatsApp', /^[1-9]\d{7,14}$/.test(number) ? 'https://wa.me/' + number + '?text=' + encodeURIComponent(settings.value.support_message || '') : ''],
+    ['Email', settings.value.support_email && 'mailto:' + settings.value.support_email],
+    ['Instagram', instagram?.startsWith('https://www.instagram.com/') || instagram?.startsWith('https://instagram.com/') ? instagram : ''],
+    ['Pusat bantuan', settings.value.support_help],
+  ].filter(([,href]) => href);
 });
-onUnmounted(() => {
-  document.removeEventListener("click", outside);
-  document.removeEventListener("keydown", keydown);
-});
+watch(() => route.path, () => { open.value = false; });
+let timer;
+onMounted(() => { timer = setInterval(() => { now.value = new Date(); }, 30000); });
+onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-5 z-[44] flex flex-col items-end gap-3 lg:bottom-6 lg:right-6 lg:z-40"
-    aria-label="Bantuan MatrIQ"
-  >
-    <Transition name="support-actions">
-      <div v-if="isOpen" class="flex flex-col items-end gap-2.5">
-        <button
-          type="button"
-          aria-label="Hubungi MatrIQ melalui WhatsApp"
-          title="WhatsApp"
-          class="group flex items-center gap-2"
-          @click.stop="external(whatsappUrl, 'WhatsApp')"
-        >
-          <span
-            class="rounded-full border border-slate-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm"
-            >WhatsApp</span
-          ><span
-            class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform group-hover:scale-105 group-active:scale-95"
-            ><MessageCircle class="h-5 w-5"
-          /></span>
-        </button>
-        <button
-          type="button"
-          aria-label="Buka Instagram MatrIQ"
-          title="Instagram"
-          class="group flex items-center gap-2"
-          @click.stop="external(instagramUrl, 'Instagram')"
-        >
-          <span
-            class="rounded-full border border-slate-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm"
-            >Instagram</span
-          ><span
-            class="flex h-12 w-12 items-center justify-center rounded-full bg-pink-600 text-white shadow-lg transition-transform group-hover:scale-105 group-active:scale-95"
-            ><Instagram class="h-5 w-5"
-          /></span>
-        </button>
-        <button
-          type="button"
-          aria-label="Tentang MatrIQ"
-          title="Tentang MatrIQ"
-          class="group flex items-center gap-2"
-          @click.stop="openInfo"
-        >
-          <span
-            class="rounded-full border border-slate-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm"
-            >Tentang MatrIQ</span
-          ><span
-            class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500 text-white shadow-lg transition-transform group-hover:scale-105 group-active:scale-95"
-            ><CircleAlert class="h-5 w-5"
-          /></span>
-        </button>
+  <div v-if="allowed">
+    <button type="button" class="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-4 z-40 rounded-full bg-blue-700 px-4 py-2 text-sm font-bold text-white shadow-lg lg:bottom-5" :aria-expanded="open" @click="open = true">Bantuan</button>
+    <Teleport to="body">
+      <div v-if="open" class="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-3" @click.self="open = false">
+        <section v-app-modal="() => open = false" role="dialog" aria-modal="true" aria-labelledby="help-title" class="flex max-h-[85dvh] w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-xl">
+          <header class="shrink-0 bg-blue-50 px-4 py-3"><h2 id="help-title" class="font-bold text-blue-950">{{ settings.support_name }}</h2></header>
+          <div class="min-h-0 overflow-y-auto break-words p-4 text-sm">
+            <img src="/mascot/belajar.svg" alt="" class="h-14 w-14">
+            <p class="mt-2 font-semibold text-blue-950">{{ inHours ? 'Dalam jam operasional' : 'Di luar jam operasional' }}</p>
+            <p>{{ settings.support_days }} · {{ settings.support_opens }}–{{ settings.support_closes }} WIB</p>
+            <p class="my-2">{{ inHours ? settings.support_welcome : settings.support_offline }}</p>
+            <div class="flex flex-wrap gap-2">
+              <a v-for="[label,href] in links" :key="label" :href="href" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-amber-50 px-3 py-2 font-semibold text-blue-900">{{ label }}</a>
+              <p v-if="!links.length">Kanal kontak belum tersedia.</p>
+            </div>
+          </div>
+          <footer class="shrink-0 border-t p-3 text-right"><button type="button" class="rounded-xl border px-3 py-2 text-sm" @click="open = false">Tutup</button></footer>
+        </section>
       </div>
-    </Transition>
-    <p
-      v-if="notice"
-      role="status"
-      class="max-w-60 rounded-xl border border-amber-100 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm"
-    >
-      {{ notice }}
-    </p>
-    <button
-      type="button"
-      :aria-label="isOpen ? 'Tutup menu bantuan' : 'Buka menu bantuan'"
-      :aria-expanded="isOpen"
-      title="Bantuan MatrIQ"
-      class="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-transform hover:scale-105 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 md:h-14 md:w-14"
-      @click.stop="
-        isOpen = !isOpen;
-        notice = '';
-      "
-    >
-      <X v-if="isOpen" class="h-6 w-6 rotate-90" /><Headset
-        v-else
-        class="h-6 w-6"
-      />
-    </button>
+    </Teleport>
   </div>
 </template>
-
-<style scoped>
-.support-actions-enter-active,
-.support-actions-leave-active {
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
-}
-.support-actions-enter-from,
-.support-actions-leave-to {
-  opacity: 0;
-  transform: translateY(12px) scale(0.94);
-}
-.support-actions-enter-active .group:nth-child(1) { animation: support-action-in .2s ease .08s both; }
-.support-actions-enter-active .group:nth-child(2) { animation: support-action-in .2s ease .04s both; }
-.support-actions-enter-active .group:nth-child(3) { animation: support-action-in .2s ease both; }
-@keyframes support-action-in { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .support-actions-enter-active,
-  .support-actions-leave-active {
-    transition: none;
-  }
-}
-</style>

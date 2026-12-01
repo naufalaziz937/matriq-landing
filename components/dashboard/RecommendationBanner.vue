@@ -15,10 +15,10 @@
           ✦ {{ recommendation?.tag || 'Rekomendasi Belajar' }}
         </span>
         <h4 class="text-sm font-bold text-slate-900 leading-snug">
-          {{ recommendation?.title || 'Kamu perlu fokus ke Materi Aljabar di Penalaran Matematika.' }}
+          {{ recommendation?.title || 'Kamu perlu menguatkan Penalaran Matematika melalui latihan soal.' }}
         </h4>
         <p class="text-xs text-slate-500 font-medium">
-          {{ recommendation?.description || 'Akurasi kamu masih 58% dari 42 soal terakhir.' }}
+          {{ recommendation?.description || 'Lanjutkan sesi Practice untuk melihat perkembangan akurasimu.' }}
         </p>
       </div>
     </div>

@@ -5,7 +5,7 @@
     class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in select-none"
     @click.self="$emit('close')"
   >
-    <div
+    <div role="dialog" aria-modal="true" aria-label="AI Question Parser" v-app-modal="() => $emit('close')"
       class="bg-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
     >
       <!-- Modal Header -->

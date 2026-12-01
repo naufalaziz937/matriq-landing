@@ -6,6 +6,7 @@ import { useAuthStore } from '~/stores/api/auth';
 
 const store = useNotificationsStore();
 const auth = useAuthStore();
+const { $appDialog } = useNuxtApp();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const count = computed(() => store.unreadCount > 9 ? '9+' : String(store.unreadCount));
@@ -20,8 +21,10 @@ function timeAgo(value: string) {
 }
 function icon(type: string) { if (type === 'achievement_unlocked') return Award; if (type.includes('material')) return BookOpen; if (type.includes('question')) return ClipboardList; return ShieldCheck; }
 async function select(item: any) {
+  const celebrate = !item.is_read && item.type === 'achievement_unlocked' && Number(auth.user?.role) === 2;
   if (!item.is_read && !(await store.markAsRead(item.notification_id))) return;
   open.value = false;
+  if (celebrate) await $appDialog.alert({ type: 'achievement', title: item.title, message: item.message, confirmText: 'Lihat Pencapaian' });
   if (item.action_url?.startsWith('/') && !item.action_url.startsWith('//')) await navigateTo(item.action_url);
 }
 watch(() => auth.token, token => { if (token) store.fetchNotifications(); else store.reset(); }, { immediate: true });

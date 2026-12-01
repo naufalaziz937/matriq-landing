@@ -9,7 +9,7 @@
       <!-- Modal Card -->
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="true" v-app-modal
         aria-labelledby="modal-title"
         class="relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
       >
@@ -225,7 +225,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kelas"
                     v-model="form.kelas"
                     required
@@ -277,7 +277,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="provinsi"
                     v-model="form.provinsi"
                     required
@@ -313,7 +313,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kota_kab"
                     v-model="form.kota_kab"
                     required
@@ -373,7 +373,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kampus"
                     v-model="form.kampus_id"
                     required
@@ -411,7 +411,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="prodi"
                     v-model="form.pilihan"
                     required
@@ -542,7 +542,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { reactive, ref, watch, onBeforeUnmount } from "vue";
 
 import { storeToRefs } from "pinia";
 
@@ -616,10 +616,11 @@ const form = reactive({
 // ======================================================
 
 const photoInput = ref(null);
+const { $appDialog } = useNuxtApp();
 
 const photoPreview = ref("");
 
-function handlePhotoChange(event) {
+async function handlePhotoChange(event) {
   const file = event.target.files?.[0];
 
   if (!file) {
@@ -629,7 +630,7 @@ function handlePhotoChange(event) {
   const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
   if (!allowedTypes.includes(file.type)) {
-    alert("Format foto harus JPG, JPEG, PNG, atau WEBP");
+    await $appDialog.alert({ type: 'warning', title: 'Format foto tidak didukung', message: 'Pilih foto berformat JPG, JPEG, PNG, atau WEBP.' });
 
     event.target.value = "";
 
@@ -639,7 +640,7 @@ function handlePhotoChange(event) {
   const maxSize = 5 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    alert("Ukuran foto maksimal 5MB");
+    await $appDialog.alert({ type: 'warning', title: 'Ukuran foto terlalu besar', message: 'Ukuran foto maksimal 5 MB.' });
 
     event.target.value = "";
 
@@ -727,38 +728,12 @@ watch(
  // SCROLL LOCK
 // ======================================================
 
-let originalBodyOverflow = "";
-
-let originalBodyPaddingRight = "";
-
-onMounted(() => {
-  if (!import.meta.client) {
-    return;
-  }
-
-  originalBodyOverflow = document.body.style.overflow;
-
-  originalBodyPaddingRight = document.body.style.paddingRight;
-
-  const scrollbarWidth =
-    window.innerWidth - document.documentElement.clientWidth;
-
-  if (scrollbarWidth > 0) {
-    document.body.style.paddingRight = `${scrollbarWidth}px`;
-  }
-
-  document.body.style.overflow = "hidden";
-
-});
-
 onBeforeUnmount(() => {
   if (!import.meta.client) {
     return;
   }
 
-  document.body.style.overflow = originalBodyOverflow;
 
-  document.body.style.paddingRight = originalBodyPaddingRight;
 
   if (photoPreview.value) {
     URL.revokeObjectURL(photoPreview.value);

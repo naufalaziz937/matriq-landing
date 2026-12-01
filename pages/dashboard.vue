@@ -6,7 +6,6 @@ import {
   Users,
   UserCheck,
   CircleHelp,
-  BookOpenText,
   UserCog,
   GraduationCap,
   ClipboardCheck,
@@ -28,6 +27,8 @@ import type { DashboardData, OnboardingData } from "~/types/dashboard";
 import AiParserModal from "~/components/dashboard/AiParserModal.vue";
 import FeatureGrid from "~/components/dashboard/FeatureGrid.vue";
 import HeroStudyCard from "~/components/dashboard/HeroStudyCard.vue";
+import PageHero from "~/components/learning/PageHero.vue";
+import AdminDashboardActivity from "~/components/dashboard/AdminDashboardActivity.vue";
 import OverallProgress from "~/components/dashboard/OverallProgress.vue";
 import RecentActivities from "~/components/dashboard/RecentActivities.vue";
 import RecommendationBanner from "~/components/dashboard/RecommendationBanner.vue";
@@ -65,7 +66,6 @@ const adminTotalUsers = ref<number | null>(null);
 const adminActiveUsers = ref<number | null>(null);
 
 const adminTotalQuestions = ref<number | null>(null);
-const adminTotalMaterials = ref<number | null>(null);
 
 async function fetchAdminSummary() {
   try {
@@ -94,16 +94,6 @@ async function fetchAdminSummary() {
     adminTotalQuestions.value = Number(result.data?.total ?? 0);
   } catch (error) {
     console.warn("Ringkasan Bank Soal belum tersedia:", error);
-  }
-  try {
-    const res = await fetch(`${apiBase}/admin/materials/summary`, {
-      headers: { Authorization: `Bearer ${authStore.token}` },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const result = await res.json();
-    adminTotalMaterials.value = Number(result.data?.total ?? 0);
-  } catch (error) {
-    console.warn("Ringkasan materi belum tersedia:", error);
   }
 }
 
@@ -166,7 +156,6 @@ function mapUserDashboard(data: any) {
   const profile = data.profile || {};
   const stats = data.stats || {};
   const daily = data.daily_progress || {};
-  const category = data.category_progress || {};
   const recap = data.tryout || {};
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -189,30 +178,16 @@ function mapUserDashboard(data: any) {
         stats.average_accuracy == null ? null : Number(stats.average_accuracy),
       target_questions: Number(daily.target_questions || 0),
       completed_questions: Number(daily.completed_questions || 0),
-      overall_progress_pct: category.total_materials
-        ? Math.round(
-            (100 * category.completed_materials) / category.total_materials,
-          )
+      overall_progress_pct: Number(daily.target_questions) > 0
+        ? Math.min(100, Math.round((100 * Number(daily.completed_questions || 0)) / Number(daily.target_questions)))
         : 0,
     } as any,
     categories: [
       {
-        name: "Materi",
-        completed: Number(category.completed_materials || 0),
-        total: Number(category.total_materials || 0),
-        color: "bg-blue-600",
-      },
-      {
-        name: "Latihan Soal",
+        name: "Target Soal Hari Ini",
         completed: Number(daily.completed_questions || 0),
-        total: Number(daily.target_questions || 50),
-        color: "bg-amber-400",
-      },
-      {
-        name: "Rekap Tryout",
-        completed: Number(recap.total_recap || 0),
-        total: null,
-        color: "bg-teal-500",
+        total: Number(daily.target_questions || 0),
+        color: "bg-blue-600",
       },
     ] as any,
     tasks: (data.study_progress || [])
@@ -224,7 +199,7 @@ function mapUserDashboard(data: any) {
       )
       .map((row: any) => ({
         id: row.progress_id,
-        title: row.materi || "Latihan Soal",
+        title: "Latihan Soal",
         questions_count: row.soal_dikerjakan,
         accuracy_pct: row.soal_dikerjakan
           ? Math.round((100 * row.soal_benar) / row.soal_dikerjakan)
@@ -436,7 +411,7 @@ function handleSearch(query: string) {
 // ======================================================
 
 function handleFeatureSelect(featureId: string) {
-  if (featureId === "latihan-soal" || featureId === "materi-pembahasan") {
+  if (featureId === "latihan-soal") {
     navigateTo("/practice");
   } else if (featureId === "tryout") {
     isTryoutRecapOpen.value = true;
@@ -499,7 +474,6 @@ const adminGreetingName = computed(
 
 // Maskot dipilih dari asset 16.svg yang user upload (pose thumbs-up).
 // Dibuat data URI supaya dashboard.vue bisa langsung dipakai tanpa file asset tambahan.
-const adminMascotSrc = "/mascot/duduk-nobg.svg";
 
 const adminStatCards = computed(() => [
   {
@@ -526,14 +500,6 @@ const adminStatCards = computed(() => [
     bg: "bg-soft-orange",
     text: "text-on-secondary-container",
   },
-  {
-    label: "Total Materials",
-    value: adminTotalMaterials.value,
-    helper: "Materi & pembahasan",
-    icon: BookOpenText,
-    bg: "bg-accent-purple-soft",
-    text: "text-accent-purple",
-  },
 ]);
 
 const adminManagementMenus = [
@@ -552,14 +518,6 @@ const adminManagementMenus = [
     icon: CircleHelp,
     bg: "bg-soft-orange",
     text: "text-on-secondary-container",
-  },
-  {
-    label: "Materi",
-    description: "Kelola materi belajar dan pembahasan.",
-    path: "/materials",
-    icon: BookOpenText,
-    bg: "bg-accent-purple-soft",
-    text: "text-accent-purple",
   },
   {
     label: "Kampus & Prodi",
@@ -601,7 +559,7 @@ const adminMonitoringMenus = [
 const adminSystemMenus = [
   {
     label: "Content Moderation",
-    description: "Review materi dan soal yang dikirim tutor.",
+    description: "Review soal yang dikirim tutor.",
     path: "/moderation",
     icon: ShieldCheck,
     bg: "bg-accent-purple-soft",
@@ -662,55 +620,12 @@ function adminRoleLabel(role: number | string) {
       v-if="isAdmin"
       class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-6 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pb-10"
     >
-      <!-- Admin Hero: mengikuti bahasa visual dashboard siswa -->
-      <section
-        class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-container to-deep-blue px-6 py-7 shadow-sm sm:px-8 sm:py-8"
-      >
-        <div
-          class="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"
-        ></div>
-        <div
-          class="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-bright-orange/10 blur-xl"
-        ></div>
-
-        <div
-          class="relative flex min-h-[150px] items-center justify-between gap-4"
-        >
-          <div class="max-w-2xl">
-            <span
-              class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-caption text-caption font-bold text-white backdrop-blur-sm"
-            >
-              <ShieldUser class="h-[15px] w-[15px]" :stroke-width="2.2" />
-              Admin MatrIQ
-            </span>
-
-            <h1 class="font-headline-md text-headline-md text-white">
-              Halo, {{ adminGreetingName }}! 👋
-            </h1>
-
-            <p
-              class="mt-2 max-w-xl font-body-sm text-body-sm leading-relaxed text-white/80"
-            >
-              Pantau aktivitas platform, kelola konten, dan lihat perkembangan
-              belajar siswa dari satu tempat.
-            </p>
-          </div>
-
-          <div
-            class="relative hidden h-[150px] w-[150px] shrink-0 items-end justify-center sm:flex lg:h-[170px] lg:w-[170px]"
-          >
-            <div
-              class="absolute inset-x-4 bottom-1 h-8 rounded-full bg-black/10 blur-lg"
-            ></div>
-            <img
-              :src="adminMascotSrc"
-              alt="Mascot MatrIQ admin"
-              class="relative z-10 max-h-[150px] w-auto object-contain drop-shadow-lg lg:max-h-[168px]"
-            />
-          </div>
-        </div>
-      </section>
-
+      <PageHero :title="'Halo, ' + adminGreetingName" description="Pantau aktivitas siswa dan kelola konten MatrIQ." mascot="duduk-nobg">
+        <template #actions>
+          <NuxtLink to="/question-bank" class="learning-action">Bank Soal</NuxtLink>
+          <NuxtLink to="/reports" class="learning-action learning-action--quiet">Laporan</NuxtLink>
+        </template>
+      </PageHero>
       <!-- Summary -->
       <section
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -734,11 +649,6 @@ function adminRoleLabel(role: number | string) {
               />
             </div>
 
-            <span
-              class="rounded-full bg-surface-container px-2.5 py-1 font-caption text-caption font-semibold text-outline"
-            >
-              Live
-            </span>
           </div>
 
           <div class="mt-5">
@@ -756,6 +666,8 @@ function adminRoleLabel(role: number | string) {
           </div>
         </article>
       </section>
+
+      <AdminDashboardActivity />
 
       <div class="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-7">
         <!-- Main -->
@@ -1122,7 +1034,7 @@ function adminRoleLabel(role: number | string) {
           :completed-count="dashboardData.stats?.completed_questions"
           :target-count="dashboardData.stats?.target_questions"
           :subtext="targetSummary"
-          @start-practice="navigateTo('/practice')"
+          @start-practice="navigateTo('/practice/start')"
         />
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
@@ -1189,7 +1101,7 @@ function adminRoleLabel(role: number | string) {
     >
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="true" v-app-modal
         aria-label="Rekap Tryout"
         class="w-full max-w-lg rounded-3xl border border-slate-100 bg-white p-5 shadow-2xl"
       >

@@ -19,9 +19,26 @@
       </div>
     </div>
 
+    <section v-else-if="maintenance" class="grid min-h-screen place-items-center bg-blue-50 p-4 text-center">
+      <div class="w-full max-w-lg rounded-3xl border border-blue-100 bg-white p-6 shadow-sm">
+        <img src="/mascot/belajar.svg" alt="" class="mx-auto mb-3 h-24 w-24">
+        <h1 class="text-2xl font-bold text-blue-950">{{ settings.system.maintenance_title }}</h1>
+        <p class="mt-2 break-words">{{ settings.system.maintenance_message }}</p>
+        <p v-if="settings.system.maintenance_countdown && settings.system.maintenance_end" class="mt-3 rounded-xl bg-amber-50 p-2">Estimasi {{ settings.system.maintenance_end.replace('T',' ') }} WIB · {{ maintenanceMinutes }} menit tersisa</p>
+        <NuxtLink to="/login" class="mt-4 inline-block rounded-xl border px-3 py-2 text-sm font-bold text-blue-700">Masuk</NuxtLink>
+      </div>
+    </section>
     <NuxtLayout v-else>
-      <NuxtPage />
+      <p v-if="settings.system.maintenance_pending" role="status" class="mx-4 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Maintenance dijadwalkan pada {{ settings.system.maintenance_start.replace('T',' ') }} WIB.</p>
+      <section v-if="hiddenFeature" class="mx-auto max-w-xl rounded-2xl border bg-white p-5">
+        <h1 class="font-bold text-blue-950">Fitur sedang dinonaktifkan</h1>
+        <NuxtLink to="/dashboard" class="text-blue-700 underline">Kembali ke dashboard</NuxtLink>
+      </section>
+      <NuxtPage v-else />
     </NuxtLayout>
+
+    <FloatingSupport v-if="!maintenance || settings.system.maintenance_support" />
+    <AppDialogHost />
 
     <template #fallback>
       <div
@@ -41,6 +58,37 @@
 
 <script setup lang="ts">
 import { useAuthStore } from "~/stores/api/auth";
+import AppDialogHost from "~/components/ui/AppDialogHost.vue";
+import FloatingSupport from "~/components/layout/FloatingSupport.vue";
+import { useSupportSettingsStore } from "~/stores/api/supportSettings";
+import { featureVisible } from "~/utils/featureVisibility";
 
 const authStore = useAuthStore();
+const route = useRoute();
+const settings = useSupportSettingsStore();
+const now = ref(Date.now());
+const maintenanceMinutes = computed(() => Math.max(0, Math.ceil((Date.parse(settings.system.maintenance_end + ':00+07:00') - now.value) / 60000)) || 0);
+const hiddenFeature = computed(() => !/^\/practice\/session\/[^/]+$/.test(route.path) && !featureVisible(settings.users,route.path,authStore.user?.role));
+const maintenance = computed(() => settings.system.maintenance_mode && Number(authStore.user?.role) !== 1 &&
+  route.path !== '/login' && !/^\/practice\/session\/[^/]+$/.test(route.path));
+watch([() => authStore.token, () => route.path], () => { void settings.fetchOnce(); }, {immediate:import.meta.client});
+let timer: ReturnType<typeof setInterval>;
+function refreshVisibleSettings() {
+  if (document.visibilityState !== 'visible') return;
+  now.value = Date.now();
+  void settings.fetchOnce();
+}
+onMounted(() => {
+  timer = setInterval(refreshVisibleSettings, 30000);
+  document.addEventListener('visibilitychange', refreshVisibleSettings);
+});
+onUnmounted(() => {
+  clearInterval(timer);
+  document.removeEventListener('visibilitychange', refreshVisibleSettings);
+});
+useHead(() => ({
+  titleTemplate: (title) => title ? title.replaceAll('MatrIQ',settings.name) : settings.name,
+  meta: settings.general.app_tagline ? [{name:'description',content:settings.general.app_tagline}] : [],
+  link: [{key:'matriq-favicon',rel:'icon',href:settings.general.app_favicon || '/favicon.ico',type:'image/x-icon'}],
+}));
 </script>

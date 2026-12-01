@@ -16,8 +16,8 @@
       <!-- Brand Logo Section -->
       <div class="flex h-20 items-center justify-between px-5">
         <img
-          src="/mascot/logo-teks.svg"
-          alt="MatrIQ Logo"
+          :src="branding.logo"
+          :alt="branding.name"
           class="h-16 w-auto object-contain"
           draggable="false"
         >
@@ -95,6 +95,9 @@
 </template>
 
 <script setup lang="ts">
+import { featureVisible } from '~/utils/featureVisibility';
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+const branding = useSupportSettingsStore();
 import { computed } from 'vue';
 import { useAuthStore } from '~/stores/api/auth';
 import { activeMenuForPath, getMenuByRole } from '~/utils/roles';
@@ -108,7 +111,6 @@ import {
   Trophy,
   LineChart,
   Calendar,
-  FileText,
   Users,
   User,
   BookOpen,
@@ -136,8 +138,8 @@ const route = useRoute();
 const authStore = useAuthStore();
 const activeNav = computed(() => activeMenuForPath(route.path, authStore.user?.role));
 const isOpen = computed(() => props.isOpen);
-const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, FileText, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
-const navItems = computed(() => getMenuByRole(authStore.user?.role).map((item) => ({
+const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
+const navItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).map((item) => ({
   ...item, icon: icons[item.icon],
 })));
 

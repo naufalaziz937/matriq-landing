@@ -1,60 +1,146 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { Brain, BookOpenCheck, Layers3, Target, CircleCheck, Clock3, ChevronRight, Play, Trophy, TrendingUp, RotateCcw } from 'lucide-vue-next';
-import { useAuthStore } from '~/stores/api/auth';
+import { ArrowRight, BookOpen, Check, Clock3, Flame, Play, Target, Trophy, X } from 'lucide-vue-next';
+import PageHero from '~/components/learning/PageHero.vue';
+import StatGrid from '~/components/learning/StatGrid.vue';
+import LineChart from '~/components/analytics/LineChart.vue';
+import { useStudentPage } from '~/composables/useStudentPage';
 import { useUserPracticeStore } from '~/stores/api/userPractice';
-import { canAccessPage } from '~/utils/roles';
 
-definePageMeta({ layout: 'default' });
-const auth = useAuthStore();
 const store = useUserPracticeStore();
 const route = useRoute();
-const ready = ref(false);
-const selectedLevel = ref(1);
-const count = ref(10);
-const card = 'min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6';
-const levelIcons = { 1: BookOpenCheck, 2: Layers3, 3: Brain, 4: Trophy };
-const levelNames = { 0: 'Belum ada', 1: 'Fundamental', 2: 'Intermediate', 3: 'Advanced', 4: 'Mastery' };
-const summary = computed(() => [
-  { label: 'Soal Dikerjakan', value: `${store.summary?.questions_attempted || 0} soal`, icon: BookOpenCheck },
-  { label: 'Akurasi', value: store.summary?.accuracy == null ? '—' : `${store.summary.accuracy}%`, icon: Target },
-  { label: 'Materi Dilatih', value: store.summary?.materials_practiced || 0, icon: Layers3 },
-  { label: 'Level Tertinggi', value: levelNames[store.summary?.highest_level || 0], icon: Trophy },
-]);
-const currentLevel = computed(() => store.levels.find(row => row.level === selectedLevel.value));
-const countOptions = computed(() => [5, 10, 15, 20].filter(value => value <= (currentLevel.value?.available_questions || 0)));
-async function selectSubtest(code) { await store.fetchMaterials(code); }
-async function selectMaterial(id) { const data = await store.fetchLevels(id); if (data) { selectedLevel.value = data.levels.find(row => row.recommended && row.available_questions >= 5)?.level || data.levels.find(row => row.available_questions >= 5)?.level || 1; count.value = [10, 5, 15, 20].find(value => value <= (data.levels.find(row => row.level === selectedLevel.value)?.available_questions || 0)) || 5; } }
-function chooseLevel(level) { selectedLevel.value = level; count.value = [10, 5, 15, 20].find(value => value <= (currentLevel.value?.available_questions || 0)) || 5; }
-async function start() { const session = await store.startSession(store.selectedMaterial?.id, selectedLevel.value, count.value); if (session) await navigateTo(`/practice/session/${session.session_id}`); }
-async function followRecommendation() { if (!store.recommendation?.subtest) return; await selectSubtest(store.recommendation.subtest); const first = store.materials.find(item => item.available_questions >= 5); if (first) await selectMaterial(first.id); }
+const { ready, authorize } = useStudentPage('practice');
+const range = ref('30d');
+const data = ref(null);
+const error = ref('');
+const loading = ref(true);
+const page = ref(1);
+const trendKey = ref('accuracy');
+let requestId = 0;
+const periods = [['7d', '7 hari'], ['30d', '30 hari'], ['all', 'Semua waktu']];
+const trends = { accuracy: 'Akurasi (%)', average_score: 'Skor (%)', answered: 'Soal dijawab' };
+const number = value => value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+const percent = value => number(value) === '—' ? '—' : number(value) + '%';
+const date = value => new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
+const metrics = computed(() => {
+  const s = data.value?.summary;
+  if (!s) return [];
+  return [
+    { label: 'Soal dijawab', value: number(s.answered), icon: BookOpen },
+    { label: 'Akurasi jawaban', value: percent(s.accuracy), icon: Target },
+    { label: 'Jawaban benar', value: number(s.correct), icon: Check },
+    { label: 'Jawaban salah', value: number(s.wrong), icon: X },
+    { label: 'Sesi selesai', value: number(s.sessions), icon: Play },
+    { label: 'Rata-rata skor sesi', value: percent(s.average_score), icon: Trophy },
+    { label: 'Waktu latihan', value: s.duration_seconds < 60 ? number(s.duration_seconds) + ' detik' : number(Math.round(s.duration_seconds / 60)) + ' menit', icon: Clock3 },
+    { label: 'Streak latihan', value: number(s.streak_days) + ' hari', icon: Flame },
+  ];
+});
+const ranked = computed(() => [...(data.value?.subtests || [])]
+  .filter(subject => subject.answered > 0 && subject.accuracy != null)
+  .sort((a, b) => b.accuracy - a.accuracy || b.answered - a.answered));
+const reliable = computed(() => ranked.value.filter(subject => subject.answered >= 10));
+const best = computed(() => reliable.value[0]);
+const focus = computed(() => {
+  const lowest = reliable.value.at(-1);
+  return lowest && lowest.accuracy < 100 && (reliable.value.length === 1 || lowest.accuracy < best.value.accuracy) ? lowest : null;
+});
+const visibleHistory = computed(() => data.value?.history.slice((page.value - 1) * 8, page.value * 8) || []);
+const pages = computed(() => Math.max(1, Math.ceil((data.value?.history.length || 0) / 8)));
+const chartRows = computed(() => (data.value?.trend || []).filter(row => row[trendKey.value] != null));
+
+async function load() {
+  const id = ++requestId;
+  loading.value = true;
+  error.value = '';
+  page.value = 1;
+  try {
+    const { data: result } = await store.request('/analytics', { query: { range: range.value } });
+    if (id === requestId) data.value = result;
+  } catch (err) {
+    if (id === requestId) error.value = err?.data?.message || 'Statistik latihan gagal dimuat.';
+  } finally {
+    if (id === requestId) loading.value = false;
+  }
+}
+watch(range, load);
 onMounted(async () => {
-  auth.initializeAuth();
-  if (!auth.token) return navigateTo('/login');
-  const user = await auth.fetchCurrentUser();
-  if (Number(user?.role) !== 2 || !canAccessPage(user?.role, 'practice')) return navigateTo('/dashboard');
-  if (user?.is_activate !== true) return navigateTo('/dashboard');
-  ready.value = true;
-  await store.fetchPracticeOverview();
-  const requestedSubtest = String(route.query.subtest || '').toUpperCase();
-  const subtest = store.subtests.some(item => item.code === requestedSubtest) ? requestedSubtest : store.recommendation?.subtest || store.subtests[0]?.code;
-  if (subtest) await selectSubtest(subtest);
-  const requestedMaterial = Number(route.query.material_id);
-  if (Number.isSafeInteger(requestedMaterial) && store.materials.some(item => item.id === requestedMaterial)) await selectMaterial(requestedMaterial);
+  if (!await authorize()) return;
+  if (route.query.subtest) return navigateTo({ path: '/practice/start', query: { subtest: route.query.subtest } }, { replace: true });
+  await load();
 });
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1600px] min-w-0 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-    <header class="mb-5"><div class="inline-flex items-center gap-2 rounded-full bg-pale-blue px-3 py-1 text-xs font-semibold text-primary-container"><Brain class="h-4 w-4" />Latihan terarah</div><h1 class="mt-3 text-2xl font-bold text-on-surface sm:text-3xl">Practice</h1><p class="mt-1 text-sm text-on-surface-variant">Latih kemampuanmu berdasarkan subtes, materi, dan tingkat kesulitan.</p></header>
-    <div v-if="store.error" role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-700"><span>{{ store.error }}</span><button class="inline-flex items-center gap-1 font-semibold" @click="store.fetchPracticeOverview()"><RotateCcw class="h-4 w-4" />Coba Lagi</button></div>
-    <div v-if="!ready || store.isLoading" class="space-y-4" aria-label="Memuat latihan"><div class="grid grid-cols-2 gap-3 lg:grid-cols-4"><div v-for="i in 4" :key="i" class="h-24 animate-pulse rounded-3xl bg-slate-200" /></div><div class="h-48 animate-pulse rounded-3xl bg-slate-200" /><div class="h-64 animate-pulse rounded-3xl bg-slate-200" /></div>
+  <div class="learning-page space-y-4">
+    <PageHero title="Practice Analytics" description="Lihat perkembanganmu dari setiap sesi dan temukan latihan berikutnya." mascot="tingkat">
+      <template #actions><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
+    </PageHero>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg font-extrabold">Ringkasan latihan</h2>
+      <label class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        Periode
+        <select v-app-select v-model="range" :disabled="!ready" class="min-h-11 rounded-xl border border-blue-100 bg-white px-3">
+          <option v-for="[value, label] in periods" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </label>
+    </div>
+    <div v-if="!ready || loading" role="status" class="learning-card motion-safe:animate-pulse">Memuat statistik latihan…</div>
+    <div v-else-if="error" role="alert" class="learning-card flex flex-wrap items-center justify-between gap-3"><p>{{ error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button></div>
+    <section v-else-if="!data?.summary.sessions" class="learning-card py-8 text-center">
+      <img src="/mascot/duduk-nobg.svg" width="112" height="112" alt="" class="mx-auto mb-3 size-24 object-contain">
+      <h3 class="text-lg font-bold">{{ range === 'all' ? 'Latihan pertamamu menanti' : 'Belum ada latihan pada periode ini' }}</h3>
+      <p class="mx-auto mt-2 max-w-sm text-sm text-slate-600">Mulai dari subtes pilihanmu dan lihat progres setelah sesi pertama.</p>
+      <NuxtLink to="/practice/start" class="learning-action mt-4">Mulai Latihan</NuxtLink>
+    </section>
     <template v-else>
-      <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4"><article v-for="item in summary" :key="item.label" :class="card" class="p-4"><component :is="item.icon" class="mb-3 h-5 w-5 text-primary-container" /><p class="text-xs text-outline">{{ item.label }}</p><strong class="mt-1 block text-lg text-on-surface">{{ item.value }}</strong></article></section>
-      <section :class="card" class="mb-5"><div class="mb-4 flex items-center gap-2"><Brain class="h-5 w-5 text-primary-container" /><h2 class="text-lg font-bold">Pilih Subtes</h2></div><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"><button v-for="item in store.subtests" :key="item.code" class="min-w-0 rounded-2xl border p-3 text-left" :class="store.selectedSubtest === item.code ? 'border-blue-600 bg-pale-blue' : 'border-soft-blue hover:bg-surface-container-low'" @click="selectSubtest(item.code)"><strong class="text-primary-container">{{ item.code }}</strong><span class="mt-1 block min-h-10 text-xs font-semibold leading-snug">{{ item.name }}</span><span class="mt-2 block text-xs text-outline">{{ item.available_questions }} soal tersedia</span><span class="block text-xs text-outline">Akurasi {{ item.accuracy == null ? '—' : `${item.accuracy}%` }}</span></button></div></section>
-      <section :class="card" class="mb-5"><div class="mb-4 flex items-center gap-2"><BookOpenCheck class="h-5 w-5 text-primary-container" /><div><h2 class="text-lg font-bold">Pilih Materi</h2><p class="text-xs text-outline">{{ store.selectedSubtest || 'Pilih subtes' }} · materi aktif yang memiliki soal terkait</p></div></div><div v-if="!store.materials.length" class="rounded-2xl bg-surface-container-low p-6 text-center text-sm text-outline">Belum ada materi aktif pada subtes ini.</div><div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><button v-for="item in store.materials" :key="item.id" class="rounded-2xl border p-4 text-left" :class="store.selectedMaterial?.id === item.id ? 'border-blue-600 bg-pale-blue' : 'border-soft-blue hover:bg-surface-container-low'" @click="selectMaterial(item.id)"><strong class="block text-sm">{{ item.title }}</strong><span class="mt-1 block text-xs text-outline">{{ item.available_questions }} soal · {{ item.attempted }} dikerjakan</span><span class="block text-xs text-outline">Akurasi {{ item.accuracy == null ? '—' : `${item.accuracy}%` }} · {{ levelNames[item.highest_completed_level] }}</span></button></div></section>
-      <section v-if="store.selectedMaterial" :class="card" class="mb-5"><div class="mb-4 flex items-center gap-2"><Layers3 class="h-5 w-5 text-primary-container" /><div><h2 class="text-lg font-bold">Practice Levels</h2><p class="text-xs text-outline">{{ store.selectedMaterial.title }}</p></div></div><div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><button v-for="level in store.levels" :key="level.level" class="rounded-2xl border p-4 text-left" :class="selectedLevel === level.level ? 'border-blue-600 bg-pale-blue' : 'border-soft-blue hover:bg-surface-container-low'" @click="chooseLevel(level.level)"><component :is="levelIcons[level.level]" class="h-5 w-5 text-primary-container" /><span class="mt-3 block text-xs font-bold text-primary-container">0{{ level.level }} <span v-if="level.recommended" class="ml-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">Direkomendasikan</span></span><strong class="mt-1 block">{{ level.name }}</strong><p class="mt-2 min-h-10 text-xs text-on-surface-variant">{{ level.description }}</p><p class="mt-2 text-xs text-outline">{{ level.available_questions }} soal · {{ level.attempted }} dikerjakan</p><p class="text-xs text-outline">Akurasi {{ level.accuracy == null ? '—' : `${level.accuracy}%` }}</p></button></div><div class="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-surface-container-low p-4"><div class="min-w-0 flex-1"><p class="text-sm font-semibold">{{ currentLevel?.name }}</p><p class="text-xs text-outline">{{ currentLevel?.available_questions || 0 }} soal tersedia{{ !countOptions.length ? '. Coba level lain.' : '' }}</p></div><label class="text-xs font-semibold">Jumlah Soal<select v-model.number="count" :disabled="!countOptions.length" class="mt-1 block rounded-xl border border-soft-blue bg-white px-3 py-2"><option v-for="option in countOptions" :key="option" :value="option">{{ option }} soal</option></select></label><button :disabled="!countOptions.length || store.isStarting" class="inline-flex items-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40" @click="start"><Play class="h-4 w-4" />Mulai Latihan</button></div></section>
-      <div class="grid gap-4 lg:grid-cols-12"><section :class="card" class="lg:col-span-8"><div class="mb-3 flex items-center gap-2"><Clock3 class="h-5 w-5 text-primary-container" /><h2 class="font-bold">Latihan Terakhir</h2></div><p v-if="!store.recentSessions.length" class="rounded-2xl bg-surface-container-low p-5 text-sm text-outline">Belum ada latihan selesai. Pilih materi dan mulai sesi pertamamu.</p><NuxtLink v-for="item in store.recentSessions" :key="item.session_id" :to="`/practice/session/${item.session_id}`" class="flex items-center justify-between gap-3 border-t border-soft-blue py-3 text-sm"><span><strong class="block">{{ item.material_title }}</strong><small class="text-outline">{{ item.subtest }} · {{ levelNames[item.difficulty_level] }} · {{ item.question_count }} soal</small></span><span class="shrink-0 font-semibold text-primary-container">{{ item.accuracy }}%</span></NuxtLink></section><aside :class="card" class="lg:col-span-4"><div class="flex items-center gap-2"><TrendingUp class="h-5 w-5 text-primary-container" /><h2 class="font-bold">Rekomendasi untukmu</h2></div><template v-if="store.recommendation"><p class="mt-4 text-xs font-bold text-primary-container">{{ store.recommendation.subtest }}</p><h3 class="font-semibold">{{ store.recommendation.name }}</h3><p class="mt-2 text-sm text-on-surface-variant">{{ store.recommendation.description }}</p><button class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-container" @click="followRecommendation">Lihat Latihan <ChevronRight class="h-4 w-4" /></button></template><p v-else class="mt-4 text-sm text-outline">Rekomendasi akan muncul setelah materi dan progres tersedia.</p></aside></div>
+      <StatGrid :items="metrics" />
+      <div class="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section class="learning-card space-y-3">
+          <h2 class="font-extrabold">Perkembangan latihan</h2>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Metrik grafik">
+            <button v-for="(label, key) in trends" :key="key" :aria-pressed="key === trendKey" class="learning-action" :class="{ 'learning-action--quiet': key !== trendKey }" @click="trendKey = key">{{ label }}</button>
+          </div>
+          <p class="text-xs text-slate-600">{{ range === 'all' ? 'Dikelompokkan per bulan' : 'Dikelompokkan per hari latihan' }}</p>
+          <LineChart :rows="chartRows" :series="[{ key: trendKey, label: trends[trendKey] }]" :maximum="trendKey === 'answered' ? undefined : 100" area />
+        </section>
+        <section class="learning-card space-y-3">
+          <h2 class="font-extrabold">Distribusi jawaban</h2>
+          <div v-if="data.summary.answered" class="flex h-3 overflow-hidden rounded-full bg-orange-300" aria-hidden="true"><div class="bg-blue-600" :style="{ width: data.summary.accuracy + '%' }" /></div>
+          <p v-else class="text-sm text-slate-600">Belum ada jawaban tersimpan.</p>
+          <div class="flex flex-wrap gap-2"><span class="learning-chip">{{ number(data.summary.correct) }} benar</span><span class="learning-chip learning-tone-orange">{{ number(data.summary.wrong) }} salah</span></div>
+          <p v-if="best" class="border-t border-blue-100 pt-3 text-sm"><strong>Performa terbaik</strong><br>{{ best.name }} · {{ percent(best.accuracy) }}</p>
+          <div v-if="focus" class="learning-tone-yellow space-y-2 rounded-xl p-3 text-sm">
+            <p><strong>Subtes untuk ditingkatkan</strong><br>Yuk, latihan {{ focus.name }} lagi. Kamu menjawab {{ number(focus.answered) }} soal dengan akurasi {{ percent(focus.accuracy) }}.</p>
+            <NuxtLink :to="{ path: '/practice/start', query: { subtest: focus.code } }" class="inline-flex min-h-11 items-center gap-1 font-bold underline">Latihan {{ focus.code }} <ArrowRight class="size-4" /></NuxtLink>
+          </div>
+          <p v-if="!best" class="text-sm text-slate-600">Jawab minimal 10 soal pada satu subtes untuk mendapat analisis yang lebih representatif.</p>
+        </section>
+      </div>
+      <section class="learning-card">
+        <h2 class="font-extrabold">Performa per subtes</h2>
+        <ul class="mt-3 grid gap-x-5 gap-y-3 md:grid-cols-2">
+          <li v-for="subject in data.subtests" :key="subject.code" class="min-w-0">
+            <div class="mb-1 flex justify-between gap-2 text-sm"><strong>{{ subject.code }} · {{ subject.name }}</strong><span class="shrink-0">{{ percent(subject.accuracy) }}</span></div>
+            <progress class="learning-progress" :aria-label="'Akurasi ' + subject.name" :value="subject.accuracy ?? 0" max="100" />
+            <p class="mt-1 text-xs text-slate-600">{{ number(subject.answered) }} soal dijawab</p>
+          </li>
+        </ul>
+      </section>
+      <section class="learning-card">
+        <h2 class="font-extrabold">Aktivitas dan riwayat latihan</h2>
+        <ul class="mt-2 divide-y divide-blue-100">
+          <li v-for="session in visibleHistory" :key="session.session_id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <div><strong>{{ session.subtest }} · {{ percent(session.accuracy) }}</strong><p class="text-xs text-slate-600">{{ date(session.completed_at) }} · {{ session.correct_count }} benar dari {{ session.question_count }} soal</p></div>
+            <NuxtLink :to="{ path: `/practice/session/${session.session_id}`, query: { view: 'review' } }" class="learning-action learning-action--quiet">Review soal <ArrowRight class="size-4" /></NuxtLink>
+          </li>
+        </ul>
+        <nav v-if="pages > 1" class="mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="Halaman riwayat latihan">
+          <button class="learning-action learning-action--quiet" :disabled="page === 1" @click="page--">Sebelumnya</button>
+          <span aria-live="polite">{{ page }} / {{ pages }}</span>
+          <button class="learning-action learning-action--quiet" :disabled="page === pages" @click="page++">Berikutnya</button>
+        </nav>
+      </section>
     </template>
   </div>
 </template>

@@ -6,7 +6,6 @@ import {
 } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
 import { getRoleLabel, ROLES } from '~/utils/roles';
-import { useBodyScrollLock } from '~/composables/useBodyScrollLock';
 
 definePageMeta({ layout: 'default' });
 
@@ -36,7 +35,6 @@ const total = ref(0);
 const totalPages = ref(1);
 const ready = ref(false);
 const showForm = ref(false);
-useBodyScrollLock(showForm);
 const editingId = ref<number | null>(null);
 const deleteTarget = ref<UserRow | null>(null);
 let requestId = 0;
@@ -217,7 +215,7 @@ onMounted(async () => {
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input v-model="search" type="search" placeholder="Cari nama, email, atau nomor HP..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
         </label>
-        <select v-model="roleFilter" aria-label="Filter role" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500">
+        <select v-app-select v-model="roleFilter" aria-label="Filter role" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500">
           <option value="">Semua Role</option><option value="1">Admin</option><option value="2">Siswa</option><option value="3">Tutor</option>
         </select>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50" :disabled="loading" @click="loadUsers">
@@ -256,24 +254,23 @@ onMounted(async () => {
     </div>
 
     <div v-if="showForm" class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/50 p-4" @click.self="showForm = false">
-      <div role="dialog" aria-modal="true" :aria-label="isEditing ? 'Edit user' : 'Tambah user'" class="max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
-        <div class="mb-5 flex items-center justify-between"><h2 class="text-xl font-extrabold text-slate-900">{{ isEditing ? 'Edit User' : 'Tambah User' }}</h2><button type="button" aria-label="Tutup formulir" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100" @click="showForm = false"><X class="h-5 w-5" /></button></div>
-        <form class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="saveUser">
+      <form role="dialog" aria-modal="true" v-app-modal @submit.prevent="saveUser" :aria-label="isEditing ? 'Edit user' : 'Tambah user'" class="app-dialog-frame w-full max-w-xl rounded-3xl bg-white shadow-2xl">
+        <header class="flex items-center justify-between gap-2"><h2 class="text-xl font-extrabold text-slate-900">{{ isEditing ? 'Edit User' : 'Tambah User' }}</h2><button type="button" aria-label="Tutup formulir" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100" @click="showForm = false"><X class="h-5 w-5" /></button></header>
+        <div class="app-dialog-body grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="text-xs font-bold text-slate-700 sm:col-span-2">Nama Lengkap <input v-model="form.nama" required maxlength="150" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
           <label class="text-xs font-bold text-slate-700 sm:col-span-2">Email <input v-model="form.email" type="email" required maxlength="150" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
           <label class="text-xs font-bold text-slate-700">Nomor HP <input v-model="form.no_hp" type="tel" maxlength="30" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
-          <label class="text-xs font-bold text-slate-700">Gender <select v-model="form.gender" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
-          <label class="text-xs font-bold text-slate-700">Role <select v-model.number="form.role" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option :value="1">Admin</option><option :value="2">Siswa</option><option :value="3">Tutor</option></select></label>
+          <label class="text-xs font-bold text-slate-700">Gender <select v-app-select v-model="form.gender" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
+          <label class="text-xs font-bold text-slate-700">Role <select v-app-select v-model.number="form.role" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option :value="1">Admin</option><option :value="2">Siswa</option><option :value="3">Tutor</option></select></label>
           <label class="text-xs font-bold text-slate-700">{{ isEditing ? 'Password Baru (opsional)' : 'Password' }} <input v-model="form.password" type="password" :required="!isEditing" minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
           <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><input v-model="form.is_activate" type="checkbox" class="h-4 w-4 accent-blue-600"> Akun aktif</label>
           <p v-if="error" role="alert" class="flex items-center gap-2 text-sm font-semibold text-red-600 sm:col-span-2"><AlertCircle class="h-4 w-4" />{{ error }}</p>
-          <div class="flex justify-end gap-2 sm:col-span-2"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></div>
-        </form>
-      </div>
+          </div><footer><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></footer>
+      </form>
     </div>
 
     <div v-if="deleteTarget" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4" @click.self="deleteTarget = null">
-      <div role="alertdialog" aria-modal="true" aria-label="Konfirmasi hapus user" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h2 class="text-lg font-extrabold text-slate-900">Hapus pengguna?</h2><p class="mt-2 text-sm text-slate-500">Akun <strong>{{ deleteTarget.nama }}</strong> akan dihapus permanen.</p><p v-if="error" role="alert" class="mt-3 text-sm font-semibold text-red-600">{{ error }}</p><div class="mt-6 flex justify-end gap-2"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600" @click="deleteTarget = null">Batal</button><button type="button" :disabled="deleting" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60" @click="deleteUser"><LoaderCircle v-if="deleting" class="h-4 w-4 animate-spin" />Hapus User</button></div></div>
+      <div role="alertdialog" aria-modal="true" v-app-modal aria-label="Konfirmasi hapus user" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"><h2 class="text-lg font-extrabold text-slate-900">Hapus pengguna?</h2><p class="mt-2 text-sm text-slate-500">Akun <strong>{{ deleteTarget.nama }}</strong> akan dihapus permanen.</p><p v-if="error" role="alert" class="mt-3 text-sm font-semibold text-red-600">{{ error }}</p><div class="mt-6 flex justify-end gap-2"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600" @click="deleteTarget = null">Batal</button><button type="button" :disabled="deleting" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60" @click="deleteUser"><LoaderCircle v-if="deleting" class="h-4 w-4 animate-spin" />Hapus User</button></div></div>
     </div>
   </div>
 </template>

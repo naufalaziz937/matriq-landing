@@ -1,0 +1,104 @@
+/* Student surfaces and shared feedback */
+:root {
+  --learn-bg: #f8fafc;
+  --learn-surface: #fff;
+  --learn-ink: #1e293b;
+  --learn-muted: #52637a;
+  --learn-primary: #1d4ed8;
+  --learn-dark: #1e3a8a;
+  --learn-blue: #dbeafe;
+  --learn-yellow: #fef3c7;
+  --learn-orange: #ffedd5;
+  --learn-border: #dce6f3;
+  --learn-radius: 1.25rem;
+  --learn-shadow: 0 3px 12px #1e3a8a08;
+}
+
+.learning-shell { background: var(--learn-bg); color: var(--learn-ink); }
+.learning-page { width: 100%; max-width: 88rem; min-width: 0; margin-inline: auto; padding: clamp(0.875rem, 2vw, 1.75rem); }
+.learning-card { min-width: 0; background: var(--learn-surface); border: 1px solid var(--learn-border); border-radius: var(--learn-radius); box-shadow: var(--learn-shadow); padding: clamp(0.875rem, 1.8vw, 1.25rem); }
+.learning-hero { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #edf5ff; }
+.learning-hero h1 { color: var(--learn-dark); font-size: clamp(1.5rem, 2.7vw, 2.25rem); font-weight: 800; line-height: 1.14; overflow-wrap: anywhere; }
+.learning-hero img { width: clamp(3.5rem, 12vw, 8rem); height: auto; aspect-ratio: 1; object-fit: contain; flex-shrink: 0; }
+.learning-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid transparent; border-radius: 0.85rem; color: #fff; background: var(--learn-primary); font-size: 0.875rem; font-weight: 700; text-align: center; }
+.learning-action:hover { background: var(--learn-dark); }
+.learning-action:disabled { opacity: .55; cursor: not-allowed; }
+.learning-action:not(:disabled):active { transform: scale(.98); }
+.learning-action--quiet { background: var(--learn-surface); border-color: var(--learn-border); color: var(--learn-primary); }
+.learning-action--quiet:hover { background: var(--learn-blue); }
+.learning-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .25rem .65rem; background: var(--learn-blue); color: var(--learn-dark); font-size: .75rem; font-weight: 700; }
+.learning-tone-blue { background: var(--learn-blue); color: var(--learn-dark); }
+.learning-tone-yellow { background: var(--learn-yellow); color: #78350f; }
+.learning-tone-orange { background: var(--learn-orange); color: #9a3412; }
+.learning-tone-neutral { background: #f1f5f9; color: #475569; }
+.learning-progress { display: block; width: 100%; height: .5rem; appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: #e8eef6; }
+.learning-progress::-webkit-progress-bar { background: #e8eef6; }
+.learning-progress::-webkit-progress-value { background: var(--learn-primary); border-radius: inherit; transition: width .35s ease; }
+.learning-progress::-moz-progress-bar { background: var(--learn-primary); border-radius: inherit; }
+.learning-shell :where(button, a, input, select, textarea, summary):focus-visible,
+.learning-card :where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--learn-primary); outline-offset: 3px; }
+.learning-shell :where(input[type=radio], input[type=checkbox]) { accent-color: var(--learn-primary); }
+.learning-shell :where(input, select, textarea) { max-width: 100%; }
+.learning-shell :where(table) { border-collapse: collapse; }
+.learning-content { overflow-wrap: anywhere; }
+.app-select-native { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; clip-path: inset(50%); pointer-events: none; }
+.app-select { display: inline-grid; width: 100%; min-width: 0; vertical-align: middle; }
+.app-select-trigger, .app-select-search {
+  width: 100%; min-width: 0; min-height: 2.75rem; border: 1px solid var(--learn-border);
+  border-radius: .875rem; background: var(--learn-surface); color: var(--learn-ink);
+  padding: .5rem .75rem; font-size: .875rem; text-align: start;
+}
+.app-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.app-select-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-select-trigger:hover:not(:disabled), .app-select-trigger[aria-expanded=true] { background: #eff6ff; border-color: #93c5fd; }
+.app-select-trigger:disabled { background: #f1f5f9; color: var(--learn-muted); cursor: not-allowed; }
+.app-select-trigger[aria-invalid=true] { border-color: #be123c; }
+.app-select-trigger:focus-visible, .app-select-search:focus-visible { outline: 2px solid var(--learn-primary); outline-offset: 2px; }
+.app-select-chevron { width: .5rem; height: .5rem; flex: none; margin-inline: .15rem; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); }
+.app-select-trigger[aria-expanded=true] .app-select-chevron { transform: rotate(225deg); }
+.app-select-panel { position: fixed; inset: auto; margin: 0; padding: .35rem; border: 1px solid var(--learn-border); border-radius: .875rem; background: #fff; color: var(--learn-ink); box-shadow: 0 12px 30px #1e3a8a30; }
+.app-select-open { display: flex; flex-direction: column; overscroll-behavior: contain; z-index: 150; }
+.app-select-search { flex: none; margin-bottom: .25rem; }
+.app-select-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.app-select-option { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 2.5rem; padding: .45rem .65rem; border-radius: .55rem; text-align: start; overflow-wrap: anywhere; font-size: .875rem; }
+.app-select-option[data-active], .app-select-option:hover:not(:disabled) { background: var(--learn-blue); color: var(--learn-dark); }
+.app-select-option[aria-selected=true] { font-weight: 700; color: var(--learn-dark); }
+.app-select-option:disabled { color: var(--learn-muted); opacity: .65; }
+.app-select-check { flex: none; }
+.app-select-empty, .app-select-error { padding: .5rem; font-size: .75rem; color: var(--learn-muted); overflow-wrap: anywhere; }
+.app-select-error { color: #be123c; }
+.app-dialog-surface {
+  box-sizing: border-box; min-width: 0; max-height: min(92dvh, calc(100dvh - 1.5rem));
+  overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  scrollbar-color: #94b7e4 #f1f5f9;
+}
+.app-dialog-surface :where(input, select, textarea, img, svg, canvas, pre) { max-width: 100%; min-width: 0; }
+.app-dialog-surface :where(pre) { white-space: pre-wrap; }
+.app-dialog-frame { display: flex; flex-direction: column; overflow: clip; }
+.app-dialog-frame > :is(header, footer) { flex: none; padding: 1rem clamp(.75rem, 3vw, 1.5rem); border-color: var(--learn-border); }
+.app-dialog-frame > header { background: #eff6ff; border-bottom-width: 1px; }
+.app-dialog-frame > footer { background: #fff; border-top-width: 1px; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.app-dialog-body { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.75rem, 3vw, 1.5rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-select-open { animation: app-select-in .15s ease-out; }
+  @keyframes app-select-in { from { opacity: 0; } to { opacity: 1; } }
+}
+.learning-shell :is([data-purpose="navigation-sidebar"], [data-purpose="top-navigation"]) { border-color: var(--learn-border); }
+.learning-shell main :where(.border-soft-blue, .border-blue-100) { border-color: var(--learn-border); }
+.learning-shell main :where(.bg-surface-white, .bg-white) { background-color: var(--learn-surface); }
+.learning-shell main :where(.text-outline, .text-on-surface-variant) { color: var(--learn-muted); }
+.learning-shell main :where([role=dialog]) { border-radius: var(--learn-radius); }
+.staff-shell main :where(section.bg-surface-white, article.bg-surface-white, section.bg-white) {
+  border-radius: var(--learn-radius); box-shadow: var(--learn-shadow);
+}
+.staff-shell main :where(thead) { background: #edf5ff; color: var(--learn-dark); }
+.staff-shell main :where(tbody tr:hover) { background: #f5f9ff; }
+.staff-shell main :where(input:not([type=checkbox],[type=radio],[type=file]), textarea) { border-color: var(--learn-border); }
+.staff-shell main :where(h1) { color: var(--learn-dark); }
+.learning-enter { animation: learning-enter .24s ease-out both; }
+@keyframes learning-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .learning-enter { animation: none; }
+  .learning-action:not(:disabled):active { transform: none; }
+  .learning-progress::-webkit-progress-value { transition: none; }
+}

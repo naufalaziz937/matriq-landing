@@ -70,7 +70,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await sidebar.locator('[aria-current="page"]').count(), 0);
     await sidebar.getByRole('button', { name: 'Home', exact: true }).click();
     await page.waitForURL('**/dashboard');
-    await page.getByPlaceholder('Cari materi, soal, atau topik...').fill('tidak-ada-tugas-ini');
+    await page.getByPlaceholder('Cari soal atau topik...').fill('tidak-ada-tugas-ini');
     await page.waitForFunction(() => document.querySelectorAll('[data-purpose="today-activities"] h5').length === 0);
     await page.getByRole('button', { name: 'Import AI Soal' }).click();
     await page.getByRole('heading', { name: 'AI Question Parser' }).waitFor();

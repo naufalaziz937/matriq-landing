@@ -22,7 +22,7 @@ definePageMeta({ layout: "default" });
 
 const purposes = [
   { title: "Merencanakan belajar", icon: CalendarCheck2 },
-  { title: "Latihan per materi & subtes", icon: Brain },
+  { title: "Latihan soal per kategori & subtes", icon: Brain },
   { title: "Mencatat tryout eksternal", icon: ClipboardList },
   { title: "Melihat perkembangan skor", icon: ChartNoAxesCombined },
   { title: "Menentukan fokus belajar", icon: Route },
