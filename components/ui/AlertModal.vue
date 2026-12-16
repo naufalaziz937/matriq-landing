@@ -68,7 +68,6 @@
           <footer>
               <button
                 v-if="showCancel"
-                data-modal-focus
                 type="button"
                 :disabled="busy"
                 class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
@@ -84,8 +83,8 @@
                 :class="tone.button"
                 @click="emit('confirm')"
               >
-                <LoaderCircle v-if="busy" class="h-4 w-4 animate-spin" aria-hidden="true" />
-                {{ busy ? 'Memproses…' : confirmText }}
+                <MatriqLoader size="small" v-if="busy" aria-hidden="true" />
+                {{ confirmText }}
               </button>
           </footer>
         </section>
@@ -96,7 +95,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertTriangle, CheckCircle2, CircleHelp, Info, LoaderCircle, Trophy, X, XCircle } from 'lucide-vue-next';
+import { AlertTriangle, CheckCircle2, CircleHelp, Info, Trophy, X, XCircle } from 'lucide-vue-next';
 import type { AppDialogType } from '~/types/app-dialog';
 
 const props = withDefaults(defineProps<{

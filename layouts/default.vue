@@ -2,7 +2,7 @@
 import { computed, provide, ref, shallowRef, watch } from "vue";
 import Sidebar from "~/components/layout/Sidebar.vue";
 import TopNavbar from "~/components/layout/TopNavbar.vue";
-import FloatingSupport from "~/components/layout/FloatingSupport.vue";
+
 import MobileBottomNavigation from "~/components/layout/MobileBottomNavigation.vue";
 import { useAuthStore } from "~/stores/api/auth";
 import { getMenuByRole, canAccessPage } from "~/utils/roles";
@@ -49,7 +49,7 @@ async function openAiParser() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white" :class="{ 'member-ui': navigationReady && [2, 3].includes(Number(currentUser?.role)) }" @keydown.esc="isSidebarOpen = false">
+  <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white" :class="{ 'learning-shell': currentUser && (Number(currentUser.role) !== 2 || route.path !== '/dashboard'), 'staff-shell': [1, 3].includes(Number(currentUser?.role)) }" @keydown.esc="isSidebarOpen = false">
     <Sidebar
       v-if="navigationReady"
       :is-open="isSidebarOpen"
@@ -65,12 +65,15 @@ async function openAiParser() {
         @open-ai-parser="openAiParser"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
       />
-      <div v-else class="h-20" aria-hidden="true" />
-      <main class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
+      <main :class="{ 'admin-content': Number(currentUser?.role) === 1 }" class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
+        <RuntimeAnnouncement />
+        <AcademicCountdown />
         <slot />
       </main>
     </div>
-    <MobileBottomNavigation v-if="navigationReady" @navigate="handleNavigate" />
-    <FloatingSupport />
+    <MobileBottomNavigation @navigate="handleNavigate" />
+
   </div>
 </template>
+
+<style src="~/assets/css/admin.css"></style>

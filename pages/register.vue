@@ -1,4 +1,6 @@
 <script setup>
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+const branding = useSupportSettingsStore();
 import {
   User,
   Mail,
@@ -7,7 +9,7 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  Loader2,
+
   CheckCircle2,
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
@@ -43,6 +45,7 @@ const formError = ref("");
 const isSubmitting = ref(false);
 
 async function handleRegister() {
+  if (branding.users.registration_enabled === false) return;
   formError.value = "";
 
   const nama = form.nama.trim();
@@ -166,8 +169,8 @@ async function handleRegister() {
           aria-label="Beranda MatrIQ"
         >
           <img
-            src="/mascot/logo-teks.svg"
-            alt="MatrIQ Logo"
+            :src="branding.logo"
+            :alt="branding.name"
             class="h-8 sm:h-9 w-auto object-contain drop-shadow-sm"
           />
           <span
@@ -200,7 +203,7 @@ async function handleRegister() {
           <h1
             class="text-xl font-bold tracking-tight text-slate-900 leading-tight sm:text-[22px]"
           >
-            Buat akun MatrIQ
+            Buat akun {{ branding.name }}
           </h1>
           <p class="mt-0.5 text-xs font-medium text-slate-500">
             Mulai perjalanan belajarmu.
@@ -208,7 +211,7 @@ async function handleRegister() {
         </div>
 
         <!-- Compact Form -->
-        <form class="member-ui space-y-2.5" @submit.prevent="handleRegister">
+        <form class="space-y-2.5" @submit.prevent="handleRegister"><p v-if="branding.users.registration_enabled === false" role="status" class="rounded-xl bg-amber-50 p-3 text-sm">Registrasi sedang ditutup.</p><p v-if="branding.general.registration_terms || branding.general.registration_privacy" class="text-sm"><a v-if="branding.general.registration_terms" :href="branding.general.registration_terms" class="underline">Syarat layanan</a> <a v-if="branding.general.registration_privacy" :href="branding.general.registration_privacy" class="underline">Kebijakan privasi</a></p>
           <!-- Row 1: Nama Lengkap -->
           <div>
             <label
@@ -425,15 +428,9 @@ async function handleRegister() {
               :disabled="isSubmitting || authStore.isLoading"
               class="flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-[#1D4ED8] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-75"
             >
-              <Loader2
-                v-if="isSubmitting || authStore.isLoading"
-                class="h-4 w-4 animate-spin text-white"
-              />
-              <span>{{
-                isSubmitting || authStore.isLoading
-                  ? "Membuat akun..."
-                  : "Daftar"
-              }}</span>
+              <MatriqLoader size="small"
+                v-if="isSubmitting || authStore.isLoading" />
+              <span>Daftar</span>
             </button>
           </div>
         </form>

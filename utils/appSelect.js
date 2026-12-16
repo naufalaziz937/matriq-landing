@@ -9,8 +9,7 @@ function node(tag, className, text) {
 }
 
 export const appSelect = {
-  mounted(select, binding) {
-    if (binding.value === false) return;
+  mounted(select) {
     if (select.multiple || select.size > 1) return;
     const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
     const id = 'matriq-options-' + ++nextId;
@@ -188,7 +187,7 @@ export const appSelect = {
     }
     function invalid(event) {
       event.preventDefault();
-      message.textContent = 'Pilih salah satu opsi.';
+      message.textContent = select.validationMessage;
       message.hidden = false;
       trigger.setAttribute('aria-invalid', 'true');
       trigger.setAttribute('aria-describedby', message.id);

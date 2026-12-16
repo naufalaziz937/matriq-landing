@@ -9,6 +9,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
     filters: { search: '', subtest: '', difficulty: '', status: '', category: '' },
     categories: [],
+    categoryManagement: [],
     isLoading: false,
     isSubmitting: false,
     error: '',
@@ -18,7 +19,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
   actions: {
     async request(path, options = {}) {
       const auth = useAuthStore();
-      const apiBase = useRuntimeConfig().public.apiBase || 'http://localhost:4000/api';
+      const apiBase = useRuntimeConfig().public.apiBase;
       return $fetch(path, {
         baseURL: apiBase,
         headers: { Authorization: `Bearer ${auth.token}` },
@@ -89,7 +90,51 @@ export const useQuestionBankStore = defineStore('questionBank', {
       }
     },
     createQuestion(payload) { return this.submit('POST', '/admin/questions', payload); },
+    async uploadQuestionImage(file) { const auth=useAuthStore(),base=useRuntimeConfig().public.apiBase,path=this.getImportBase();const body=new FormData();body.append('image',file);return $fetch(`${path}/image`,{baseURL:base,method:'POST',headers:{Authorization:`Bearer ${auth.token}`},body}); },
     updateQuestion(id, payload) { return this.submit('PUT', `/admin/questions/${encodeURIComponent(id)}`, payload); },
     deleteQuestion(id) { return this.submit('DELETE', `/admin/questions/${encodeURIComponent(id)}`); },
+    async fetchManagedCategories(subtest='') { const response=await this.request('/admin/content-categories',{query:subtest?{subtest}: {}});this.categoryManagement=response?.data||[];return this.categoryManagement; },
+    createCategory(payload) { return this.submit('POST','/admin/content-categories',payload); },
+    updateCategory(id,payload) { return this.submit('PUT',`/admin/content-categories/${encodeURIComponent(id)}`,payload); },
+    archiveCategory(id) { return this.submit('POST',`/admin/content-categories/${encodeURIComponent(id)}/archive`,{}); },
+    deleteCategory(id) { return this.submit('DELETE',`/admin/content-categories/${encodeURIComponent(id)}`); },
+    bulkDelete(payload) { return this.submit('DELETE', '/admin/questions/bulk', payload); },
+    getImportBase() {
+      return Number(useAuthStore().user?.role) === 3 ? '/tutor/questions' : '/admin/questions';
+    },
+    async validateImport(formData) {
+      const auth = useAuthStore();
+      const apiBase = useRuntimeConfig().public.apiBase;
+      return $fetch(`${this.getImportBase()}/import/validate`, {
+        baseURL: apiBase,
+        method: 'POST',
+        headers: { Authorization: `Bearer ${auth.token}` },
+        body: formData,
+      });
+    },
+    async importQuestions(formData) {
+      const auth = useAuthStore();
+      const apiBase = useRuntimeConfig().public.apiBase;
+      this.isSubmitting = true;
+      this.error = '';
+      try {
+        return await $fetch(`${this.getImportBase()}/import`, {
+          baseURL: apiBase,
+          method: 'POST',
+          headers: { Authorization: `Bearer ${auth.token}` },
+          body: formData,
+        });
+      } catch (error) {
+        this.error = error?.data?.message || error?.message || 'Gagal mengimpor soal';
+        throw error;
+      } finally {
+        this.isSubmitting = false;
+      }
+    },
+    getTemplateUrl() {
+      const apiBase = useRuntimeConfig().public.apiBase;
+      const auth = useAuthStore();
+      return { url: `${apiBase}${this.getImportBase()}/template`, token: auth.token };
+    },
   },
 });

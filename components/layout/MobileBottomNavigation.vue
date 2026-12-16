@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+const branding = useSupportSettingsStore();
+import { featureVisible } from '~/utils/featureVisibility';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, FileText, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings, Ellipsis, X } from 'lucide-vue-next';
+import { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings, Ellipsis, X } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
 import { activeMenuForPath, getMenuByRole } from '~/utils/roles';
 
@@ -8,20 +11,18 @@ const emit = defineEmits<{ (event: 'navigate', name: string): void }>();
 const route = useRoute();
 const authStore = useAuthStore();
 const showMore = ref(false);
-const role = computed(() => Number((authStore.user as { role?: number | string } | null)?.role));
-type MenuItem = { name: string; label: string; path?: string; type?: string; icon: string };
-const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, FileText, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
-const allItems = computed(() => (getMenuByRole(role.value) as MenuItem[]).filter(item => item.type !== 'divider' && item.path).map(item => ({ ...item, iconComponent: icons[item.icon] })));
+const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
+const allItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).filter(item => item.type !== 'divider' && item.path).map(item => ({ ...item, iconComponent: icons[item.icon] })));
 const primaryItems = computed(() => allItems.value.length > 5 ? allItems.value.slice(0, 4) : allItems.value.slice(0, 5));
 const overflowItems = computed(() => allItems.value.length > 5 ? allItems.value.slice(4) : []);
-const activeName = computed(() => activeMenuForPath(route.path, role.value));
+const activeName = computed(() => activeMenuForPath(route.path, authStore.user?.role));
 const moreActive = computed(() => overflowItems.value.some(item => item.name === activeName.value));
 function navigate(name: string) { showMore.value = false; emit('navigate', name); }
 function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') showMore.value = false; }
 watch(() => route.fullPath, () => { showMore.value = false; });
 let desktop: MediaQueryList | undefined;
 function closeOnDesktop() {
-  if (desktop?.matches && role.value !== 1) showMore.value = false;
+  if (desktop?.matches && Number(authStore.user?.role) !== 1) showMore.value = false;
 }
 onMounted(() => {
   document.addEventListener('keydown', onKeydown);
@@ -38,7 +39,7 @@ onUnmounted(() => {
   <div class="lg:hidden">
     <Transition name="mobile-sheet"><div v-if="showMore" data-sheet-backdrop class="fixed inset-0 z-[35] bg-slate-950/35" aria-hidden="true" @click="showMore = false" /></Transition>
     <Transition name="mobile-sheet">
-      <section v-if="showMore" v-app-modal="role === 1 ? false : () => showMore=false" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" class="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] max-h-[min(62vh,520px)] overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-4 pt-3 shadow-2xl">
+      <section v-if="showMore" data-lenis-prevent role="dialog" aria-modal="true" v-app-modal aria-labelledby="mobile-more-title" class="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] max-h-[min(62vh,520px)] overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-4 pt-3 shadow-2xl">
         <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
         <div class="mb-3 flex items-center justify-between"><h2 id="mobile-more-title" class="text-sm font-bold text-slate-900">Menu lainnya</h2><button type="button" class="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup menu lainnya" @click="showMore = false"><X class="h-5 w-5" /></button></div>
         <nav class="grid grid-cols-2 gap-2" aria-label="Menu lainnya">

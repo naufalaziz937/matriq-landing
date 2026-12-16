@@ -23,11 +23,7 @@
         v-model="searchQuery"
         @input="$emit('search', searchQuery)"
         class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200/80 rounded-full text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
-        :placeholder="role === 1 ? 'Cari materi, soal, atau topik...' : role === 2 && route.path === '/dashboard' ? 'Cari aktivitas atau menu...' : 'Cari menu...'"
-        :aria-label="role !== 1 ? 'Pencarian MatrIQ' : undefined"
-        @focus="menuSearch = true"
-        @input.capture="menuSearch = true"
-        @keydown.enter="openFirstMatch"
+        placeholder="Cari soal atau topik..."
         type="text"
       />
       <button

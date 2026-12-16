@@ -17,7 +17,7 @@ function updateBackground() {
   if (!top) return;
   for (let child = top.element; child.parentElement && child !== document.body; child = child.parentElement) {
     for (const sibling of child.parentElement.children) {
-      if (sibling === child || sibling.inert || !(sibling instanceof HTMLElement) || sibling.hasAttribute('data-sheet-backdrop')) continue;
+      if (sibling === child || sibling.inert || !(sibling instanceof HTMLElement)) continue;
       sibling.inert = true;
       inerted.push(sibling);
     }
@@ -51,7 +51,6 @@ function keydown(event) {
 
 export const vLearningDialog = {
   mounted(element, binding) {
-    if (binding.value === false) return;
     const entry = { element, close: binding.value, opener: document.activeElement, unlock: lockBodyScroll(binding.instance?.$lenis) };
     stack.push(entry);
     if (stack.length === 1) document.addEventListener('keydown', keydown);
