@@ -8,6 +8,7 @@ assert(password)
  for(const name of ['siswa','admin','tutor']){
  const page=await browser.newPage()
  page.setDefaultTimeout(30000);const requests=[]
+ page.on('pageerror',err=>requests.push(['pageerror '+err.message,500]))
  page.on('response',r=>{if(r.url().includes('/api/'))requests.push([new URL(r.url()).pathname,r.status()])})
  await page.route('**/*',r=>['http://localhost:3000','http://localhost:8001'].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
  try{
@@ -37,6 +38,18 @@ assert(password)
  await page.getByText('Latihan Selesai',{exact:true}).waitFor()
  await page.getByText(/Dua ditambah dua/).waitFor()
  await page.goto('http://localhost:3000/dashboard',{waitUntil:'networkidle'})
+ }
+ const pages={
+  siswa:['profile','study-plan','roadmap','tryout-recap','analytics','achievements','practice'],
+  tutor:['profile','my-questions','my-moderation','student-insights','tutor-analytics'],
+  admin:['users','campuses','reports','settings','moderation','question-bank','student-progress','tryout-recap','analytics']
+ }
+ for(const route of pages[name]){
+   const response=await page.goto('http://localhost:3000/'+route,{waitUntil:'networkidle'})
+   assert(response.ok(),route)
+   assert.equal(new URL(page.url()).pathname,'/'+route,route)
+   assert((await page.locator('body').innerText()).length>50,route)
+   console.log('PASS',name,route)
  }
  await page.getByLabel('Buka menu profil').click()
  await page.getByText('Logout',{exact:true}).click()
