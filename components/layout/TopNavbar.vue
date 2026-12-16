@@ -23,7 +23,7 @@
         v-model="searchQuery"
         @input="$emit('search', searchQuery)"
         class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200/80 rounded-full text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
-        placeholder="Cari materi, soal, atau topik..."
+        placeholder="Cari soal atau topik..."
         type="text"
       />
       <button

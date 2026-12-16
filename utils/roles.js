@@ -50,13 +50,6 @@ const analytics = {
   icon: "LineChart",
   permission: "analytics",
 };
-const userMaterials = {
-  name: "materials",
-  path: "/materials",
-  label: "Materi",
-  icon: "BookOpen",
-  permission: "materials",
-};
 const userAchievements = {
   name: "achievements",
   path: "/achievements",
@@ -87,13 +80,6 @@ export const ROLE_MENUS = Object.freeze({
       label: "Bank Soal",
       icon: "BookOpen",
       permission: "question-bank",
-    },
-    {
-      name: "materials",
-      path: "/materials",
-      label: "Materi",
-      icon: "FileText",
-      permission: "materials",
     },
     {
       name: "campuses",
@@ -152,7 +138,6 @@ export const ROLE_MENUS = Object.freeze({
     practice,
     tryout,
     analytics,
-    userMaterials,
     userAchievements,
   ],
   [ROLES.TUTOR]: [
@@ -170,13 +155,6 @@ export const ROLE_MENUS = Object.freeze({
       label: "Bank Soal Saya",
       icon: "BookOpen",
       permission: "question.own",
-    },
-    {
-      name: "my-materials",
-      path: "/my-materials",
-      label: "Materi Saya",
-      icon: "FileText",
-      permission: "materials.own",
     },
     {
       name: "my-moderation",
@@ -222,11 +200,6 @@ export const ROLE_PERMISSIONS = Object.freeze({
     "question.ai-import",
     "question.update",
     "question.delete",
-    "materials",
-    "materials.read",
-    "materials.create",
-    "materials.update",
-    "materials.delete",
     "tryout-recap",
     "tryout-recap.read",
     "tryout-recap.export",
@@ -271,8 +244,6 @@ export const ROLE_PERMISSIONS = Object.freeze({
     "tryout-recap.self",
     "analytics",
     "progress.self",
-    "materials",
-    "materials.read",
     "achievements",
     "achievements.self",
     "profile",
@@ -287,12 +258,6 @@ export const ROLE_PERMISSIONS = Object.freeze({
     "question.update-own",
     "question.delete-own",
     "question.submit",
-    "materials.own",
-    "materials.read-own",
-    "materials.create",
-    "materials.update-own",
-    "materials.delete-own",
-    "materials.submit",
     "moderation.own",
     "analytics.own",
     "student-insights",
@@ -348,7 +313,6 @@ export function activeMenuForPath(path, role) {
   if (path === "/practice" || path.startsWith("/practice/")) return "practice";
   if (path === "/tryout-recap" || path.startsWith("/tryout-recap/")) return "tryout-recap";
   if (path === "/analytics") return "analytics";
-  if (path === "/materials" || path.startsWith("/materials/")) return "materials";
   if (path === "/achievements" || path.startsWith("/achievements/")) return "achievements";
   if (path !== "/dashboard") return null;
   return getMenuByRole(role).some((item) => item.name === "home")

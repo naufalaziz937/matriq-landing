@@ -9,7 +9,7 @@
       <!-- Modal Card -->
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="true" v-app-modal
         aria-labelledby="modal-title"
         class="relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
       >
@@ -103,78 +103,6 @@
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- NO HP -->
-
-                <div class="space-y-1.5">
-                  <label
-                    for="no_hp"
-                    class="block text-xs font-semibold text-slate-700"
-                  >
-                    No. WhatsApp / HP
-                    <span class="text-rose-500">*</span>
-                  </label>
-
-                  <div class="relative">
-                    <div
-                      class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
-                    >
-                      <span
-                        class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200"
-                      >
-                        +62
-                      </span>
-                    </div>
-
-                    <input
-                      id="no_hp"
-                      v-model="form.no_hp"
-                      type="tel"
-                      required
-                      placeholder="81234567890"
-                      class="block w-full pl-16 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none placeholder:text-slate-400 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <!-- GENDER -->
-
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-semibold text-slate-700">
-                    Jenis Kelamin
-                    <span class="text-rose-500">*</span>
-                  </label>
-
-                  <div class="grid grid-cols-2 gap-2">
-                    <label
-                      class="relative flex items-center justify-center p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:border-blue-300 hover:bg-blue-50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700"
-                    >
-                      <input
-                        v-model="form.gender"
-                        type="radio"
-                        name="gender"
-                        value="L"
-                        class="sr-only"
-                      />
-
-                      <span class="text-xs font-medium"> 👦 Laki-laki </span>
-                    </label>
-
-                    <label
-                      class="relative flex items-center justify-center p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:border-blue-300 hover:bg-blue-50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700"
-                    >
-                      <input
-                        v-model="form.gender"
-                        type="radio"
-                        name="gender"
-                        value="P"
-                        class="sr-only"
-                      />
-
-                      <span class="text-xs font-medium"> 👧 Perempuan </span>
-                    </label>
-                  </div>
-                </div>
-
                 <!-- FOTO PROFILE -->
 
                 <div class="sm:col-span-2 space-y-1.5">
@@ -297,7 +225,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kelas"
                     v-model="form.kelas"
                     required
@@ -349,7 +277,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="provinsi"
                     v-model="form.provinsi"
                     required
@@ -357,11 +285,7 @@
                     class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
                   >
                     <option disabled value="">
-                      {{
-                        isLoadingProvince
-                          ? "Memuat provinsi..."
-                          : "Pilih provinsi"
-                      }}
+                      Pilih provinsi
                     </option>
 
                     <option
@@ -371,7 +295,7 @@
                     >
                       {{ province.nama }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingProvince" size="small" />
                 </div>
 
                 <!-- KOTA / KAB -->
@@ -385,7 +309,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kota_kab"
                     v-model="form.kota_kab"
                     required
@@ -394,9 +318,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingCity
-                          ? "Memuat kota / kabupaten..."
-                          : !form.provinsi
+                        !form.provinsi
                             ? "Pilih provinsi terlebih dahulu"
                             : "Pilih kota / kabupaten"
                       }}
@@ -409,7 +331,7 @@
                     >
                       {{ city.label || `${city.jenis} ${city.nama}` }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingCity" size="small" />
                 </div>
               </div>
             </section>
@@ -445,7 +367,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kampus"
                     v-model="form.kampus_id"
                     required
@@ -454,7 +376,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingKampus ? "Memuat kampus..." : "Pilih kampus"
+                        "Pilih kampus"
                       }}
                     </option>
 
@@ -469,7 +391,7 @@
                           : item.nama
                       }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingKampus" size="small" />
                 </div>
 
                 <!-- PRODI -->
@@ -483,7 +405,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="prodi"
                     v-model="form.pilihan"
                     required
@@ -492,9 +414,7 @@
                   >
                     <option disabled value="">
                       {{
-                        isLoadingProdi
-                          ? "Memuat program studi..."
-                          : !form.kampus_id
+                        !form.kampus_id
                             ? "Pilih kampus terlebih dahulu"
                             : "Pilih program studi"
                       }}
@@ -507,7 +427,7 @@
                     >
                       {{ item.nama }}
                     </option>
-                  </select>
+                  </select><MatriqLoader v-if="isLoadingProdi" size="small" />
                 </div>
 
                 <!-- TARGET SCORE -->
@@ -577,28 +497,9 @@
               </template>
 
               <template v-else>
-                <svg
-                  class="w-4 h-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  />
+                <MatriqLoader size="small" label="Menyimpan profil" />
 
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-
-                <span> Menyimpan... </span>
+                <span>  </span>
               </template>
             </button>
           </div>
@@ -614,7 +515,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { reactive, ref, watch, onBeforeUnmount } from "vue";
 
 import { storeToRefs } from "pinia";
 
@@ -663,10 +564,6 @@ const {
 // ======================================================
 
 const form = reactive({
-  no_hp: "",
-
-  gender: "L",
-
   foto_profile: null,
 
   sekolah: "",
@@ -692,10 +589,11 @@ const form = reactive({
 // ======================================================
 
 const photoInput = ref(null);
+const { $appDialog } = useNuxtApp();
 
 const photoPreview = ref("");
 
-function handlePhotoChange(event) {
+async function handlePhotoChange(event) {
   const file = event.target.files?.[0];
 
   if (!file) {
@@ -705,7 +603,7 @@ function handlePhotoChange(event) {
   const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
   if (!allowedTypes.includes(file.type)) {
-    alert("Format foto harus JPG, JPEG, PNG, atau WEBP");
+    await $appDialog.alert({ type: 'warning', title: 'Format foto tidak didukung', message: 'Pilih foto berformat JPG, JPEG, PNG, atau WEBP.' });
 
     event.target.value = "";
 
@@ -715,7 +613,7 @@ function handlePhotoChange(event) {
   const maxSize = 5 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    alert("Ukuran foto maksimal 5MB");
+    await $appDialog.alert({ type: 'warning', title: 'Ukuran foto terlalu besar', message: 'Ukuran foto maksimal 5 MB.' });
 
     event.target.value = "";
 
@@ -803,38 +701,12 @@ watch(
  // SCROLL LOCK
 // ======================================================
 
-let originalBodyOverflow = "";
-
-let originalBodyPaddingRight = "";
-
-onMounted(() => {
-  if (!import.meta.client) {
-    return;
-  }
-
-  originalBodyOverflow = document.body.style.overflow;
-
-  originalBodyPaddingRight = document.body.style.paddingRight;
-
-  const scrollbarWidth =
-    window.innerWidth - document.documentElement.clientWidth;
-
-  if (scrollbarWidth > 0) {
-    document.body.style.paddingRight = `${scrollbarWidth}px`;
-  }
-
-  document.body.style.overflow = "hidden";
-
-});
-
 onBeforeUnmount(() => {
   if (!import.meta.client) {
     return;
   }
 
-  document.body.style.overflow = originalBodyOverflow;
 
-  document.body.style.paddingRight = originalBodyPaddingRight;
 
   if (photoPreview.value) {
     URL.revokeObjectURL(photoPreview.value);
@@ -861,10 +733,6 @@ function handleSkip() {
 
 function handleSubmit() {
   emit("submit", {
-    no_hp: form.no_hp,
-
-    gender: form.gender,
-
     foto_profile: form.foto_profile,
 
     sekolah: form.sekolah,

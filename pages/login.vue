@@ -1,11 +1,13 @@
 <script setup>
+import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+const branding = useSupportSettingsStore();
 import {
   Mail,
   Lock,
   Eye,
   EyeOff,
   AlertCircle,
-  Loader2,
+
   CheckCircle2,
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
@@ -26,6 +28,7 @@ useHead({
 
 const route = useRoute();
 const authStore = useAuthStore();
+const { $appDialog } = useNuxtApp();
 
 const email = ref("");
 const password = ref("");
@@ -77,10 +80,12 @@ async function handleLogin() {
   }
 }
 
-function handleForgotPassword() {
-  alert(
-    "Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.",
-  );
+async function handleForgotPassword() {
+  await $appDialog.alert({
+    type: 'info',
+    title: 'Lupa kata sandi?',
+    message: 'Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.',
+  });
 }
 </script>
 
@@ -135,8 +140,8 @@ function handleForgotPassword() {
         aria-label="Beranda MatrIQ"
       >
         <img
-          src="/mascot/logo-teks.svg"
-          alt="MatrIQ Logo"
+          :src="branding.logo"
+          :alt="branding.name"
           class="h-9 sm:h-10 w-auto object-contain drop-shadow-sm"
         />
       </NuxtLink>
@@ -299,11 +304,8 @@ function handleForgotPassword() {
             :disabled="authStore.isLoading"
             class="mt-2 flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-blue-600/30 active:scale-[0.985] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Loader2
-              v-if="authStore.isLoading"
-              class="h-4 w-4 animate-spin text-white"
-            />
-            <span>{{ authStore.isLoading ? "Memproses..." : "Masuk" }}</span>
+            <MatriqLoader size="small"
+              v-if="authStore.isLoading" /><span>Masuk</span>
           </button>
         </form>
 
@@ -313,7 +315,7 @@ function handleForgotPassword() {
         >
           Belum punya akun?
           <NuxtLink
-            to="/register"
+            v-if="branding.users.registration_enabled !== false" to="/register"
             class="ml-1 font-bold text-blue-600 hover:text-blue-700 hover:underline"
           >
             Daftar

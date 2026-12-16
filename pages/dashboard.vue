@@ -1,12 +1,11 @@
 <script setup lang="ts">
-definePageMeta({ layout: "default", middleware: "auth" });
+definePageMeta({ layout: "default" });
 
 import { ref, computed, onMounted, watch } from "vue";
 import {
   Users,
   UserCheck,
   CircleHelp,
-  BookOpenText,
   UserCog,
   GraduationCap,
   ClipboardCheck,
@@ -15,8 +14,6 @@ import {
   ShieldCheck,
   Download,
   Settings,
-  ChevronRight,
-  ShieldUser,
   LibraryBig,
   BadgeCheck,
   ChartSpline,
@@ -28,6 +25,8 @@ import type { DashboardData, OnboardingData } from "~/types/dashboard";
 import AiParserModal from "~/components/dashboard/AiParserModal.vue";
 import FeatureGrid from "~/components/dashboard/FeatureGrid.vue";
 import HeroStudyCard from "~/components/dashboard/HeroStudyCard.vue";
+import PageHero from "~/components/learning/PageHero.vue";
+import AdminDashboardActivity from "~/components/dashboard/AdminDashboardActivity.vue";
 import OverallProgress from "~/components/dashboard/OverallProgress.vue";
 import RecentActivities from "~/components/dashboard/RecentActivities.vue";
 import RecommendationBanner from "~/components/dashboard/RecommendationBanner.vue";
@@ -44,7 +43,7 @@ import OnboardingProfileModal from "~/components/form/OnboardingProfileModal.vue
 
 const config = useRuntimeConfig();
 
-const apiBase = config.public.apiBase || "http://localhost:4000/api";
+const apiBase = config.public.apiBase;
 
 const onboardingStore = useOnboardingStore();
 const userDashboardStore = useUserDashboardStore();
@@ -65,7 +64,6 @@ const adminTotalUsers = ref<number | null>(null);
 const adminActiveUsers = ref<number | null>(null);
 
 const adminTotalQuestions = ref<number | null>(null);
-const adminTotalMaterials = ref<number | null>(null);
 
 async function fetchAdminSummary() {
   try {
@@ -94,16 +92,6 @@ async function fetchAdminSummary() {
     adminTotalQuestions.value = Number(result.data?.total ?? 0);
   } catch (error) {
     console.warn("Ringkasan Bank Soal belum tersedia:", error);
-  }
-  try {
-    const res = await fetch(`${apiBase}/admin/materials/summary`, {
-      headers: { Authorization: `Bearer ${authStore.token}` },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const result = await res.json();
-    adminTotalMaterials.value = Number(result.data?.total ?? 0);
-  } catch (error) {
-    console.warn("Ringkasan materi belum tersedia:", error);
   }
 }
 
@@ -166,7 +154,6 @@ function mapUserDashboard(data: any) {
   const profile = data.profile || {};
   const stats = data.stats || {};
   const daily = data.daily_progress || {};
-  const category = data.category_progress || {};
   const recap = data.tryout || {};
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -189,30 +176,16 @@ function mapUserDashboard(data: any) {
         stats.average_accuracy == null ? null : Number(stats.average_accuracy),
       target_questions: Number(daily.target_questions || 0),
       completed_questions: Number(daily.completed_questions || 0),
-      overall_progress_pct: category.total_materials
-        ? Math.round(
-            (100 * category.completed_materials) / category.total_materials,
-          )
+      overall_progress_pct: Number(daily.target_questions) > 0
+        ? Math.min(100, Math.round((100 * Number(daily.completed_questions || 0)) / Number(daily.target_questions)))
         : 0,
     } as any,
     categories: [
       {
-        name: "Materi",
-        completed: Number(category.completed_materials || 0),
-        total: Number(category.total_materials || 0),
-        color: "bg-blue-600",
-      },
-      {
-        name: "Latihan Soal",
+        name: "Target Soal Hari Ini",
         completed: Number(daily.completed_questions || 0),
-        total: Number(daily.target_questions || 50),
-        color: "bg-amber-400",
-      },
-      {
-        name: "Rekap Tryout",
-        completed: Number(recap.total_recap || 0),
-        total: null,
-        color: "bg-teal-500",
+        total: Number(daily.target_questions || 0),
+        color: "bg-blue-600",
       },
     ] as any,
     tasks: (data.study_progress || [])
@@ -224,7 +197,7 @@ function mapUserDashboard(data: any) {
       )
       .map((row: any) => ({
         id: row.progress_id,
-        title: row.materi || "Latihan Soal",
+        title: "Latihan Soal",
         questions_count: row.soal_dikerjakan,
         accuracy_pct: row.soal_dikerjakan
           ? Math.round((100 * row.soal_benar) / row.soal_dikerjakan)
@@ -436,7 +409,7 @@ function handleSearch(query: string) {
 // ======================================================
 
 function handleFeatureSelect(featureId: string) {
-  if (featureId === "latihan-soal" || featureId === "materi-pembahasan") {
+  if (featureId === "latihan-soal") {
     navigateTo("/practice");
   } else if (featureId === "tryout") {
     isTryoutRecapOpen.value = true;
@@ -468,6 +441,10 @@ function handleNavigation(navName: string) {
 // ======================================================
 
 function handleAiQuestionsSaved() {
+  if (isAdmin.value) {
+    showToast("Simulasi selesai. Tidak ada soal yang disimpan.");
+    return;
+  }
   showToast("Dokumen selesai diproses.");
   fetchDashboard();
 }
@@ -497,42 +474,27 @@ const adminGreetingName = computed(
   () => authStore.user?.nama?.split(" ")[0] || authStore.user?.name?.split(" ")[0] || "Admin",
 );
 
-// Maskot dipilih dari asset 16.svg yang user upload (pose thumbs-up).
-// Dibuat data URI supaya dashboard.vue bisa langsung dipakai tanpa file asset tambahan.
-const adminMascotSrc = "/mascot/duduk-nobg.svg";
-
 const adminStatCards = computed(() => [
   {
-    label: "Total Users",
+    label: "Total pengguna",
     value: adminTotalUsers.value,
-    helper: "Seluruh akun MatrIQ",
+    note: "Seluruh akun MatrIQ",
     icon: Users,
-    bg: "bg-pale-blue",
-    text: "text-primary-container",
+    tone: "bg-pale-blue text-primary-container",
   },
   {
-    label: "Active Users",
+    label: "Pengguna aktif",
     value: adminActiveUsers.value,
-    helper: "Onboarding telah selesai",
+    note: "Onboarding telah selesai",
     icon: UserCheck,
-    bg: "bg-success-soft",
-    text: "text-success-emerald",
+    tone: "bg-success-soft text-success-emerald",
   },
   {
-    label: "Total Questions",
+    label: "Total soal",
     value: adminTotalQuestions.value,
-    helper: "Bank soal MatrIQ",
+    note: "Bank soal MatrIQ",
     icon: CircleHelp,
-    bg: "bg-soft-orange",
-    text: "text-on-secondary-container",
-  },
-  {
-    label: "Total Materials",
-    value: adminTotalMaterials.value,
-    helper: "Materi & pembahasan",
-    icon: BookOpenText,
-    bg: "bg-accent-purple-soft",
-    text: "text-accent-purple",
+    tone: "bg-soft-orange text-on-secondary-container",
   },
 ]);
 
@@ -552,14 +514,6 @@ const adminManagementMenus = [
     icon: CircleHelp,
     bg: "bg-soft-orange",
     text: "text-on-secondary-container",
-  },
-  {
-    label: "Materi",
-    description: "Kelola materi belajar dan pembahasan.",
-    path: "/materials",
-    icon: BookOpenText,
-    bg: "bg-accent-purple-soft",
-    text: "text-accent-purple",
   },
   {
     label: "Kampus & Prodi",
@@ -601,7 +555,7 @@ const adminMonitoringMenus = [
 const adminSystemMenus = [
   {
     label: "Content Moderation",
-    description: "Review materi dan soal yang dikirim tutor.",
+    description: "Review soal yang dikirim tutor.",
     path: "/moderation",
     icon: ShieldCheck,
     bg: "bg-accent-purple-soft",
@@ -650,9 +604,9 @@ function adminRoleLabel(role: number | string) {
     <div
       v-if="isDashboardBootstrapping"
       class="mx-auto grid w-full max-w-[1536px] grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
-      aria-label="Memuat dashboard"
+      aria-busy="true"
     >
-      <div class="col-span-12 h-44 animate-pulse rounded-3xl bg-slate-200" />
+      <div class="col-span-12 grid h-44 place-items-center rounded-3xl bg-blue-50"><MatriqLoader size="large" label="Memuat dashboard" /></div>
       <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-8" />
       <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-4" />
     </div>
@@ -660,102 +614,18 @@ function adminRoleLabel(role: number | string) {
     <template v-else>
     <div
       v-if="isAdmin"
-      class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-6 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pb-10"
+      class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pb-10"
     >
-      <!-- Admin Hero: mengikuti bahasa visual dashboard siswa -->
-      <section
-        class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-container to-deep-blue px-6 py-7 shadow-sm sm:px-8 sm:py-8"
-      >
-        <div
-          class="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"
-        ></div>
-        <div
-          class="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-bright-orange/10 blur-xl"
-        ></div>
-
-        <div
-          class="relative flex min-h-[150px] items-center justify-between gap-4"
-        >
-          <div class="max-w-2xl">
-            <span
-              class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-caption text-caption font-bold text-white backdrop-blur-sm"
-            >
-              <ShieldUser class="h-[15px] w-[15px]" :stroke-width="2.2" />
-              Admin MatrIQ
-            </span>
-
-            <h1 class="font-headline-md text-headline-md text-white">
-              Halo, {{ adminGreetingName }}! 👋
-            </h1>
-
-            <p
-              class="mt-2 max-w-xl font-body-sm text-body-sm leading-relaxed text-white/80"
-            >
-              Pantau aktivitas platform, kelola konten, dan lihat perkembangan
-              belajar siswa dari satu tempat.
-            </p>
-          </div>
-
-          <div
-            class="relative hidden h-[150px] w-[150px] shrink-0 items-end justify-center sm:flex lg:h-[170px] lg:w-[170px]"
-          >
-            <div
-              class="absolute inset-x-4 bottom-1 h-8 rounded-full bg-black/10 blur-lg"
-            ></div>
-            <img
-              :src="adminMascotSrc"
-              alt="Mascot MatrIQ admin"
-              class="relative z-10 max-h-[150px] w-auto object-contain drop-shadow-lg lg:max-h-[168px]"
-            />
-          </div>
-        </div>
-      </section>
-
+      <PageHero :title="'Halo, ' + adminGreetingName" description="Pantau aktivitas siswa dan kelola konten MatrIQ." mascot="duduk-nobg">
+        <template #actions>
+          <NuxtLink to="/question-bank" class="learning-action">Bank Soal</NuxtLink>
+          <NuxtLink to="/reports" class="learning-action learning-action--quiet">Laporan</NuxtLink>
+        </template>
+      </PageHero>
       <!-- Summary -->
-      <section
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Ringkasan admin"
-      >
-        <article
-          v-for="metric in adminStatCards"
-          :key="metric.label"
-          class="rounded-3xl border border-soft-blue bg-surface-white p-5 shadow-sm"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-              :class="metric.bg"
-            >
-              <component
-                :is="metric.icon"
-                class="h-[22px] w-[22px]"
-                :class="metric.text"
-                :stroke-width="2.1"
-              />
-            </div>
+      <AdminMetricGrid :items="adminStatCards" class="admin-summary sm:grid-cols-3" aria-label="Ringkasan admin" />
 
-            <span
-              class="rounded-full bg-surface-container px-2.5 py-1 font-caption text-caption font-semibold text-outline"
-            >
-              Live
-            </span>
-          </div>
-
-          <div class="mt-5">
-            <p
-              class="font-caption text-caption font-bold uppercase tracking-wider text-outline"
-            >
-              {{ metric.label }}
-            </p>
-            <p class="mt-1 font-headline-sm text-headline-sm text-deep-blue">
-              {{ metric.value ?? "—" }}
-            </p>
-            <p class="mt-1 font-caption text-caption text-outline">
-              {{ metric.helper }}
-            </p>
-          </div>
-        </article>
-      </section>
+      <AdminDashboardActivity />
 
       <div class="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-7">
         <!-- Main -->
@@ -770,16 +640,12 @@ function adminRoleLabel(role: number | string) {
             <div class="mb-5 flex items-center justify-between gap-3">
               <div>
                 <h2 class="font-title-md text-title-md text-deep-blue">
-                  Management
+                  Pengelolaan data
                 </h2>
                 <p class="mt-1 font-caption text-caption text-outline">
                   Akses utama untuk mengelola data dan konten MatrIQ.
                 </p>
               </div>
-              <ShieldUser
-                class="h-9 w-9 rounded-xl bg-pale-blue p-2 text-primary-container"
-                :stroke-width="2"
-              />
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -787,7 +653,7 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminManagementMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group flex items-start gap-3 rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group flex items-start gap-3 rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -814,10 +680,6 @@ function adminRoleLabel(role: number | string) {
                   </p>
                 </div>
 
-                <ChevronRight
-                  class="mt-2 h-[18px] w-[18px] text-outline transition-transform group-hover:translate-x-0.5"
-                  :stroke-width="2"
-                />
               </NuxtLink>
             </div>
           </div>
@@ -828,7 +690,7 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="mb-5">
               <h2 class="font-title-md text-title-md text-deep-blue">
-                Monitoring & Analytics
+                  Pemantauan dan analisis
               </h2>
               <p class="mt-1 font-caption text-caption text-outline">
                 Pantau perkembangan siswa dan performa platform.
@@ -840,10 +702,10 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminMonitoringMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
-                  class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl"
+                  class="mb-2 flex h-10 w-10 items-center justify-center rounded-xl"
                   :class="item.bg"
                 >
                   <component
@@ -873,10 +735,10 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="mb-5">
               <h2 class="font-title-md text-title-md text-deep-blue">
-                Moderation & System
+                Moderasi dan sistem
               </h2>
               <p class="mt-1 font-caption text-caption text-outline">
-                Review konten, export laporan, dan konfigurasi platform.
+                Tinjau konten, ekspor laporan, dan atur platform.
               </p>
             </div>
 
@@ -885,7 +747,7 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminSystemMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group flex items-center gap-3 rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group flex items-start gap-3 rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -900,12 +762,12 @@ function adminRoleLabel(role: number | string) {
                 </div>
                 <div class="min-w-0">
                   <h3
-                    class="truncate font-label-sm text-label-sm text-deep-blue group-hover:text-primary-container"
+                    class="font-label-md text-label-md text-deep-blue group-hover:text-primary-container"
                   >
                     {{ item.label }}
                   </h3>
                   <p
-                    class="mt-0.5 line-clamp-1 font-caption text-caption text-outline"
+                    class="mt-1 font-caption text-caption text-outline"
                   >
                     {{ item.description }}
                   </p>
@@ -927,11 +789,8 @@ function adminRoleLabel(role: number | string) {
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 class="font-title-md text-title-md text-deep-blue">
-                  User Terbaru
+                  Pengguna terbaru
                 </h2>
-                <p class="mt-1 font-caption text-caption text-outline">
-                  Akun terbaru di MatrIQ.
-                </p>
               </div>
               <NuxtLink
                 to="/users"
@@ -945,11 +804,6 @@ function adminRoleLabel(role: number | string) {
               v-if="!adminRecentUsers.length"
               class="flex flex-col items-center justify-center gap-2 py-7 text-center"
             >
-              <img
-                :src="adminMascotSrc"
-                alt="Mascot MatrIQ"
-                class="h-20 w-auto object-contain opacity-90"
-              />
               <p class="font-body-sm text-body-sm text-outline">
                 Belum ada data user yang bisa ditampilkan.
               </p>
@@ -1007,13 +861,8 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p
-                  class="font-caption text-caption font-bold uppercase tracking-wider text-outline"
-                >
-                  Account Health
-                </p>
                 <h2 class="mt-1 font-title-md text-title-md text-deep-blue">
-                  Aktivasi User
+                  Aktivasi pengguna
                 </h2>
               </div>
               <div
@@ -1086,24 +935,11 @@ function adminRoleLabel(role: number | string) {
       v-else
       class="mx-auto grid w-full max-w-[1536px] flex-1 grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
     >
-      <template v-if="userDashboardStore.error">
-        <div
-        role="alert"
-        class="col-span-12 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-700"
-      >
-        <span>{{ userDashboardStore.error }}</span
-        ><button
-          class="rounded-xl border border-rose-200 px-3 py-1.5"
-          @click="fetchDashboard()"
-        >
-          Coba Lagi
-        </button>
-      </div>
-      </template>
+      <MatriqErrorState v-if="userDashboardStore.error" class="col-span-12" :message="userDashboardStore.error" @retry="fetchDashboard" />
       <template v-else>
       <section
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-8"
-        data-purpose="primary-content-column"
+        data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
       >
         <div
           v-if="userDashboardStore.isLoading"
@@ -1122,7 +958,7 @@ function adminRoleLabel(role: number | string) {
           :completed-count="dashboardData.stats?.completed_questions"
           :target-count="dashboardData.stats?.target_questions"
           :subtext="targetSummary"
-          @start-practice="navigateTo('/practice')"
+          @start-practice="navigateTo('/practice/start')"
         />
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
@@ -1189,7 +1025,7 @@ function adminRoleLabel(role: number | string) {
     >
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="true" v-app-modal
         aria-label="Rekap Tryout"
         class="w-full max-w-lg rounded-3xl border border-slate-100 bg-white p-5 shadow-2xl"
       >
@@ -1254,6 +1090,7 @@ function adminRoleLabel(role: number | string) {
     <AiParserModal
       v-if="isAdmin || isTutor"
       :is-open="isAiParserOpen"
+      :admin-preview="isAdmin"
       @close="isAiParserOpen = false"
       @saved="handleAiQuestionsSaved"
     />

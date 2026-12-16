@@ -8,7 +8,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
-    smoothWheel: true,
+    smoothWheel: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     wheelMultiplier: 1.0,
     touchMultiplier: 2.0,
     infinite: false,
