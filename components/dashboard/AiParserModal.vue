@@ -6,6 +6,8 @@
     @click.self="$emit('close')"
   >
     <div
+      v-app-modal="tutor ? () => $emit('close') : false"
+      :role="tutor ? 'dialog' : undefined" :aria-modal="tutor || undefined" :aria-label="tutor ? 'Simulasi impor soal' : undefined"
       class="bg-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
     >
       <!-- Modal Header -->
@@ -15,18 +17,18 @@
             <Sparkles class="w-5 h-5 text-amber-300" />
           </div>
           <div>
-            <h3 class="text-base font-bold">AI Question Parser</h3>
+            <h3 class="text-base font-bold">{{ tutor ? 'Simulasi impor soal' : 'AI Question Parser' }}</h3>
             <p class="text-[11px] text-blue-100">Ekstraksi otomatis bank soal UTBK dari DOCX & PDF</p>
           </div>
         </div>
 
-        <button @click="$emit('close')" class="p-1 rounded-full hover:bg-white/20 transition-colors">
+        <button :aria-label="tutor ? 'Tutup simulasi' : undefined" @click="$emit('close')" class="p-1 rounded-full hover:bg-white/20 transition-colors">
           <X class="w-5 h-5" />
         </button>
       </div>
 
       <!-- Stepper Indicator -->
-      <div class="px-6 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+      <div v-if="!tutor" class="px-6 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
         <div class="flex items-center gap-2">
           <span :class="currentStep >= 1 ? 'w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]' : 'w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]'">1</span>
           <span :class="currentStep >= 1 ? 'text-blue-600 font-bold' : ''">Upload</span>
@@ -52,7 +54,12 @@
       <div class="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
         <!-- Step 1: Upload Zone -->
         <div
-          v-if="currentStep === 1"
+          v-if="currentStep === 1 && tutor" class="space-y-4 text-sm text-slate-600"
+        >
+          <p>Pratinjau ini memakai soal contoh. Dokumen tidak diunggah dan soal tidak disimpan.</p>
+          <button type="button" class="min-h-11 rounded-xl bg-blue-700 px-4 font-bold text-white" @click="currentStep=4">Lihat contoh</button>
+        </div>
+        <div v-else-if="currentStep === 1"
           @click="startSimulatedParsing"
           class="group cursor-pointer rounded-3xl border-2 border-dashed border-blue-200 bg-blue-50/40 p-5 text-center transition-all hover:border-blue-500 hover:bg-blue-50/80 sm:p-8"
         >
@@ -88,9 +95,10 @@
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
             <div>
               <h4 class="text-sm font-bold text-slate-900">Hasil Parsing Dokumen</h4>
-              <p class="text-xs text-slate-500">Soal_UTBK_Penalaran_Matematika_2026.docx · 3 Soal Ditemukan</p>
+              <p v-if="tutor" class="text-xs text-slate-600">{{ parsedQuestions.length }} soal contoh</p>
+              <p v-else class="text-xs text-slate-500">Soal_UTBK_Penalaran_Matematika_2026.docx · 3 Soal Ditemukan</p>
             </div>
-            <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+            <span v-if="!tutor" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
               Status: Valid & Siap Digunakan
             </span>
           </div>
@@ -137,13 +145,13 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+      <div v-if="!tutor || currentStep===4" class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
         <button
           v-if="currentStep === 4"
           @click="currentStep = 1"
           class="px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100"
         >
-          Upload Dokumen Lain
+          {{ tutor ? 'Ulangi' : 'Upload Dokumen Lain' }}
         </button>
         <div v-else></div>
 
@@ -153,7 +161,7 @@
           class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md flex items-center gap-2"
         >
           <Check class="w-4 h-4" />
-          <span>Simpan ke Bank Soal</span>
+          <span>{{ tutor ? 'Selesai' : 'Simpan ke Bank Soal' }}</span>
         </button>
       </div>
     </div>
@@ -164,7 +172,8 @@
 import { ref } from 'vue';
 import { X, Sparkles, UploadCloud, FileText, CheckCircle2, Check } from 'lucide-vue-next';
 
-defineProps<{
+const props = defineProps<{
+  tutor?: boolean;
   isOpen: boolean;
 }>();
 
@@ -222,7 +231,7 @@ function startSimulatedParsing() {
 }
 
 function saveQuestions() {
-  emit('saved');
+  if (!props.tutor) emit('saved');
   emit('close');
   currentStep.value = 1;
 }

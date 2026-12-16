@@ -27,7 +27,15 @@ async function answer() {
   if (result) question.value.answered = true;
 }
 function next() { if (store.currentQuestionIndex < session.value.questions.length - 1) store.currentQuestionIndex++; }
-async function finish() { if (answeredCount.value < session.value.question_count && !confirm(`Masih ada ${session.value.question_count - answeredCount.value} soal belum dijawab. Selesaikan latihan?`)) return; await store.completeSession(session.value.session_id); }
+const { $appDialog } = useNuxtApp();
+async function finish() {
+  const remaining = session.value.question_count - answeredCount.value;
+  if (remaining > 0 && !await $appDialog.confirm({
+    title: 'Selesaikan latihan?', message: `Masih ada ${remaining} soal yang belum dijawab.`,
+    confirmText: 'Selesaikan latihan', cancelText: 'Kembali ke soal',
+  })) return;
+  await store.completeSession(session.value.session_id);
+}
 async function load() { const data = await store.fetchSession(route.params.id); if (data?.status === 'completed') await store.fetchSessionResult(route.params.id); }
 onMounted(async () => {
   auth.initializeAuth();

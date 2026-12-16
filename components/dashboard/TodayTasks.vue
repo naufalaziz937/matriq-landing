@@ -31,7 +31,7 @@
             class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-transform group-hover:scale-105"
             :class="[task.bg_color || 'bg-blue-100', task.text_color || 'text-blue-700']"
           >
-            {{ task.icon_symbol || '📚' }}
+            <BookOpen class="size-4" aria-hidden="true" />
           </div>
           <div>
             <h5
@@ -47,7 +47,11 @@
         </div>
 
         <!-- Checkbox status pill -->
+        <span v-if="readOnly" class="text-xs font-semibold text-slate-600">{{ task.is_completed ? 'Selesai' : 'Belum selesai' }}</span>
         <button
+          v-else
+          :aria-label="task.title"
+          :aria-pressed="task.is_completed"
           class="w-6 h-6 rounded-full flex items-center justify-center transition-all"
           :class="[
             task.is_completed
@@ -67,10 +71,10 @@
       class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in"
       @click.self="showAddModal = false"
     >
-      <div class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
+      <div v-app-modal="() => showAddModal=false" role="dialog" aria-modal="true" aria-label="Tambah target hari ini" class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <h4 class="text-base font-bold text-slate-900">Tambah Target Hari Ini</h4>
-          <button @click="showAddModal = false" class="text-slate-400 hover:text-slate-600">
+          <button aria-label="Tutup form target" @click="showAddModal = false" class="text-slate-400 hover:text-slate-600">
             <X class="w-5 h-5" />
           </button>
         </div>
@@ -133,7 +137,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Plus, Check, X } from 'lucide-vue-next';
+import { Plus, Check, X, BookOpen } from 'lucide-vue-next';
 
 interface Task {
   id: number;

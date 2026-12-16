@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   Headset,
   X,
@@ -10,6 +10,9 @@ import {
 import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { contactConfig } from "~/config/contact";
 
+import { useAuthStore } from '~/stores/api/auth';
+const auth = useAuthStore();
+const admin = computed(() => Number((auth.user as {role?: number | string} | null)?.role) === 1);
 const store = useSupportSettingsStore();
 const config = useRuntimeConfig();
 const route = useRoute();
@@ -65,9 +68,18 @@ function outside(event: MouseEvent) {
   )
     isOpen.value = false;
 }
+async function toggleMenu(event: MouseEvent) {
+  isOpen.value = !isOpen.value;
+  notice.value = "";
+  if (!admin.value && isOpen.value && event.detail === 0) {
+    await nextTick();
+    root.value?.querySelector<HTMLButtonElement>("div > button.group")?.focus();
+  }
+}
 function keydown(event: KeyboardEvent) {
-  if (event.key === "Escape") {
+  if (event.key === "Escape" && isOpen.value) {
     isOpen.value = false;
+    if (!admin.value) root.value?.querySelector<HTMLButtonElement>(":scope > button")?.focus();
   }
 }
 watch(
@@ -91,7 +103,7 @@ onUnmounted(() => {
 <template>
   <div
     ref="root"
-    class="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-5 z-[44] flex flex-col items-end gap-3 lg:bottom-6 lg:right-6 lg:z-40"
+    class="support-menu fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-5 z-[44] flex flex-col items-end gap-3 lg:bottom-6 lg:right-6 lg:z-40"
     aria-label="Bantuan MatrIQ"
   >
     <Transition name="support-actions">
@@ -99,7 +111,7 @@ onUnmounted(() => {
         <button
           type="button"
           aria-label="Hubungi MatrIQ melalui WhatsApp"
-          title="WhatsApp"
+           :title="admin ? 'WhatsApp' : undefined"
           class="group flex items-center gap-2"
           @click.stop="external(whatsappUrl, 'WhatsApp')"
         >
@@ -114,7 +126,7 @@ onUnmounted(() => {
         <button
           type="button"
           aria-label="Buka Instagram MatrIQ"
-          title="Instagram"
+           :title="admin ? 'Instagram' : undefined"
           class="group flex items-center gap-2"
           @click.stop="external(instagramUrl, 'Instagram')"
         >
@@ -129,7 +141,7 @@ onUnmounted(() => {
         <button
           type="button"
           aria-label="Tentang MatrIQ"
-          title="Tentang MatrIQ"
+           :title="admin ? 'Tentang MatrIQ' : undefined"
           class="group flex items-center gap-2"
           @click.stop="openInfo"
         >
@@ -154,12 +166,9 @@ onUnmounted(() => {
       type="button"
       :aria-label="isOpen ? 'Tutup menu bantuan' : 'Buka menu bantuan'"
       :aria-expanded="isOpen"
-      title="Bantuan MatrIQ"
+       :title="admin ? 'Bantuan MatrIQ' : undefined"
       class="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-transform hover:scale-105 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 md:h-14 md:w-14"
-      @click.stop="
-        isOpen = !isOpen;
-        notice = '';
-      "
+      @click.stop="toggleMenu"
     >
       <X v-if="isOpen" class="h-6 w-6 rotate-90" /><Headset
         v-else

@@ -11,12 +11,13 @@
         </div>
         <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Latihan Soal</h3>
         <p class="text-xs text-slate-500 font-medium mt-1 leading-relaxed max-w-[190px]">
-          Uji kemampuanmu dengan ribuan soal UTBK.
+          Pilih materi dan tingkat kesulitan latihan.
         </p>
       </div>
 
       <div class="flex items-center justify-between mt-5 pt-1">
         <button
+          aria-label="Latihan Soal"
           class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-blue-700 transition-all"
         >
           <ArrowRight class="w-4 h-4 stroke-[2.5]" />
@@ -50,6 +51,7 @@
 
       <div class="flex items-center justify-between mt-5 pt-1">
         <button
+          aria-label="Rekap Tryout"
           class="w-9 h-9 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-amber-600 transition-all"
         >
           <ArrowRight class="w-4 h-4 stroke-[2.5]" />
@@ -83,6 +85,7 @@
 
       <div class="flex items-center justify-between mt-5 pt-1">
         <button
+          aria-label="Materi dan Pembahasan"
           class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-blue-700 transition-all"
         >
           <ArrowRight class="w-4 h-4 stroke-[2.5]" />
@@ -116,6 +119,7 @@
 
       <div class="flex items-center justify-between mt-5 pt-1">
         <button
+          aria-label="Roadmap Belajar"
           class="w-9 h-9 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-orange-600 transition-all"
         >
           <ArrowRight class="w-4 h-4 stroke-[2.5]" />

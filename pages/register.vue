@@ -208,7 +208,7 @@ async function handleRegister() {
         </div>
 
         <!-- Compact Form -->
-        <form class="space-y-2.5" @submit.prevent="handleRegister">
+        <form class="member-ui space-y-2.5" @submit.prevent="handleRegister">
           <!-- Row 1: Nama Lengkap -->
           <div>
             <label

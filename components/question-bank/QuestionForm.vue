@@ -66,20 +66,20 @@ function submit() {
   <form class="space-y-5 rounded-3xl border border-soft-blue bg-surface-white p-5 shadow-sm sm:p-6" @submit.prevent="submit">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <label class="font-label-sm text-label-sm text-on-surface">Subtes
-        <select v-model="form.subtest" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
+        <select v-app-select="!!tutor" v-model="form.subtest" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Kategori
-        <input v-model="form.category" list="question-categories" required maxlength="100" placeholder="Contoh: Penalaran Deduktif" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm">
-        <datalist id="question-categories"><option v-for="item in categories" :key="item.id" :value="item.name" /></datalist>
+        <input v-model="form.category" :list="tutor ? undefined : 'question-categories'" required maxlength="100" placeholder="Contoh: Penalaran Deduktif" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm">
+        <datalist v-if="!tutor" id="question-categories"><option v-for="item in categories" :key="item.id" :value="item.name" /></datalist>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Materi
-        <select v-model="form.material_id" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih materi aktif</option><option v-for="item in materials" :key="item.id" :value="item.id">{{ item.title }}</option></select>
+        <select v-app-select="!!tutor" v-model="form.material_id" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih materi aktif</option><option v-for="item in materials" :key="item.id" :value="item.id">{{ item.title }}</option></select>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Tingkat Kesulitan
-        <select v-model.number="form.difficulty_level" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option :value="1">Fundamental</option><option :value="2">Intermediate</option><option :value="3">Advanced</option><option :value="4">Mastery</option></select>
+        <select v-app-select="!!tutor" v-model.number="form.difficulty_level" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option :value="1">Fundamental</option><option :value="2">Intermediate</option><option :value="3">Advanced</option><option :value="4">Mastery</option></select>
       </label>
       <label v-if="!tutor" class="font-label-sm text-label-sm text-on-surface">Status
-        <select v-model="form.status" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="draft">Draft</option><option value="active">Aktif</option><option v-if="initial?.status === 'review'" value="review">Review</option></select>
+        <select v-app-select="!!tutor" v-model="form.status" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="draft">Draft</option><option value="active">Aktif</option><option v-if="initial?.status === 'review'" value="review">Review</option></select>
       </label>
     </div>
     <label class="block font-label-sm text-label-sm text-on-surface">Pertanyaan

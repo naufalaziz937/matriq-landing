@@ -30,7 +30,7 @@ onUnmounted(() => { if (timer) clearInterval(timer); document.removeEventListene
 </script>
 
 <template>
-  <div ref="root" class="relative">
+  <div ref="root" class="relative" @keydown.esc="if (open) {open=false; root?.querySelector('button')?.focus()}">
     <button type="button" class="relative rounded-full p-2.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-blue-600 focus:outline-none" aria-label="Buka notifikasi" :aria-expanded="open" @click="open = !open; if (open) store.fetchNotifications()">
       <Bell class="h-6 w-6" />
       <span v-if="store.unreadCount > 0" class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-0.5 text-[10px] font-bold text-white ring-2 ring-white">{{ count }}</span>

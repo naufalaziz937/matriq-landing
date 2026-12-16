@@ -9,9 +9,12 @@
       <!-- Modal Card -->
       <div
         role="dialog"
+        v-app-modal="handleSkip"
+        :aria-busy="loading"
+
         aria-modal="true"
         aria-labelledby="modal-title"
-        class="relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
+        class="member-ui relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
       >
         <!-- ================================================= -->
         <!-- HEADER -->
@@ -55,7 +58,7 @@
             <div
               class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-100/70 border border-blue-200 text-blue-700 text-xs font-semibold mb-2 shadow-sm"
             >
-              <span> Langkah Pertama Menuju Kampus Impian! 🎓✨ </span>
+              <span>Lengkapi profil belajarmu</span>
             </div>
 
             <h1
@@ -156,7 +159,7 @@
                         class="sr-only"
                       />
 
-                      <span class="text-xs font-medium"> 👦 Laki-laki </span>
+                      <span class="text-xs font-medium">Laki-laki</span>
                     </label>
 
                     <label
@@ -170,7 +173,7 @@
                         class="sr-only"
                       />
 
-                      <span class="text-xs font-medium"> 👧 Perempuan </span>
+                      <span class="text-xs font-medium">Perempuan</span>
                     </label>
                   </div>
                 </div>
@@ -215,36 +218,9 @@
                       </svg>
                     </div>
 
-                    <div class="flex-1">
-                      <input
-                        ref="photoInput"
-                        type="file"
-                        accept="image/png,image/jpeg,image/jpg,image/webp"
-                        class="hidden"
-                        @change="handlePhotoChange"
-                      />
-
-                      <button
-                        type="button"
-                        class="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition"
-                        @click="photoInput?.click()"
-                      >
-                        Pilih Foto
-                      </button>
-
-                      <button
-                        v-if="photoPreview"
-                        type="button"
-                        class="ml-2 px-3 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 rounded-xl transition"
-                        @click="removePhoto"
-                      >
-                        Hapus
-                      </button>
-
-                      <p class="text-[11px] text-slate-400 mt-2">
-                        JPG, PNG, atau WEBP. Maksimal 5MB. Foto akan disimpan
-                        melalui Cloudinary.
-                      </p>
+                    <div class="min-w-0 flex-1">
+                      <MemberUpload v-model="form.foto_profile" photo label="Pilih foto" :busy="loading" />
+                      <p class="mt-2 text-xs text-slate-600">JPG, PNG atau WEBP hingga 5 MB.</p>
                     </div>
                   </div>
                 </div>
@@ -297,7 +273,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kelas"
                     v-model="form.kelas"
                     required
@@ -349,7 +325,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="provinsi"
                     v-model="form.provinsi"
                     required
@@ -385,7 +361,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kota_kab"
                     v-model="form.kota_kab"
                     required
@@ -422,7 +398,6 @@
               class="space-y-4 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 p-4 sm:p-5 rounded-2xl border border-blue-200"
             >
               <div class="flex items-center gap-2">
-                <span class="text-base"> 🎯 </span>
 
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">Target UTBK</h3>
@@ -445,7 +420,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="kampus"
                     v-model="form.kampus_id"
                     required
@@ -483,7 +458,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select
+                  <select v-app-select
                     id="prodi"
                     v-model="form.pilihan"
                     required
@@ -573,7 +548,6 @@
               <template v-if="!loading">
                 <span> Simpan Profil & Mulai Belajar </span>
 
-                <span> 🚀 </span>
               </template>
 
               <template v-else>
@@ -604,7 +578,7 @@
           </div>
 
           <p class="text-center text-[11px] text-slate-400 mt-3">
-            🔒 Datamu hanya digunakan untuk personalisasi pengalaman belajar di
+            Datamu hanya digunakan untuk personalisasi pengalaman belajar di
             MatrIQ.
           </p>
         </div>
@@ -614,7 +588,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { reactive, ref, watch, onBeforeUnmount } from "vue";
 
 import { storeToRefs } from "pinia";
 
@@ -691,59 +665,11 @@ const form = reactive({
 // FOTO PROFILE
 // ======================================================
 
-const photoInput = ref(null);
-
 const photoPreview = ref("");
-
-function handlePhotoChange(event) {
-  const file = event.target.files?.[0];
-
-  if (!file) {
-    return;
-  }
-
-  const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-  if (!allowedTypes.includes(file.type)) {
-    alert("Format foto harus JPG, JPEG, PNG, atau WEBP");
-
-    event.target.value = "";
-
-    return;
-  }
-
-  const maxSize = 5 * 1024 * 1024;
-
-  if (file.size > maxSize) {
-    alert("Ukuran foto maksimal 5MB");
-
-    event.target.value = "";
-
-    return;
-  }
-
-  form.foto_profile = file;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = URL.createObjectURL(file);
-}
-
-function removePhoto() {
-  form.foto_profile = null;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = "";
-
-  if (photoInput.value) {
-    photoInput.value.value = "";
-  }
-}
+watch(() => form.foto_profile, file => {
+  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value);
+  photoPreview.value = file ? URL.createObjectURL(file) : "";
+});
 
 // ======================================================
 // PROVINSI CHANGE
@@ -799,43 +725,7 @@ watch(
  // Provinsi dan kampus di-fetch oleh dashboard saat mount.
  // Modal hanya memakai state store yang sama dan fetch city/prodi saat pilihan berubah.
 
- // ======================================================
- // SCROLL LOCK
-// ======================================================
-
-let originalBodyOverflow = "";
-
-let originalBodyPaddingRight = "";
-
-onMounted(() => {
-  if (!import.meta.client) {
-    return;
-  }
-
-  originalBodyOverflow = document.body.style.overflow;
-
-  originalBodyPaddingRight = document.body.style.paddingRight;
-
-  const scrollbarWidth =
-    window.innerWidth - document.documentElement.clientWidth;
-
-  if (scrollbarWidth > 0) {
-    document.body.style.paddingRight = `${scrollbarWidth}px`;
-  }
-
-  document.body.style.overflow = "hidden";
-
-});
-
 onBeforeUnmount(() => {
-  if (!import.meta.client) {
-    return;
-  }
-
-  document.body.style.overflow = originalBodyOverflow;
-
-  document.body.style.paddingRight = originalBodyPaddingRight;
-
   if (photoPreview.value) {
     URL.revokeObjectURL(photoPreview.value);
   }

@@ -58,7 +58,7 @@ const isDashboardBootstrapping = computed(
     !authStore.isAuthInitialized ||
     !authStore.isAuthenticated ||
     (isAdmin.value && isRoleDashboardLoading.value) ||
-    (isStudent.value && !userDashboardStore.dashboard && !userDashboardStore.error),
+    (isStudent.value && !dashboardData.value && !userDashboardStore.error),
 );
 const adminUsers = ref<any[]>([]);
 const adminTotalUsers = ref<number | null>(null);
@@ -331,7 +331,7 @@ async function handleOnboardingSubmit(data: OnboardingData) {
 
     showOnboardingModal.value = false;
 
-    showToast("Profil berhasil dilengkapi! 🎉");
+    showToast("Profil berhasil dilengkapi.");
 
     await fetchDashboard();
   } catch (error: any) {
@@ -436,12 +436,14 @@ function handleSearch(query: string) {
 // ======================================================
 
 function handleFeatureSelect(featureId: string) {
-  if (featureId === "latihan-soal" || featureId === "materi-pembahasan") {
+  if (featureId === "latihan-soal") {
     navigateTo("/practice");
+  } else if (featureId === "materi-pembahasan") {
+    navigateTo("/materials");
   } else if (featureId === "tryout") {
     isTryoutRecapOpen.value = true;
   } else if (featureId === "roadmap-belajar") {
-    showToast("Lihat progres belajarmu di dashboard.");
+    navigateTo("/roadmap");
   }
 }
 
@@ -1100,7 +1102,7 @@ function adminRoleLabel(role: number | string) {
         </button>
       </div>
       </template>
-      <template v-else>
+      <template v-else-if="dashboardData">
       <section
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-8"
         data-purpose="primary-content-column"
@@ -1191,6 +1193,7 @@ function adminRoleLabel(role: number | string) {
         role="dialog"
         aria-modal="true"
         aria-label="Rekap Tryout"
+        v-app-modal="() => isTryoutRecapOpen = false"
         class="w-full max-w-lg rounded-3xl border border-slate-100 bg-white p-5 shadow-2xl"
       >
         <div class="mb-4 flex items-center justify-between">
@@ -1253,7 +1256,7 @@ function adminRoleLabel(role: number | string) {
 
     <AiParserModal
       v-if="isAdmin || isTutor"
-      :is-open="isAiParserOpen"
+      :is-open="isAiParserOpen" :tutor="isTutor"
       @close="isAiParserOpen = false"
       @saved="handleAiQuestionsSaved"
     />
@@ -1278,7 +1281,7 @@ function adminRoleLabel(role: number | string) {
 
     <OnboardingProfileModal
       v-if="showOnboardingModal"
-      :loading="isSavingProfile"
+      :loading="isSavingProfile" :error-message="onboardingError"
       @submit="handleOnboardingSubmit"
       @skip="handleSkipOnboarding"
     />

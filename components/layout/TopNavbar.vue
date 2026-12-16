@@ -13,7 +13,7 @@
     </button>
 
     <!-- Search Input Container -->
-    <div class="relative order-3 w-full lg:order-none lg:max-w-md lg:flex-1">
+    <div class="relative order-3 w-full lg:order-none lg:max-w-md lg:flex-1" @focusout="leaveSearch" @keydown.esc="menuSearch=false">
       <span
         class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"
       >
@@ -23,16 +23,25 @@
         v-model="searchQuery"
         @input="$emit('search', searchQuery)"
         class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200/80 rounded-full text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
-        placeholder="Cari materi, soal, atau topik..."
+        :placeholder="role === 1 ? 'Cari materi, soal, atau topik...' : role === 2 && route.path === '/dashboard' ? 'Cari aktivitas atau menu...' : 'Cari menu...'"
+        :aria-label="role !== 1 ? 'Pencarian MatrIQ' : undefined"
+        @focus="menuSearch = true"
+        @input.capture="menuSearch = true"
+        @keydown.enter="openFirstMatch"
         type="text"
       />
       <button
         v-if="searchQuery"
         @click="clearSearch"
+        aria-label="Hapus pencarian"
         class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
       >
         <X class="w-4 h-4" />
       </button>
+      <div v-if="role !== 1 && menuSearch && searchQuery.trim()" class="absolute inset-x-0 top-full z-50 mt-1 max-h-[45dvh] overflow-auto rounded-xl border border-blue-100 bg-white p-1 text-sm shadow-lg">
+        <NuxtLink v-for="item in matches" :key="item.path" :to="item.path" class="block rounded-lg px-3 py-3 hover:bg-blue-50" @click="clearSearch">{{ item.label }}</NuxtLink>
+        <p v-if="!matches.length" class="p-3 text-slate-600">Menu tidak ditemukan.</p>
+      </div>
     </div>
 
     <!-- Right Header Actions (AI Parser, Notification & Profile) -->
@@ -42,10 +51,10 @@
         v-if="canImport"
         @click="$emit('open-ai-parser')"
         class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all"
-        title="AI Question Parser (DOCX / PDF)"
+        :title="role === 1 ? 'AI Question Parser (DOCX / PDF)' : undefined"
       >
         <Sparkles class="w-3.5 h-3.5 text-amber-300" />
-        <span>Import AI Soal</span>
+        <span>{{ role === 3 ? 'Simulasi Impor AI' : 'Import AI Soal' }}</span>
       </button>
 
       <NuxtLink v-if="role === 2" to="/analytics" class="hidden items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 md:inline-flex"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }} Hari</NuxtLink>
@@ -53,7 +62,7 @@
       <NotificationPopover />
 
       <!-- Profile Chip -->
-      <div class="relative">
+      <div class="relative" @keydown.esc="showProfileMenu=false" @focusout="leaveProfile">
         <button
           type="button"
           @click="showProfileMenu = !showProfileMenu"
@@ -101,7 +110,7 @@
               Target PTN & Jurusan
             </p>
             <p class="text-sm font-bold text-slate-800 mt-0.5">
-              🎯 {{ currentUser.target.pilihan?.[0]?.program || currentUser.target.program || "Target" }} - {{ currentUser.target.pilihan?.[0]?.campus || currentUser.target.campus || "PTN" }}
+              {{ currentUser.target.pilihan?.[0]?.program || currentUser.target.program || "Target" }} - {{ currentUser.target.pilihan?.[0]?.campus || currentUser.target.campus || "PTN" }}
             </p>
             <p class="text-xs text-emerald-600 font-semibold mt-1">
               Target skor: {{ currentUser.target.target_score ?? "—" }}
@@ -149,7 +158,7 @@ import {
 import { useAuthStore } from "~/stores/api/auth";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
 import { useNotificationsStore } from "~/stores/api/notifications";
-import { canAccessPage, getRoleLabel } from "~/utils/roles";
+import { canAccessPage, getRoleLabel, getMenuByRole } from "~/utils/roles";
 import NotificationPopover from "~/components/layout/NotificationPopover.vue";
 
 const props = defineProps<{
@@ -160,6 +169,7 @@ const props = defineProps<{
     class_level?: string;
     avatar_initial?: string;
     foto_profile?: string | null;
+    target?: { pilihan?: { program?: string; campus?: string }[]; program?: string; campus?: string; target_score?: number };
     profile?: {
       kelas?: string;
     };
@@ -187,8 +197,23 @@ const profilePhoto = computed(() => currentUser.value?.foto_profile || "");
 const displayName = computed(
   () => currentUser.value?.nama || currentUser.value?.name || "Pengguna",
 );
-const role = computed(() => Number(authStore.user?.role));
+const role = computed(() => Number(currentUser.value?.role));
+function leaveProfile(event: FocusEvent) {
+  if (role.value !== 1 && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) showProfileMenu.value = false;
+}
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
+const menuSearch = ref(false);
+type SearchItem = { path: string; label: string };
+const matches = computed<SearchItem[]>(() => getMenuByRole(role.value).filter((item: Partial<SearchItem>) =>
+  item.path && item.label?.toLowerCase().includes(searchQuery.value.trim().toLowerCase())));
+function leaveSearch(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menuSearch.value = false;
+}
+function openFirstMatch() {
+  if (role.value === 1 || !menuSearch.value || !searchQuery.value.trim() || !matches.value[0]?.path) return;
+  navigateTo(matches.value[0].path);
+  clearSearch();
+}
 const dashboardStore = useUserDashboardStore();
 const notificationsStore = useNotificationsStore();
 const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0));
@@ -221,7 +246,7 @@ onMounted(async () => {
   await authStore.restoreAuth();
 
   if (authStore.isAuthenticated) {
-    if (Number(authStore.user?.role) === 2 && !dashboardStore.stats) await dashboardStore.fetchUserDashboard();
+    if (role.value === 2 && route.path !== '/dashboard' && !dashboardStore.stats) await dashboardStore.fetchUserDashboard();
   }
 });
 </script>

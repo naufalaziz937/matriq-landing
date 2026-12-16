@@ -14,7 +14,11 @@ const isSidebarOpen = ref(false);
 const searchQuery = ref("");
 const actions = shallowRef<PageShellActions>({});
 provide(appShellKey, { actions, searchQuery });
-const currentUser = computed(() => authStore.user || undefined);
+const currentUser = computed(() => authStore.user as { role: string | number } | null || undefined);
+// Dashboard middleware restores local credentials before hydration. Wait for
+// mount before rendering the role-specific navigation on a direct visit.
+const navigationReady = ref(route.path !== '/dashboard');
+onMounted(() => { navigationReady.value = true; });
 
 watch(() => route.fullPath, () => { isSidebarOpen.value = false; });
 
@@ -45,25 +49,28 @@ async function openAiParser() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white" @keydown.esc="isSidebarOpen = false">
+  <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white" :class="{ 'member-ui': navigationReady && [2, 3].includes(Number(currentUser?.role)) }" @keydown.esc="isSidebarOpen = false">
     <Sidebar
+      v-if="navigationReady"
       :is-open="isSidebarOpen"
       @navigate="handleNavigate"
       @close="isSidebarOpen = false"
     />
     <div class="flex min-h-screen min-w-0 flex-col lg:ml-[260px]">
       <TopNavbar
+        v-if="navigationReady"
         v-model:search-query="searchQuery"
         :user="currentUser"
         @search="handleSearch"
         @open-ai-parser="openAiParser"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
       />
+      <div v-else class="h-20" aria-hidden="true" />
       <main class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
         <slot />
       </main>
     </div>
-    <MobileBottomNavigation @navigate="handleNavigate" />
+    <MobileBottomNavigation v-if="navigationReady" @navigate="handleNavigate" />
     <FloatingSupport />
   </div>
 </template>

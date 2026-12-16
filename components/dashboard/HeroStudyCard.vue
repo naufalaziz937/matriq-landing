@@ -3,14 +3,11 @@
     class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 p-5 text-white shadow-lg shadow-blue-500/20 card-hover-lift sm:p-7"
     data-purpose="study-target-card"
   >
-    <!-- Background glowing ambient blobs -->
-    <div class="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-    <div class="absolute left-1/3 top-2 w-48 h-48 rounded-full bg-sky-400/20 blur-xl pointer-events-none"></div>
 
     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
       <div class="max-w-md">
         <span class="text-blue-100 text-sm font-medium tracking-wide">Target Belajar Hari Ini</span>
-        <h2 class="mt-1 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
+        <h2 class="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">
           {{ completedCount }} / {{ targetCount }} Soal
         </h2>
 
@@ -69,9 +66,9 @@ const props = withDefaults(
     subtext?: string;
   }>(),
   {
-    completedCount: 40,
-    targetCount: 50,
-    subtext: 'Selesaikan 10 soal Penalaran Matematika lagi untuk mencapai target harianmu!'
+    completedCount: 0,
+    targetCount: 0,
+    subtext: ''
   }
 );
 

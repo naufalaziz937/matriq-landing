@@ -77,10 +77,9 @@ async function handleLogin() {
   }
 }
 
+const { $appDialog } = useNuxtApp();
 function handleForgotPassword() {
-  alert(
-    "Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.",
-  );
+  $appDialog.alert({ title: 'Lupa kata sandi?', message: 'Hubungi tim bantuan MatrIQ untuk memulihkan akses akun.' });
 }
 </script>
 
@@ -204,7 +203,7 @@ function handleForgotPassword() {
         </div>
 
         <!-- Login Form -->
-        <form class="space-y-3.5" @submit.prevent="handleLogin">
+        <form class="member-ui space-y-3.5" @submit.prevent="handleLogin">
           <!-- Field 1: Email -->
           <div>
             <label
