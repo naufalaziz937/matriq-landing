@@ -140,7 +140,7 @@ const activeNav = computed(() => activeMenuForPath(route.path, authStore.user?.r
 const isOpen = computed(() => props.isOpen);
 const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
 const navItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).map((item) => ({
-  ...item, icon: icons[item.icon],
+  ...item, icon: item.type === 'divider' ? undefined : icons[item.icon],
 })));
 
 function selectNav(name: string) {

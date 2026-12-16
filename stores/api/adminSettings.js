@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useAdminSettingsStore=defineStore('adminSettings',{
-  state:()=>({ settings:{}, original:{}, systemStatus:null, meta:{}, isLoading:false, isSaving:false, error:'', success:'' }),
+  state:()=>({ settings: /** @type {{ content?: { admin_question_default_status?: 'draft' | 'active' } }} */ ({}), original:{}, systemStatus:null, meta:{}, isLoading:false, isSaving:false, error:'', success:'' }),
   getters:{ hasChanges:state=>JSON.stringify(state.settings)!==JSON.stringify(state.original) },
   actions:{
     request(path,options={}) { const auth=useAuthStore(); return $fetch(path,{baseURL:useRuntimeConfig().public.apiBase,headers:{Authorization:`Bearer ${auth.token}`},...options}); },

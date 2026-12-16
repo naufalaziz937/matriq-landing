@@ -21,9 +21,9 @@ export interface DashboardTask {
 export interface DashboardData {
   user: DashboardUser;
   stats: Record<string, number>;
-  categories: Array<Record<string, string | number>>;
+  categories: Array<{ name: string; completed: number; total: number | null; color: string }>;
   tasks: DashboardTask[];
-  activities: Array<Record<string, unknown>>;
+  activities: Array<{ id: string | number; title: string; subtitle: string; time_ago: string; badge_type?: string; icon_type?: string; color?: string }>;
   recommendation: Record<string, string>;
   dbStatus: {
     isConnected: boolean;

@@ -12,7 +12,7 @@ const route = useRoute();
 const authStore = useAuthStore();
 const showMore = ref(false);
 const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
-const allItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).filter(item => item.type !== 'divider' && item.path).map(item => ({ ...item, iconComponent: icons[item.icon] })));
+const allItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).filter(item => item.type !== 'divider').map(item => ({ ...item, iconComponent: icons[item.icon] })));
 const primaryItems = computed(() => allItems.value.length > 5 ? allItems.value.slice(0, 4) : allItems.value.slice(0, 5));
 const overflowItems = computed(() => allItems.value.length > 5 ? allItems.value.slice(4) : []);
 const activeName = computed(() => activeMenuForPath(route.path, authStore.user?.role));

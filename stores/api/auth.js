@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 export const useAuthStore = defineStore("auth", () => {
+  /** @type {import('vue').Ref<import('../../types/api').Account | null>} */
   const user = ref(null);
   const token = ref(null);
 
@@ -156,13 +157,20 @@ export const useAuthStore = defineStore("auth", () => {
   // CURRENT USER
   // ======================================================
 
-  async function fetchCurrentUser() {
+  let pendingUser = null;
+  function fetchCurrentUser() {
     const savedToken = getSavedToken();
+    if (!savedToken) return Promise.resolve(null);
+    if (pendingUser?.token === savedToken) return pendingUser.request;
 
-    if (!savedToken) {
-      return null;
-    }
+    const request = loadUser(savedToken).finally(() => {
+      if (pendingUser?.request === request) pendingUser = null;
+    });
+    pendingUser = { token: savedToken, request };
+    return request;
+  }
 
+  async function loadUser(savedToken) {
     try {
       const response = await $fetch(
         "/auth/me",
@@ -175,6 +183,7 @@ export const useAuthStore = defineStore("auth", () => {
         },
       );
 
+      if (savedToken !== getSavedToken()) return null;
       user.value =
         response?.data || null;
 
@@ -190,6 +199,7 @@ export const useAuthStore = defineStore("auth", () => {
 
       return user.value;
     } catch (err) {
+      if (savedToken !== getSavedToken()) return null;
       console.error(
         "[AUTH STORE] FETCH CURRENT USER ERROR:",
         err,

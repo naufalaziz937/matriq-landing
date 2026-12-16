@@ -272,6 +272,7 @@ export const ROLE_DEFAULT_ROUTES = Object.freeze({
   [ROLES.TUTOR]: "/dashboard",
 });
 
+/** @returns {Array<(typeof home & { type?: 'link', badge?: string }) | { name: string, label: string, type: 'divider', path?: undefined, icon?: undefined, permission?: undefined }>} */
 export function getMenuByRole(role) {
   return ROLE_MENUS[Number(role)] || [];
 }

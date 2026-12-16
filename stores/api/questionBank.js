@@ -3,13 +3,13 @@ import { useAuthStore } from '~/stores/api/auth';
 
 export const useQuestionBankStore = defineStore('questionBank', {
   state: () => ({
-    questions: [],
-    selectedQuestion: null,
+    questions: /** @type {import('../../types/api').Question[]} */ ([]),
+    selectedQuestion: /** @type {import('../../types/api').Question | null} */ (null),
     summary: { total: null, active: null, draft: null, review: null },
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
     filters: { search: '', subtest: '', difficulty: '', status: '', category: '' },
-    categories: [],
-    categoryManagement: [],
+    categories: /** @type {import('../../types/api').Category[]} */ ([]),
+    categoryManagement: /** @type {import('../../types/api').Category[]} */ ([]),
     isLoading: false,
     isSubmitting: false,
     error: '',
@@ -90,6 +90,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
       }
     },
     createQuestion(payload) { return this.submit('POST', '/admin/questions', payload); },
+    /** @returns {Promise<{data: {url: string, public_id: string}}>} */
     async uploadQuestionImage(file) { const auth=useAuthStore(),base=useRuntimeConfig().public.apiBase,path=this.getImportBase();const body=new FormData();body.append('image',file);return $fetch(`${path}/image`,{baseURL:base,method:'POST',headers:{Authorization:`Bearer ${auth.token}`},body}); },
     updateQuestion(id, payload) { return this.submit('PUT', `/admin/questions/${encodeURIComponent(id)}`, payload); },
     deleteQuestion(id) { return this.submit('DELETE', `/admin/questions/${encodeURIComponent(id)}`); },

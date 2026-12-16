@@ -66,6 +66,10 @@ const adminActiveUsers = ref<number | null>(null);
 const adminTotalQuestions = ref<number | null>(null);
 
 async function fetchAdminSummary() {
+  await Promise.all([fetchAdminUsers(), fetchQuestionCount()]);
+}
+
+async function fetchAdminUsers() {
   try {
     const res = await fetch(`${apiBase}/admin/users?limit=100`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
@@ -83,6 +87,9 @@ async function fetchAdminSummary() {
   } catch (error) {
     console.warn("Ringkasan admin belum tersedia:", error);
   }
+}
+
+async function fetchQuestionCount() {
   try {
     const res = await fetch(`${apiBase}/admin/questions/summary`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
@@ -334,7 +341,7 @@ function handleSkipOnboarding() {
 onMounted(async () => {
   handleLayoutQuery();
 
-  if (!authStore.isAuthenticated) {
+  if (!authStore.isAuthenticated || !authStore.user) {
     await navigateTo("/login");
     return;
   }
@@ -353,13 +360,13 @@ onMounted(async () => {
   if (Number(user.role) === 3) return;
 
   if (user.is_activate !== true) {
-    await Promise.allSettled([
-      onboardingStore.fetchProvinces(),
-      onboardingStore.fetchKampus(),
+    await Promise.all([
+      fetchDashboard(),
+      Promise.allSettled([onboardingStore.fetchProvinces(), onboardingStore.fetchKampus()]),
     ]);
+  } else {
+    await fetchDashboard();
   }
-
-  await fetchDashboard();
 
   localStorage.removeItem("justLoggedIn");
   maybeShowOnboarding();
@@ -942,14 +949,14 @@ function adminRoleLabel(role: number | string) {
         data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
       >
         <div
-          v-if="userDashboardStore.isLoading"
+          v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-24 animate-pulse rounded-3xl bg-slate-200"
           aria-label="Memuat identitas"
         />
         <WelcomeBanner v-else :name="dashboardData.user?.name" />
 
         <div
-          v-if="userDashboardStore.isLoading"
+          v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-64 animate-pulse rounded-3xl bg-slate-200"
           aria-label="Memuat target belajar"
         />
@@ -964,7 +971,7 @@ function adminRoleLabel(role: number | string) {
         <FeatureGrid @select-feature="handleFeatureSelect" />
 
         <RecommendationBanner
-          v-if="userDashboardStore.recommendations.length"
+          v-if="dashboardData && userDashboardStore.recommendations.length"
           :recommendation="dashboardData.recommendation"
           @open-recommendation="isTryoutRecapOpen = true"
         />
@@ -975,7 +982,7 @@ function adminRoleLabel(role: number | string) {
         data-purpose="secondary-insight-column"
       >
         <div
-          v-if="userDashboardStore.isLoading"
+          v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-28 animate-pulse rounded-3xl bg-slate-200"
           aria-label="Memuat statistik"
         />
@@ -988,7 +995,7 @@ function adminRoleLabel(role: number | string) {
         />
 
         <div
-          v-if="userDashboardStore.isLoading"
+          v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-52 animate-pulse rounded-3xl bg-slate-200"
           aria-label="Memuat progres"
         />
@@ -1003,7 +1010,7 @@ function adminRoleLabel(role: number | string) {
         <TodayTasks :tasks="filteredTasks" read-only />
 
         <div
-          v-if="userDashboardStore.isLoading"
+          v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-44 animate-pulse rounded-3xl bg-slate-200"
           aria-label="Memuat aktivitas"
         />

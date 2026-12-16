@@ -2,7 +2,18 @@ import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useProfileStore = defineStore('profile', {
-  state: () => ({ profileData: null, user: null, studentProfile: null, target: null, tutorProfile: null, summary: null, performance: null, recentContent: [], provinces: [], cities: [], campuses: [], programs: [], isLoading: false, isSaving: false, isUploadingPhoto: false, error: '' }),
+  state: () => ({ profileData: /** @type {import('../../types/api').Profile | null} */ (null),
+    user: /** @type {import('../../types/api').Account | null} */ (null),
+    studentProfile: /** @type {import('../../types/api').Student | null} */ (null),
+    target: /** @type {import('../../types/api').Target | null} */ (null),
+    tutorProfile: /** @type {import('../../types/api').Tutor | null} */ (null),
+    summary: /** @type {import('../../types/api').Profile['summary'] | null} */ (null),
+    performance: /** @type {import('../../types/api').Profile['performance'] | null} */ (null),
+    recentContent: /** @type {NonNullable<import('../../types/api').Profile['recent_content']>} */ ([]),
+    provinces: /** @type {import('../../types/api').Province[]} */ ([]),
+    cities: /** @type {import('../../types/api').City[]} */ ([]),
+    campuses: /** @type {import('../../types/api').Campus[]} */ ([]),
+    programs: /** @type {import('../../types/api').Program[]} */ ([]), isLoading: false, isSaving: false, isUploadingPhoto: false, error: '' }),
   actions: {
     async request(path, options = {}) {
       const auth = useAuthStore();

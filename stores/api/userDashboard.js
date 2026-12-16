@@ -2,7 +2,10 @@ import {defineStore} from 'pinia';
 import {useAuthStore} from '~/stores/api/auth';
 const requests = new WeakMap();
 export const useUserDashboardStore=defineStore('userDashboard',{
-  state:()=>({dashboard:null,stats:null,target:null,progress:null,recentActivities:[],recommendations:[],tryoutTrend:[],subtestPerformance:[],isLoading:false,error:''}),
+  state:()=>({dashboard: /** @type {import('../../types/api').Dashboard | null} */ (null),
+    stats: /** @type {import('../../types/api').Dashboard['stats'] | null} */ (null),
+    target: /** @type {import('../../types/api').Dashboard['target'] | null} */ (null),progress:null,recentActivities:[],recommendations:[],
+    tryoutTrend: /** @type {import('../../types/api').Recap[]} */ ([]),subtestPerformance:[],isLoading:false,error:''}),
   actions:{
     async fetchUserDashboard(){
       const auth=useAuthStore();

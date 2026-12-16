@@ -4,7 +4,7 @@ import { useQuestionDependenciesStore } from '~/stores/api/questionDependencies'
 import { useQuestionBankStore } from '~/stores/api/questionBank';
 import { Save } from 'lucide-vue-next';
 
-const props = defineProps<{ initial?: Record<string, any> | null; categories?: Array<{ id: string; name: string }>; saving?: boolean; tutor?: boolean; defaultStatus?: 'draft' | 'active' }>();
+const props = defineProps<{ initial?: Record<string, any> | null; categories?: Array<{ id: number | string; name: string }>; saving?: boolean; tutor?: boolean; defaultStatus?: 'draft' | 'active' }>();
 const emit = defineEmits<{ (e: 'submit', payload: Record<string, any>): void }>();
 const error = ref('');
 const dependencies = useQuestionDependenciesStore();
@@ -47,7 +47,8 @@ watch(() => form.subtest, async (code, previous) => {
   await dependencies.fetchCategories(code);
 });
 watch(() => form.difficulty_level, (level) => { form.difficulty = level === 1 ? 'easy' : level === 2 ? 'medium' : 'hard'; });
-async function uploadImage(event:Event,key:'question_image_url'|'explanation_image_url'){const input=event.target as HTMLInputElement,file=input.files?.[0];if(!file)return;if(file.size>5*1024*1024){error.value='Ukuran gambar maksimal 5 MB.';input.value='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){error.value='Format gambar harus JPG, PNG, atau WEBP.';input.value='';return;}try{const result=await bank.uploadQuestionImage(file);form[key]=result.data.url;error.value='';}catch(e:any){error.value=e?.data?.message||'Gagal mengunggah gambar.';}}
+const uploading = ref('')
+async function uploadImage(event:Event,key:'question_image_url'|'explanation_image_url'){const input=event.target as HTMLInputElement,file=input.files?.[0];if(!file)return;if(file.size>5*1024*1024){error.value='Ukuran gambar maksimal 5 MB.';input.value='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){error.value='Format gambar harus JPG, PNG, atau WEBP.';input.value='';return;}try{uploading.value=key;const result=await bank.uploadQuestionImage(file);form[key]=result.data.url;error.value='';}catch(e:any){error.value=e?.data?.message||'Gagal mengunggah gambar.';}finally{uploading.value=''}}
 
 function submit() {
   error.value = '';
@@ -84,7 +85,7 @@ function submit() {
     <label class="block font-label-sm text-label-sm text-on-surface">Pertanyaan
       <textarea v-model="form.question" required minlength="5" maxlength="10000" rows="5" placeholder="Tulis pertanyaan..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>
-    <label class="block font-label-sm text-label-sm text-on-surface">Gambar soal (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'question_image_url')"><img v-if="form.question_image_url" :src="form.question_image_url" alt="Pratinjau gambar soal" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
+    <label class="block font-label-sm text-label-sm text-on-surface">Gambar soal (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'question_image_url')"><span v-if="uploading==='question_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.question_image_url" :src="form.question_image_url" alt="Pratinjau gambar soal" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
     <fieldset class="space-y-3"><legend class="mb-2 font-label-md text-label-md text-on-surface">Pilihan Jawaban</legend>
       <label v-for="option in form.options" :key="option.key" class="flex items-center gap-3"><input v-model="form.correct_answer" type="radio" name="correct-answer" :value="option.key" :aria-label="`Jawaban benar ${option.key}`" class="h-4 w-4 accent-primary-container"><span class="w-5 shrink-0 font-label-sm text-label-sm text-on-surface">{{ option.key }}</span><input v-model="option.text" required maxlength="3000" :placeholder="`Pilihan ${option.key}`" class="min-w-0 flex-1 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"></label>
       <p class="font-caption text-caption text-on-surface-variant">Pilih lingkaran di samping jawaban yang benar.</p>
@@ -92,7 +93,7 @@ function submit() {
     <label class="block font-label-sm text-label-sm text-on-surface">Pembahasan
       <textarea v-model="form.explanation" required maxlength="10000" rows="5" placeholder="Jelaskan cara mendapatkan jawaban yang benar..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>
-    <label class="block font-label-sm text-label-sm text-on-surface">Gambar pembahasan (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'explanation_image_url')"><img v-if="form.explanation_image_url" :src="form.explanation_image_url" alt="Pratinjau gambar pembahasan" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
+    <label class="block font-label-sm text-label-sm text-on-surface">Gambar pembahasan (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'explanation_image_url')"><span v-if="uploading==='explanation_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.explanation_image_url" :src="form.explanation_image_url" alt="Pratinjau gambar pembahasan" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
     <p v-if="error" role="alert" class="font-body-sm text-body-sm text-danger-rose">{{ error }}</p>
     <div class="flex justify-end"><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" /><Save v-else class="h-4 w-4" />{{ tutor && !initial ? 'Kirim untuk Review' : 'Simpan Soal' }}</button></div>
   </form>

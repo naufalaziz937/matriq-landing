@@ -48,7 +48,7 @@
 import { PenTool, Award, BookOpen, CheckCircle2 } from 'lucide-vue-next';
 
 interface Activity {
-  id: number;
+  id: number | string;
   title: string;
   subtitle: string;
   time_ago: string;

@@ -3,7 +3,7 @@ import { useAuthStore } from '~/stores/api/auth';
 
 export const useQuestionDependenciesStore = defineStore('questionDependencies', {
   state: () => ({
-    categories: [], isLoadingCategories: false,
+    categories: /** @type {import('../../types/api').Category[]} */ ([]), isLoadingCategories: false,
     categoryError: '', categoryRequestId: 0,
   }),
   actions: {

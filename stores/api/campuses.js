@@ -3,7 +3,11 @@ import { useAuthStore } from '~/stores/api/auth';
 
 export const useCampusesStore = defineStore('adminCampuses', {
   state: () => ({
-    campuses: [], programs: [], provinces: [], cities: [], selectedCampus: null,
+    campuses: /** @type {import('../../types/api').Campus[]} */ ([]),
+    programs: /** @type {import('../../types/api').Program[]} */ ([]),
+    provinces: /** @type {import('../../types/api').Province[]} */ ([]),
+    cities: /** @type {import('../../types/api').City[]} */ ([]),
+    selectedCampus: /** @type {import('../../types/api').Campus | null} */ (null),
     summary: { campuses: null, activeCampuses: null, programs: null, activePrograms: null },
     campusPagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
     programPagination: { page: 1, limit: 10, total: 0, totalPages: 1 },

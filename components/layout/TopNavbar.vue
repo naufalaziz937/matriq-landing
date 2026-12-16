@@ -200,7 +200,7 @@ function leaveProfile(event: FocusEvent) {
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
 const menuSearch = ref(false);
 type SearchItem = { path: string; label: string };
-const matches = computed<SearchItem[]>(() => getMenuByRole(role.value).filter((item: Partial<SearchItem>) =>
+const matches = computed<SearchItem[]>(() => getMenuByRole(role.value).filter(item => item.type !== 'divider').filter(item =>
   item.path && item.label?.toLowerCase().includes(searchQuery.value.trim().toLowerCase())));
 function leaveSearch(event: FocusEvent) {
   if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menuSearch.value = false;
