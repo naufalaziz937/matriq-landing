@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+// dev-rust shares a working directory with branches whose .env points at Express.
+// Keep the existing Nuxt key scoped to this local build, without editing that file.
+process.env.NUXT_PUBLIC_API_BASE = 'http://localhost:8001/api'
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   future: {
@@ -37,9 +41,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || (process.env.NODE_ENV === 'production'
-        ? 'https://matriq-api.onrender.com/api'
-        : 'http://localhost:8000/api'),
+      apiBase: process.env.NUXT_PUBLIC_API_BASE,
       supportWhatsapp: process.env.NUXT_PUBLIC_SUPPORT_WHATSAPP || '',
       supportInstagram: process.env.NUXT_PUBLIC_SUPPORT_INSTAGRAM || ''
     }
