@@ -3,10 +3,10 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
-    "preview": "nuxt preview",
+    "build": "nuxt build --dotenv .env.rust.example",
+    "dev": "nuxt dev --dotenv .env.rust.example",
+    "generate": "nuxt generate --dotenv .env.rust.example",
+    "preview": "nuxt preview --dotenv .env.rust.example",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
