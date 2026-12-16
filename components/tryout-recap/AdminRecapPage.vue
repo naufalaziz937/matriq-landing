@@ -68,12 +68,7 @@ onMounted(async () => {
         <NuxtLink to="/reports?type=tryout-recap" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700"><Download class="h-4 w-4" />Export Data</NuxtLink>
       </header>
       <div v-if="store.error" role="alert" class="mb-5 flex items-center gap-3 rounded-2xl border border-soft-blue bg-surface-white p-4"><span class="flex-1">{{ store.error }}</span><button class="inline-flex items-center gap-2 text-primary-container" @click="store.fetchAll()"><RefreshCw class="h-4 w-4" />Coba Lagi</button></div>
-      <section class="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Ringkasan tryout">
-        <article v-for="metric in metrics" :key="metric.label" class="rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-5">
-          <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl" :class="metric.tone"><component :is="metric.icon" class="h-[22px] w-[22px]" /></div>
-          <p class="font-caption text-caption text-outline">{{ metric.label }}</p><div v-if="store.isLoading" class="mt-2 h-8 w-20 animate-pulse rounded-lg bg-surface-container" /><p v-else class="mt-1 font-headline-md text-headline-md text-on-surface">{{ metric.value ?? '—' }}</p>
-        </article>
-      </section>
+      <AdminMetricGrid :items="metrics" :loading="store.isLoading" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan tryout" />
       <section class="mb-5" :class="card" aria-label="Filter rekap">
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label class="relative"><span class="sr-only">Cari nama user</span><Search class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-outline" /><input v-model="store.filters.search" type="search" placeholder="Cari nama user..." :class="input" class="pl-9" /></label>

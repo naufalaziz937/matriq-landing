@@ -14,8 +14,6 @@ import {
   ShieldCheck,
   Download,
   Settings,
-  ChevronRight,
-  ShieldUser,
   LibraryBig,
   BadgeCheck,
   ChartSpline,
@@ -443,6 +441,10 @@ function handleNavigation(navName: string) {
 // ======================================================
 
 function handleAiQuestionsSaved() {
+  if (isAdmin.value) {
+    showToast("Simulasi selesai. Tidak ada soal yang disimpan.");
+    return;
+  }
   showToast("Dokumen selesai diproses.");
   fetchDashboard();
 }
@@ -472,33 +474,27 @@ const adminGreetingName = computed(
   () => authStore.user?.nama?.split(" ")[0] || authStore.user?.name?.split(" ")[0] || "Admin",
 );
 
-// Maskot dipilih dari asset 16.svg yang user upload (pose thumbs-up).
-// Dibuat data URI supaya dashboard.vue bisa langsung dipakai tanpa file asset tambahan.
-
 const adminStatCards = computed(() => [
   {
-    label: "Total Users",
+    label: "Total pengguna",
     value: adminTotalUsers.value,
-    helper: "Seluruh akun MatrIQ",
+    note: "Seluruh akun MatrIQ",
     icon: Users,
-    bg: "bg-pale-blue",
-    text: "text-primary-container",
+    tone: "bg-pale-blue text-primary-container",
   },
   {
-    label: "Active Users",
+    label: "Pengguna aktif",
     value: adminActiveUsers.value,
-    helper: "Onboarding telah selesai",
+    note: "Onboarding telah selesai",
     icon: UserCheck,
-    bg: "bg-success-soft",
-    text: "text-success-emerald",
+    tone: "bg-success-soft text-success-emerald",
   },
   {
-    label: "Total Questions",
+    label: "Total soal",
     value: adminTotalQuestions.value,
-    helper: "Bank soal MatrIQ",
+    note: "Bank soal MatrIQ",
     icon: CircleHelp,
-    bg: "bg-soft-orange",
-    text: "text-on-secondary-container",
+    tone: "bg-soft-orange text-on-secondary-container",
   },
 ]);
 
@@ -618,7 +614,7 @@ function adminRoleLabel(role: number | string) {
     <template v-else>
     <div
       v-if="isAdmin"
-      class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-6 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pb-10"
+      class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pb-10"
     >
       <PageHero :title="'Halo, ' + adminGreetingName" description="Pantau aktivitas siswa dan kelola konten MatrIQ." mascot="duduk-nobg">
         <template #actions>
@@ -627,45 +623,7 @@ function adminRoleLabel(role: number | string) {
         </template>
       </PageHero>
       <!-- Summary -->
-      <section
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Ringkasan admin"
-      >
-        <article
-          v-for="metric in adminStatCards"
-          :key="metric.label"
-          class="rounded-3xl border border-soft-blue bg-surface-white p-5 shadow-sm"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-              :class="metric.bg"
-            >
-              <component
-                :is="metric.icon"
-                class="h-[22px] w-[22px]"
-                :class="metric.text"
-                :stroke-width="2.1"
-              />
-            </div>
-
-          </div>
-
-          <div class="mt-5">
-            <p
-              class="font-caption text-caption font-bold uppercase tracking-wider text-outline"
-            >
-              {{ metric.label }}
-            </p>
-            <p class="mt-1 font-headline-sm text-headline-sm text-deep-blue">
-              {{ metric.value ?? "—" }}
-            </p>
-            <p class="mt-1 font-caption text-caption text-outline">
-              {{ metric.helper }}
-            </p>
-          </div>
-        </article>
-      </section>
+      <AdminMetricGrid :items="adminStatCards" class="admin-summary sm:grid-cols-3" aria-label="Ringkasan admin" />
 
       <AdminDashboardActivity />
 
@@ -682,16 +640,12 @@ function adminRoleLabel(role: number | string) {
             <div class="mb-5 flex items-center justify-between gap-3">
               <div>
                 <h2 class="font-title-md text-title-md text-deep-blue">
-                  Management
+                  Pengelolaan data
                 </h2>
                 <p class="mt-1 font-caption text-caption text-outline">
                   Akses utama untuk mengelola data dan konten MatrIQ.
                 </p>
               </div>
-              <ShieldUser
-                class="h-9 w-9 rounded-xl bg-pale-blue p-2 text-primary-container"
-                :stroke-width="2"
-              />
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -699,7 +653,7 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminManagementMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group flex items-start gap-3 rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group flex items-start gap-3 rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -726,10 +680,6 @@ function adminRoleLabel(role: number | string) {
                   </p>
                 </div>
 
-                <ChevronRight
-                  class="mt-2 h-[18px] w-[18px] text-outline transition-transform group-hover:translate-x-0.5"
-                  :stroke-width="2"
-                />
               </NuxtLink>
             </div>
           </div>
@@ -740,7 +690,7 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="mb-5">
               <h2 class="font-title-md text-title-md text-deep-blue">
-                Monitoring & Analytics
+                  Pemantauan dan analisis
               </h2>
               <p class="mt-1 font-caption text-caption text-outline">
                 Pantau perkembangan siswa dan performa platform.
@@ -752,10 +702,10 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminMonitoringMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
-                  class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl"
+                  class="mb-2 flex h-10 w-10 items-center justify-center rounded-xl"
                   :class="item.bg"
                 >
                   <component
@@ -785,10 +735,10 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="mb-5">
               <h2 class="font-title-md text-title-md text-deep-blue">
-                Moderation & System
+                Moderasi dan sistem
               </h2>
               <p class="mt-1 font-caption text-caption text-outline">
-                Review konten, export laporan, dan konfigurasi platform.
+                Tinjau konten, ekspor laporan, dan atur platform.
               </p>
             </div>
 
@@ -797,7 +747,7 @@ function adminRoleLabel(role: number | string) {
                 v-for="item in adminSystemMenus"
                 :key="item.path"
                 :to="item.path"
-                class="group flex items-center gap-3 rounded-2xl border border-soft-blue p-4 transition-colors hover:bg-surface-container"
+                class="group flex items-start gap-3 rounded-xl p-2 transition-colors hover:bg-surface-container"
               >
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -812,12 +762,12 @@ function adminRoleLabel(role: number | string) {
                 </div>
                 <div class="min-w-0">
                   <h3
-                    class="truncate font-label-sm text-label-sm text-deep-blue group-hover:text-primary-container"
+                    class="font-label-md text-label-md text-deep-blue group-hover:text-primary-container"
                   >
                     {{ item.label }}
                   </h3>
                   <p
-                    class="mt-0.5 line-clamp-1 font-caption text-caption text-outline"
+                    class="mt-1 font-caption text-caption text-outline"
                   >
                     {{ item.description }}
                   </p>
@@ -839,11 +789,8 @@ function adminRoleLabel(role: number | string) {
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 class="font-title-md text-title-md text-deep-blue">
-                  User Terbaru
+                  Pengguna terbaru
                 </h2>
-                <p class="mt-1 font-caption text-caption text-outline">
-                  Akun terbaru di MatrIQ.
-                </p>
               </div>
               <NuxtLink
                 to="/users"
@@ -857,11 +804,6 @@ function adminRoleLabel(role: number | string) {
               v-if="!adminRecentUsers.length"
               class="flex flex-col items-center justify-center gap-2 py-7 text-center"
             >
-              <img
-                :src="adminMascotSrc"
-                alt="Mascot MatrIQ"
-                class="h-20 w-auto object-contain opacity-90"
-              />
               <p class="font-body-sm text-body-sm text-outline">
                 Belum ada data user yang bisa ditampilkan.
               </p>
@@ -919,13 +861,8 @@ function adminRoleLabel(role: number | string) {
           >
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p
-                  class="font-caption text-caption font-bold uppercase tracking-wider text-outline"
-                >
-                  Account Health
-                </p>
                 <h2 class="mt-1 font-title-md text-title-md text-deep-blue">
-                  Aktivasi User
+                  Aktivasi pengguna
                 </h2>
               </div>
               <div
@@ -1153,6 +1090,7 @@ function adminRoleLabel(role: number | string) {
     <AiParserModal
       v-if="isAdmin || isTutor"
       :is-open="isAiParserOpen"
+      :admin-preview="isAdmin"
       @close="isAiParserOpen = false"
       @saved="handleAiQuestionsSaved"
     />
