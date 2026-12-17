@@ -229,7 +229,7 @@ function clearSearch() {
 
 async function handleLogout() {
   showProfileMenu.value = false;
-  authStore.logout();
+  await authStore.logout();
   notificationsStore.reset();
   await navigateTo("/login");
 }

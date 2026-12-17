@@ -87,10 +87,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] REGISTER ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -118,6 +114,7 @@ export const useAuthStore = defineStore("auth", () => {
       const response = await $fetch(
         "/auth/login",
         {
+          credentials: "include",
           baseURL: getApiBase(),
           method: "POST",
           body: {
@@ -134,10 +131,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] LOGIN ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -183,7 +176,7 @@ export const useAuthStore = defineStore("auth", () => {
         },
       );
 
-      if (savedToken !== getSavedToken()) return null;
+      if (savedToken !== getSavedToken()) return user.value;
       user.value =
         response?.data || null;
 
@@ -199,14 +192,10 @@ export const useAuthStore = defineStore("auth", () => {
 
       return user.value;
     } catch (err) {
-      if (savedToken !== getSavedToken()) return null;
-      console.error(
-        "[AUTH STORE] FETCH CURRENT USER ERROR:",
-        err,
-      );
+      if (savedToken !== getSavedToken()) return user.value;
 
       if (err?.status === 401 || err?.statusCode === 401) {
-        logout();
+        clearSession();
       }
 
       return null;
@@ -262,10 +251,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] ONBOARDING ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -325,10 +310,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] RESET PASSWORD ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -367,12 +348,7 @@ export const useAuthStore = defineStore("auth", () => {
       try {
         user.value =
           JSON.parse(savedUser);
-      } catch (err) {
-        console.error(
-          "[AUTH STORE] INVALID SAVED USER:",
-          err,
-        );
-
+      } catch {
         user.value = null;
 
         localStorage.removeItem(
@@ -397,9 +373,7 @@ export const useAuthStore = defineStore("auth", () => {
       }
 
       const currentUser = await fetchCurrentUser();
-      if (!currentUser) {
-        logout();
-      }
+      if (!currentUser) return false;
 
       isAuthInitialized.value = true;
       return isAuthenticated.value;
@@ -414,7 +388,22 @@ export const useAuthStore = defineStore("auth", () => {
   // LOGOUT
   // ======================================================
 
-  function logout() {
+  async function logout() {
+    const baseURL = getApiBase();
+    clearSession();
+    const revoke = () => $fetch('/auth/logout', {
+      baseURL, credentials: 'include', method: 'POST', retry: 0, timeout: 6000,
+      headers: { 'X-Matriq-CSRF': '1' },
+    });
+    try {
+      if (navigator.locks) await navigator.locks.request('matriq-session', revoke);
+      else await revoke();
+    } catch {
+      error.value = 'Sesi lokal ditutup. Server tidak dapat dihubungi.';
+    }
+  }
+
+  function clearSession() {
     user.value = null;
     token.value = null;
     error.value = "";
@@ -449,5 +438,7 @@ export const useAuthStore = defineStore("auth", () => {
     initializeAuth,
     restoreAuth,
     logout,
+    clearSession,
+    saveAuth,
   };
 });
