@@ -27,8 +27,8 @@ const cards = computed(() => {
 <template>
   <section class="mt-5 min-w-0 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="font-title-md text-title-md">Hasil latihan siswa</h2>
-      <select v-app-select v-model="period" aria-label="Periode latihan" class="rounded-xl border border-soft-blue bg-white p-2 text-sm">
+      <h2 class="font-title-md text-title-md">Hasil latihan dan tryout siswa</h2>
+      <select v-app-select v-model="period" aria-label="Periode latihan dan tryout" class="rounded-xl border border-soft-blue bg-white p-2 text-sm">
         <option value="all">Semua waktu</option>
         <option v-for="n in [7,30,90]" :key="n" :value="n+'d'">{{ n }} hari terakhir</option>
         <option value="1y">365 hari terakhir</option>

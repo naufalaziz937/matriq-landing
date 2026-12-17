@@ -153,7 +153,7 @@ onUnmounted(()=>clearInterval(timer))
           <p v-if="!bank.rows.length">Tidak ada hasil.</p>
           <label v-for="row in bank.rows" :key="row.user_id || row.id" class="rounded-xl bg-slate-50 p-2">
             <input v-model="draft[bank.key]" type="checkbox" :value="row.user_id || row.id">
-            {{ row.nama || row.subtest+' · '+row.question }}
+            {{ row.user_id ? row.nama+' · #'+row.user_id : row.subtest+' · '+row.question }}
           </label>
           <div class="actions">
             <button type="button" :disabled="bank.page===1" @click="run(()=>search(bank,bank.page-1))">Sebelumnya</button>
@@ -166,7 +166,7 @@ onUnmounted(()=>clearInterval(timer))
         <h2>{{ monitor.title }} · {{ monitor.monitor.length }} peserta</h2>
         <div class="actions"><button @click="run(()=>showMonitor(monitor))">Perbarui hasil</button><button class="primary" @click="download">Ekspor CSV</button></div>
         <article v-for="m in monitor.monitor" :key="m.user_id" class="rounded-xl bg-blue-50 p-3">
-          <strong>{{ m.nama }}</strong> · {{ m.submitted_at ? 'Selesai' : m.started_at ? 'Mengerjakan' : 'Terdaftar' }} · {{ m.answered }} dijawab · Skor {{ m.score ?? '—' }}
+          <strong>{{ m.nama }} · #{{ m.user_id }}</strong> · {{ m.submitted_at ? 'Selesai' : m.started_at ? 'Mengerjakan' : 'Terdaftar' }} · {{ m.answered }} dijawab · Skor {{ m.score ?? '—' }}
         </article>
       </section>
       <section v-else-if="session?.result" class="panel">
