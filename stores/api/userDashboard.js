@@ -1,3 +1,4 @@
+import { sessionIdentity } from '~/utils/sessionIdentity'
 import {defineStore} from 'pinia';
 import {useAuthStore} from '~/stores/api/auth';
 const requests = new WeakMap();
@@ -11,7 +12,7 @@ export const useUserDashboardStore=defineStore('userDashboard',{
       const auth=useAuthStore();
       const token=auth.token;
       const pending=requests.get(this);
-      if(pending && pending.token===token)return pending.promise;
+      if(pending && sessionIdentity(pending.token)===sessionIdentity(token))return pending.promise;
       const entry={token,promise:this.loadDashboard(token)};
       requests.set(this,entry);
       try{
@@ -25,13 +26,13 @@ export const useUserDashboardStore=defineStore('userDashboard',{
       const auth=useAuthStore();
       try{
         const response=await $fetch('/user/dashboard',{baseURL:useRuntimeConfig().public.apiBase,headers:{Authorization:`Bearer ${token}`},timeout:65000,retry:0});
-        if(auth.token!==token)return null;
+        if(sessionIdentity(auth.token)!==sessionIdentity(token))return null;
         const data=response.data;
         this.dashboard=data;this.stats=data.stats;this.target=data.target;this.progress=data.daily_progress;
         this.recentActivities=data.recent_activities||[];this.recommendations=data.recommendations||[];this.tryoutTrend=data.tryout_trend||[];this.subtestPerformance=data.subtest_performance||[];
         return data;
-      }catch(e){if(auth.token===token){this.error=e?.data?.message||'Gagal memuat dashboard.';this.dashboard=null;}return null;}
-      finally{if(auth.token===token)this.isLoading=false;}
+      }catch(e){if(sessionIdentity(auth.token)===sessionIdentity(token)){this.error=e?.data?.message||'Gagal memuat dashboard.';this.dashboard=null;}return null;}
+      finally{if(sessionIdentity(auth.token)===sessionIdentity(token))this.isLoading=false;}
     },
   },
 });

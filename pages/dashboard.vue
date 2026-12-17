@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: "default" });
 
-import { ref, computed, onMounted, watch } from "vue";
+import { defineAsyncComponent, ref, computed, onMounted, watch } from "vue";
 import {
   Users,
   UserCheck,
@@ -22,19 +22,19 @@ import { useAuthStore } from "~/stores/api/auth";
 import { useOnboardingStore } from "~/stores/api/onboarding";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
 import type { DashboardData, OnboardingData } from "~/types/dashboard";
-import AiParserModal from "~/components/dashboard/AiParserModal.vue";
+const AiParserModal = defineAsyncComponent(() => import("~/components/dashboard/AiParserModal.vue"));
 import FeatureGrid from "~/components/dashboard/FeatureGrid.vue";
 import HeroStudyCard from "~/components/dashboard/HeroStudyCard.vue";
 import PageHero from "~/components/learning/PageHero.vue";
-import AdminDashboardActivity from "~/components/dashboard/AdminDashboardActivity.vue";
+const AdminDashboardActivity = defineAsyncComponent(() => import("~/components/dashboard/AdminDashboardActivity.vue"));
 import OverallProgress from "~/components/dashboard/OverallProgress.vue";
 import RecentActivities from "~/components/dashboard/RecentActivities.vue";
 import RecommendationBanner from "~/components/dashboard/RecommendationBanner.vue";
 import StatSummary from "~/components/dashboard/StatSummary.vue";
 import TodayTasks from "~/components/dashboard/TodayTasks.vue";
 import WelcomeBanner from "~/components/dashboard/WelcomeBanner.vue";
-import TutorDashboard from "~/components/dashboard/TutorDashboard.vue";
-import OnboardingProfileModal from "~/components/form/OnboardingProfileModal.vue";
+const TutorDashboard = defineAsyncComponent(() => import("~/components/dashboard/TutorDashboard.vue"));
+const OnboardingProfileModal = defineAsyncComponent(() => import("~/components/form/OnboardingProfileModal.vue"));
 // import AlertModal from "~/components/ui/AlertModal.vue";
 
 // ======================================================
@@ -1095,7 +1095,7 @@ function adminRoleLabel(role: number | string) {
     </div>
 
     <AiParserModal
-      v-if="isAdmin || isTutor"
+      v-if="isAiParserOpen && (isAdmin || isTutor)"
       :is-open="isAiParserOpen"
       :admin-preview="isAdmin"
       @close="isAiParserOpen = false"

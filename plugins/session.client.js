@@ -1,13 +1,7 @@
+import { claims } from '~/utils/sessionIdentity'
 import { useAuthStore } from '~/stores/api/auth'
 
 // Nuxt $fetch and binary downloads share the same browser transport.
-function claims(token) {
-  try {
-    const body = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
-    return JSON.parse(atob(body))
-  } catch { return null }
-}
-
 export default defineNuxtPlugin((nuxt) => {
   const auth = useAuthStore(nuxt.$pinia)
   const api = useRuntimeConfig().public.apiBase

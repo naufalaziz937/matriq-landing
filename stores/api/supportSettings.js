@@ -1,3 +1,4 @@
+import { sessionIdentity } from '~/utils/sessionIdentity'
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
@@ -17,22 +18,23 @@ export const useSupportSettingsStore = defineStore('supportSettings', {
     async fetchOnce(force = false) {
       const auth = useAuthStore();
       const token = auth.token || null;
-      if (this.isLoading || (!force && this.loaded && this.token === token && Date.now() - this.fetchedAt < 30000)) return;
-      if (token !== this.token) this.data = {};
+      if (this.isLoading || (!force && this.loaded && this.token === sessionIdentity(token) && Date.now() - this.fetchedAt < 30000)) return;
+      if (sessionIdentity(token) !== this.token) this.data = {};
       this.isLoading = true;
       try {
         const response = await $fetch('/settings/public', {
           baseURL: useRuntimeConfig().public.apiBase,
           headers: token ? { Authorization: 'Bearer ' + token } : undefined,
         });
+        if (sessionIdentity(auth.token) !== sessionIdentity(token)) return;
         this.data = response.data || {};
-        this.token = token;
+        this.token = sessionIdentity(token);
         this.fetchedAt = Date.now();
         this.loaded = true;
       } catch { /* Keep the last successful configuration during a transient outage. */ }
       finally {
         this.isLoading = false;
-        if ((auth.token || null) !== token) void this.fetchOnce(true);
+        if (sessionIdentity(auth.token) !== sessionIdentity(token)) void this.fetchOnce(true);
       }
     },
   },

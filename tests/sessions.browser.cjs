@@ -23,6 +23,16 @@ const api = 'http://localhost:8001/api/auth/'
     assert(before?.httpOnly&&before.sameSite==='Strict')
     const other=await ctx.newPage()
     await other.goto(base+'/profile',{waitUntil:'networkidle'})
+    let release, started
+    const hold = new Promise(resolve => { release = resolve })
+    const waiting = new Promise(resolve => { started = resolve })
+    await p.route('**/api/user/dashboard', async route => {
+      started()
+      await hold
+      await route.continue()
+    })
+    await p.reload({waitUntil:'domcontentloaded'})
+    await waiting
     // Advance only the access-token check in these documents, not server time.
     await Promise.all([p,other].map(tab=>tab.evaluate(async url=>{
       const real=Date.now
@@ -34,7 +44,9 @@ const api = 'http://localhost:8001/api/auth/'
     },api+'me')))
     assert.deepEqual(refresh,[200])
     assert((await readCookie())?.value!==before.value)
-    console.log('PASS single rotation across tabs')
+    release()
+    await p.locator('[data-purpose="primary-content-column"].learning-enter').waitFor()
+    console.log('PASS single rotation across tabs with dashboard in flight')
     const [out]=await Promise.all([p.waitForResponse(r=>r.url()===api+'logout'&&r.request().method()==='POST'),(async()=>{
       await p.getByLabel('Buka menu profil').click()
       await p.getByText('Logout',{exact:true}).click()
