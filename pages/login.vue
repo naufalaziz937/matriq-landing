@@ -151,7 +151,7 @@ async function handleForgotPassword() {
     <main
       class="relative z-10 my-auto flex w-full max-w-[420px] flex-col items-center px-4 py-2 sm:py-0"
     >
-      <!-- Mascot Avatar & Friendly Badge -->
+      <img v-if="branding.general.app_banner" :src="branding.general.app_banner" alt="Banner MatrIQ" class="mb-3 max-h-24 w-full rounded-xl object-contain" referrerpolicy="no-referrer" />
       <div class="relative mb-2 flex flex-col items-center">
         <div class="relative animate-mascot">
           <img

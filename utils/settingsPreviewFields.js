@@ -35,6 +35,10 @@ export const sections = [
         "value": "",
         "setting": "general.app_favicon",
         "label": "Favicon"
+      },
+      {
+        "key": "banner", "label": "Banner halaman login", "help": "Banner di halaman login.",
+        "type": "upload", "value": "", "setting": "general.app_banner"
       }
     ]
   },

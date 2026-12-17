@@ -5,6 +5,7 @@ import PageHero from '~/components/learning/PageHero.vue';
 import { sections } from '~/utils/settingsPreviewFields';
 import { useAdminSettingsStore } from '~/stores/api/adminSettings';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
+import MediaLibrary from './MediaLibrary.vue';
 import BrandingUpload from './BrandingUpload.vue';
 
 const props = defineProps({ configured: Object, system: Object });
@@ -254,6 +255,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
               <img :src="imagePreviews.favicon || url(values.favicon) || '/favicon.ico'" alt="Favicon" class="h-4 w-4 object-contain" referrerpolicy="no-referrer" /> {{ values.name }}
             </div>
             <img :src="imagePreviews.logo || url(values.logo) || '/mascot/logo-teks.svg'" alt="Logo" class="mt-3 max-h-16 max-w-full object-contain" referrerpolicy="no-referrer" />
+            <img v-if="imagePreviews.banner || url(values.banner)" :src="imagePreviews.banner || url(values.banner)" alt="Banner" class="mt-3 max-h-32 w-full rounded-xl object-contain" />
             <p class="mt-2 font-bold">{{ values.name }}</p><p class="text-sm">{{ values.tagline }}</p>
           </div>
           <div v-else-if="tab === 'support'" class="mt-3 grid gap-2 text-sm">
@@ -321,6 +323,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
           <p role="status" class="text-sm text-slate-700">{{ dirty(tab) ? 'Draf belum diterapkan.' : notice }}</p>
         </footer>
       </form>
+      <MediaLibrary v-if="tab === 'general'" />
     </section>
   </div>
 </template>
