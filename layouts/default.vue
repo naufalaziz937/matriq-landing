@@ -65,7 +65,7 @@ async function openAiParser() {
         @open-ai-parser="openAiParser"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
       />
-      <main :class="{ 'admin-content': Number(currentUser?.role) === 1 }" class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
+      <main :class="{ 'admin-content': Number(currentUser?.role) === 1, 'member-ui': [2, 3].includes(Number(currentUser?.role)) }" class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
         <RuntimeAnnouncement />
         <AcademicCountdown />
         <slot />

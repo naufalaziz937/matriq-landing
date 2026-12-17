@@ -72,6 +72,12 @@ async function save() {
 async function photoSelected(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    formError.value = 'Pilih foto JPG, PNG, atau WEBP.';
+    success.value = '';
+    (event.target as HTMLInputElement).value = '';
+    return;
+  }
   await uploadPhoto(file);
 }
 async function uploadPhoto(file: File) {
