@@ -260,6 +260,30 @@ async function run(browser,role,stage) {
         assert.equal(await menu.count(),0)
       })
     }
+    if(role==='tutor')await check('performance',async()=>{
+      for(const [path,endpoint] of [['tutor-analytics','analytics'],['student-insights','student-insights']]){
+        await visit(path)
+        const root=p.locator('main')
+        await root.getByRole('combobox').click()
+        const [r]=await Promise.all([
+          p.waitForResponse(r=>r.url()===api+'/tutor/'+endpoint+'?period=7d'&&r.request().method()==='GET'),
+          p.getByRole('option',{name:'7 hari terakhir'}).click()
+        ])
+        assert.equal(r.status(),200)
+        const stats=(await r.json()).data
+        if(stats.available){
+          await root.getByText(stats.average_accuracy.toLocaleString('id-ID')+'%',{exact:true}).first().waitFor()
+          await root.getByText('Akurasi harian',{exact:true}).waitFor()
+          assert.equal(stats.correct_count+stats.wrong_count,stats.total_attempts)
+        }else await root.getByText(stats.notice,{exact:true}).waitFor()
+        for(const width of [320,390,768,1280,1920]){
+          await p.setViewportSize({width,height:850})
+          await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+          assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' overflow '+width)
+          assert(!/NaN|undefined/.test(await root.innerText()))
+        }
+      }
+    })
     assert.deepEqual(errors,[])
   }finally{await p.close()}
 }
