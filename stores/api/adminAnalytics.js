@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
+const requests = new WeakMap();
 const endpoints = {
   overview: 'overview', userGrowth: 'user-growth', activeTrend: 'active-trend',
   roleDistribution: 'role-distribution', geography: 'geography', campusTargets: 'campus-targets',
@@ -15,7 +16,7 @@ export const useAdminAnalyticsStore = defineStore('adminAnalytics', {
   state: () => ({
     ...Object.fromEntries(Object.keys(endpoints).map(key => [key, null])),
     filters: { period: '30d', date_from: '', date_to: '', role: '', province: '', campus_id: '', prodi_code: '' },
-    loading: false, error: '', widgetErrors: {}, requestId: 0,
+    pending: {}, loading: false, error: '', widgetErrors: {}, requestId: 0,
   }),
   actions: {
     query() { return Object.fromEntries(Object.entries(this.filters).filter(([, value]) => value !== '' && value != null)); },
@@ -29,21 +30,48 @@ export const useAdminAnalyticsStore = defineStore('adminAnalytics', {
       this[key] = response.data;
       return response.data;
     },
-    async fetchAllAnalytics() {
-      const id = ++this.requestId;
-      const query = this.query(); this.loading = true; this.error = ''; this.widgetErrors = {};
-      const results = await Promise.allSettled(Object.keys(endpoints).map(async key => {
-        const response = await this.request(`/admin/analytics/${endpoints[key]}`, { query });
-        return { key, data: response.data };
-      }));
-      if (id !== this.requestId) return;
-      results.forEach((result, index) => {
-        const key = Object.keys(endpoints)[index];
-        if (result.status === 'fulfilled') this[key] = result.value.data;
-        else { this[key] = null; this.widgetErrors[key] = result.reason?.data?.message || 'Gagal memuat data.'; }
-      });
-      if (this.widgetErrors.overview) this.error = 'Gagal memuat ringkasan analytics.';
+    cancelAnalytics() {
+      requests.get(this)?.abort();
+      requests.delete(this);
+      this.requestId++;
       this.loading = false;
+      this.pending = {};
+    },
+    async fetchAllAnalytics() {
+      this.cancelAnalytics();
+      const id = this.requestId;
+      const controller = new AbortController();
+      requests.set(this, controller);
+      const query = this.query();
+      // The current page has no widgets consuming these two datasets.
+      const keys = Object.keys(endpoints).filter(key => !['studyTime', 'accuracyDistribution'].includes(key));
+      this.pending = Object.fromEntries(keys.map(key => [key, true]));
+      this.widgetErrors = {};
+      this.error = '';
+      this.loading = true;
+      const worker = async () => {
+        while (keys.length && !controller.signal.aborted) {
+          const key = keys.shift();
+          try {
+            const response = await this.request('/admin/analytics/' + endpoints[key], {
+              query, signal: controller.signal, retry: 0, timeout: 15000,
+            });
+            if (id === this.requestId) this[key] = response.data;
+          } catch (error) {
+            if (id !== this.requestId) return;
+            this[key] = null;
+            this.widgetErrors[key] = error?.data?.message || 'Gagal memuat data.';
+            if (key === 'overview') this.error = 'Gagal memuat ringkasan analytics.';
+          } finally {
+            if (id === this.requestId) this.pending[key] = false;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, worker));
+      if (id === this.requestId) {
+        this.loading = false;
+        requests.delete(this);
+      }
     },
   },
 });

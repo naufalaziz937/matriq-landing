@@ -72,6 +72,7 @@
             <img
               v-if="profilePhoto && !avatarLoadFailed"
               :src="profilePhoto"
+                width="40" height="40" decoding="async"
               :alt="`Foto profil ${displayName}`"
               class="w-full h-full object-cover"
               @error="avatarLoadFailed = true"
@@ -189,7 +190,14 @@ const showProfileMenu = ref(false);
 const avatarLoadFailed = ref(false);
 
 const currentUser = computed(() => authStore.user || props.user);
-const profilePhoto = computed(() => currentUser.value?.foto_profile || "");
+const profilePhoto = computed(() => {
+  const url = currentUser.value?.foto_profile || "";
+  // Only transform original versioned uploads. Leave signed URLs intact.
+  return url.replace(
+    /^(https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/)(?=v\d+\/[^?#]+$)/,
+    "$1c_fit,w_120,h_120,f_auto,q_auto/",
+  );
+});
 const displayName = computed(
   () => currentUser.value?.nama || currentUser.value?.name || "Pengguna",
 );

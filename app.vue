@@ -12,7 +12,11 @@
           alt="MatrIQ"
           class="h-16 w-auto object-contain"
         >
-        <MatriqLoader size="large" label="Menyiapkan MatrIQ" />
+        <template v-if="authStore.restoreFailed">
+          <p class="font-semibold text-blue-950">Sesi belum bisa diperiksa. Periksa koneksi lalu coba lagi.</p>
+          <button type="button" class="rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white" @click="retrySession">Coba lagi</button>
+        </template>
+        <MatriqLoader v-else size="large" label="Menyiapkan MatrIQ" />
       </div>
     </div>
 
@@ -55,6 +59,7 @@ import FloatingSupport from "~/components/layout/FloatingSupport.vue";
 import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { featureVisible } from "~/utils/featureVisibility";
 
+function retrySession() { window.location.reload(); }
 const authStore = useAuthStore();
 const route = useRoute();
 const settings = useSupportSettingsStore();

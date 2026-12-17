@@ -87,7 +87,8 @@
       <img
         src="/mascot/duduk-bg.svg"
         alt="MatrIQ Mascot"
-        class="w-full object-contain object-bottom hover:scale-105 transition-transform duration-300 cursor-pointer"
+        width="2000" height="2000" decoding="async"
+        class="w-full h-auto aspect-square object-contain object-bottom hover:scale-105 transition-transform duration-300 cursor-pointer"
         draggable="false"
       >
     </div>

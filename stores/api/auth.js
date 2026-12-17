@@ -41,6 +41,8 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function saveAuth(data) {
+    checkedToken = null;
+    restoreFailed.value = false;
     token.value = data?.token || null;
     user.value = data?.user || null;
     isAuthInitialized.value = true;
@@ -151,9 +153,16 @@ export const useAuthStore = defineStore("auth", () => {
   // ======================================================
 
   let pendingUser = null;
+  // Only reuse a successful check within this navigation and session.
+  let checkedToken = null;
+  const restoreFailed = ref(false);
+  function beginNavigation() {
+    checkedToken = null;
+  }
   function fetchCurrentUser() {
     const savedToken = getSavedToken();
     if (!savedToken) return Promise.resolve(null);
+    if (checkedToken === savedToken && user.value) return Promise.resolve(user.value);
     if (pendingUser?.token === savedToken) return pendingUser.request;
 
     const request = loadUser(savedToken).finally(() => {
@@ -168,6 +177,7 @@ export const useAuthStore = defineStore("auth", () => {
       const response = await $fetch(
         "/auth/me",
         {
+          timeout: 12000, retry: 0,
           baseURL: getApiBase(),
           headers: {
             Authorization:
@@ -177,6 +187,7 @@ export const useAuthStore = defineStore("auth", () => {
       );
 
       if (savedToken !== getSavedToken()) return user.value;
+      checkedToken = response?.data ? savedToken : null;
       user.value =
         response?.data || null;
 
@@ -373,7 +384,10 @@ export const useAuthStore = defineStore("auth", () => {
       }
 
       const currentUser = await fetchCurrentUser();
-      if (!currentUser) return false;
+      if (!currentUser) {
+        restoreFailed.value = Boolean(token.value);
+        return false;
+      }
 
       isAuthInitialized.value = true;
       return isAuthenticated.value;
@@ -404,6 +418,8 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function clearSession() {
+    checkedToken = null;
+    restoreFailed.value = false;
     user.value = null;
     token.value = null;
     error.value = "";
@@ -437,6 +453,8 @@ export const useAuthStore = defineStore("auth", () => {
 
     initializeAuth,
     restoreAuth,
+    beginNavigation,
+    restoreFailed,
     logout,
     clearSession,
     saveAuth,
