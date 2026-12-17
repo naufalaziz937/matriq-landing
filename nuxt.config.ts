@@ -33,6 +33,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css', '~/assets/css/learning.css'],
 
   runtimeConfig: {
+    rustPreview: false,
     public: {
       apiBase: 'http://localhost:8001/api',
       supportWhatsapp: '',

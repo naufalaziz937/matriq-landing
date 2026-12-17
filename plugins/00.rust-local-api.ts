@@ -3,8 +3,9 @@ export default defineNuxtPlugin({
   enforce: 'pre',
   setup() {
     // Nitro can override the build-time value from an inherited environment.
-    if (useRuntimeConfig().public.apiBase !== 'http://localhost:8001/api') {
-      throw createError({ statusCode: 503, statusMessage: 'Expected local Matriq Rust API' })
+    const { apiBase } = useRuntimeConfig().public
+    if (apiBase !== 'http://localhost:8001/api' && apiBase !== '/api') {
+      throw createError({ statusCode: 503, statusMessage: 'Unexpected Matriq API destination' })
     }
   },
 })

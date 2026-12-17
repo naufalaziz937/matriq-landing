@@ -4,7 +4,7 @@ import { useAuthStore } from '~/stores/api/auth'
 // Nuxt $fetch and binary downloads share the same browser transport.
 export default defineNuxtPlugin((nuxt) => {
   const auth = useAuthStore(nuxt.$pinia)
-  const api = useRuntimeConfig().public.apiBase
+  const api = new URL(useRuntimeConfig().public.apiBase, location.origin).href
   const send = window.fetch.bind(window)
   let refreshing
   const locked = task => navigator.locks
