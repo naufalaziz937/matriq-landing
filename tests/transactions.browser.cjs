@@ -212,6 +212,54 @@ async function run(browser,role,stage) {
         assert.equal(await card.count(),0)
       }
     })
+    if(role==='admin'){
+      await check('category',async()=>{
+        await visit('question-bank')
+        await button('Kategori/Topik').click()
+        const label='Kategori '+tag
+        const input=p.getByLabel('Nama kategori')
+        await input.fill(label)
+        await write('POST',/\/content-categories$/,()=>button('Tambah',dialog).click())
+        const row=p.locator('div').filter({has:p.locator('strong').filter({hasText:label})}).last()
+        await button('Edit',row).click()
+        await input.fill(label+' edit')
+        await write('PUT',/\/content-categories\/\d+$/,()=>button('Simpan',dialog).click())
+        await row.getByText(label+' edit',{exact:true}).waitFor()
+        await button('Arsipkan',row).click()
+        await write('POST',/\/archive$/,()=>button('Arsipkan',p.getByRole('alertdialog')).click())
+        await button('Arsipkan',row).waitFor({state:'detached'})
+        await button('Hapus',row).click()
+        await write('DELETE',/\/content-categories\/\d+$/,()=>button('Hapus Kategori').click())
+        await row.waitFor({state:'detached'})
+      })
+      await check('bank',async()=>{
+        await visit('question-bank/create')
+        const question='Admin QA '+tag
+        for(let i=0;i<2;i++){
+          await p.locator('main select.app-select-native').nth(i).locator('option:not([disabled])').first().waitFor({state:'attached'})
+          await p.locator('main').getByRole('combobox').nth(i).click()
+          await p.getByRole('option',{disabled:false}).first().click()
+        }
+        await p.getByPlaceholder('Tulis pertanyaan...').fill(question)
+        for(const key of 'ABCDE')await p.getByPlaceholder('Pilihan '+key).fill('Jawaban '+key)
+        await p.locator('main textarea').last().fill('Pembahasan soal latihan.')
+        const q=await write('POST',/\/admin\/questions$/,()=>button('Simpan Soal').click())
+        await p.waitForURL('**/question-bank')
+        const menu=button('Aksi soal '+q.id)
+        await menu.click()
+        await button('Edit').click()
+        await p.getByPlaceholder('Tulis pertanyaan...').fill(question+' edit')
+        await write('PUT',/\/admin\/questions\/\d+$/,()=>button('Simpan Soal').click())
+        await p.waitForURL('**/question-bank/'+q.id)
+        await visit('question-bank')
+        await p.getByText(question+' edit',{exact:true}).first().waitFor()
+        await menu.click()
+        await button('Hapus').click()
+        await write('DELETE',/\/admin\/questions\/\d+$/,()=>button('Hapus Soal',dialog).click())
+        await p.reload({waitUntil:'networkidle'})
+        assert.equal(await menu.count(),0)
+      })
+    }
     assert.deepEqual(errors,[])
   }finally{await p.close()}
 }
