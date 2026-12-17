@@ -1,4 +1,5 @@
 <script setup>
+import GoogleAccess from '~/components/GoogleAccess.vue';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import {
@@ -308,6 +309,7 @@ async function handleForgotPassword() {
               v-if="authStore.isLoading" /><span>Masuk</span>
           </button>
         </form>
+        <GoogleAccess login :email="email" :password="password" />
 
         <!-- Account Switch Footer -->
         <div

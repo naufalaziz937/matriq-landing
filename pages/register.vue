@@ -1,4 +1,5 @@
 <script setup>
+import GoogleAccess from '~/components/GoogleAccess.vue';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import {
@@ -434,6 +435,7 @@ async function handleRegister() {
             </button>
           </div>
         </form>
+        <GoogleAccess />
 
         <!-- Bottom Form Footer -->
         <div
