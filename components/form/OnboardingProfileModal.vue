@@ -103,6 +103,18 @@
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label v-if="!account?.no_hp" class="text-xs font-semibold text-slate-700">
+                  Nomor HP
+                  <input v-model.trim="form.no_hp" type="tel" required maxlength="30" pattern="[+]?[0-9 ]{8,29}" autocomplete="tel" class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                </label>
+                <label v-if="!account?.gender" class="text-xs font-semibold text-slate-700">
+                  Jenis kelamin
+                  <select v-app-select v-model="form.gender" required class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                    <option value="" disabled>Pilih jenis kelamin</option>
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                  </select>
+                </label>
                 <!-- FOTO PROFILE -->
 
                 <div class="sm:col-span-2 space-y-1.5">
@@ -497,6 +509,7 @@ import { useOnboardingStore } from "~/stores/api/onboarding";
 // ======================================================
 
 const props = defineProps({
+  account: { type: Object, default: null },
   errorMessage: { type: String, default: '' },
   loading: {
     type: Boolean,
@@ -535,6 +548,8 @@ const {
 // ======================================================
 
 const form = reactive({
+  no_hp: "",
+  gender: "",
   foto_profile: null,
 
   sekolah: "",
@@ -704,6 +719,8 @@ function handleSkip() {
 
 function handleSubmit() {
   emit("submit", {
+    no_hp: props.account?.no_hp || form.no_hp,
+    gender: props.account?.gender || form.gender,
     foto_profile: form.foto_profile,
 
     sekolah: form.sekolah,

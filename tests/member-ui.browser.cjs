@@ -9,7 +9,7 @@ const routes = {
   1: ['users','question-bank/create'],
 };
 async function run(browser, role) {
-  const user = { user_id: 10, role, nama: 'Akun Uji', email: 'fixture@example.test', is_activate: true };
+  const user = { user_id: 10, role, nama: 'Akun Uji', email: 'fixture@example.test', no_hp:'08000000000', gender:'L', is_activate: true };
   const question = { id:1, question_id:1, question:'Soal uji', status:'draft', options:[{key:'A',text:'Uji'}] };
   const recap = { recap_id:1, recap_at:'2026-10-05', platform:'Ruangguru', total_score:500 };
   const data = {
@@ -137,6 +137,14 @@ async function run(browser, role) {
       assert.equal(await modal.locator('select.app-select-native').count(),5);
       await modal.locator('input[type=file]').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('invalid')});
       await modal.getByText(/Pilih foto JPG/).waitFor();
+      await escape();
+      user.no_hp=null
+      user.gender=null
+      await visit('dashboard')
+      await modal.getByLabel('Nomor HP').fill('08000000000')
+      assert.equal(await modal.locator('select.app-select-native').count(),6)
+      await modal.getByRole('combobox').first().click()
+      await p.getByRole('option',{name:'Laki-laki'}).click()
       await escape();
     });
     await check('login help',async()=>{

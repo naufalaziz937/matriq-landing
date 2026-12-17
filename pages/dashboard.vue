@@ -294,7 +294,7 @@ async function handleOnboardingSubmit(data: OnboardingData) {
 
     formData.append("kota_kab", data.kota_kab);
 
-    formData.append("pilihan", String(data.pilihan));
+    formData.append("pilihan", JSON.stringify([String(data.pilihan)]));
 
     formData.append("target_score", String(data.target_score));
 
@@ -1122,6 +1122,7 @@ function adminRoleLabel(role: number | string) {
 
     <OnboardingProfileModal
       v-if="showOnboardingModal"
+      :account="authStore.user ?? undefined"
       :loading="isSavingProfile" :error-message="onboardingError"
       @submit="handleOnboardingSubmit"
       @skip="handleSkipOnboarding"
