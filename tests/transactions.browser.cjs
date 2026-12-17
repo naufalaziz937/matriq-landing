@@ -6,7 +6,7 @@ const base='http://localhost:3000',api='http://localhost:8001/api'
 const password=process.env.MATRIQ_TEST_PASSWORD
 assert(password)
 const tag=crypto.randomUUID().slice(0,8)
-async function run(browser,role) {
+async function run(browser,role,stage) {
   const p=await browser.newPage({viewport:{width:1440,height:960}})
   p.setDefaultTimeout(9000)
   const errors=[]
@@ -22,9 +22,10 @@ async function run(browser,role) {
     return (await r.json()).data
   }
   async function check(name,fn){
+    if(stage && name!=='moderate' || !stage && role==='admin' && name==='moderate')return
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))return
     try{await fn();console.log('PASS',role,name)}
-    catch(e){console.error('FAIL',role,name,e.message.slice(0,260),await p.locator('main button:visible,[role=dialog] button:visible').allTextContents().then(v=>v.slice(-9).map(s=>s.trim().slice(0,25))));process.exitCode=1}
+    catch(e){if(stage)throw e;console.error('FAIL',role,name,e.message.slice(0,260),await p.locator('main button:visible,[role=dialog] button:visible').allTextContents().then(v=>v.slice(-9).map(s=>s.trim().slice(0,25))));process.exitCode=1}
   }
   try {
     await visit('login')
@@ -133,11 +134,89 @@ async function run(browser,role) {
         await p.getByText(preview.plans[0].title,{exact:true}).first().waitFor()
       })
     }
+    const choose=async i=>{
+      await dialog.locator('select.app-select-native').nth(i).locator('option:not([disabled])').first().waitFor({state:'attached'})
+      await dialog.getByRole('combobox').nth(i+(await dialog.locator('input[list]').count())).click()
+      await p.getByRole('option',{disabled:false}).first().click()
+    }
+    if(role==='admin')await check('campus',async()=>{
+      await visit('campuses')
+      const name='Universitas QA '+tag, prodi='Prodi QA '+tag
+      await button('Tambah Kampus').click()
+      await dialog.getByLabel('Nama Kampus').fill(name)
+      await dialog.getByLabel('Singkatan').fill('U'+tag)
+      await dialog.getByLabel('Jenis').fill('PTN')
+      await choose(0)
+      await choose(1)
+      await write('POST',/\/campuses$/,()=>button('Simpan Kampus').click())
+      await button('Tambah Prodi').click()
+      await dialog.getByLabel('Kode SNBT').fill(tag.toUpperCase())
+      await dialog.getByLabel('Nama Program Studi').fill(prodi)
+      await write('POST',/\/prodi$/,()=>button('Simpan Prodi').click())
+      await button('Edit '+prodi).click()
+      await dialog.getByLabel('Nama Program Studi').fill(prodi+' edit')
+      await write('PUT',/\/prodi\/\w+$/,()=>button('Simpan Prodi').click())
+      await button('Edit '+prodi+' edit').waitFor()
+      await p.getByPlaceholder(/Cari kampus/).fill(name)
+      await button('Edit '+name).click()
+      await dialog.getByLabel('Nama Kampus').fill(name+' edit')
+      await write('PUT',/\/campuses\/\d+$/,()=>button('Simpan Kampus').click())
+      await button('Edit '+name+' edit').waitFor()
+      await write('PUT',/\/campuses\/\d+$/,()=>button('Nonaktifkan '+name+' edit').click())
+      await button('Aktifkan '+name+' edit').waitFor()
+    })
+    if(role!=='siswa')await check('moderate',async()=>{
+      const question='Pertanyaan uji '+tag
+      const card=p.locator('article').filter({hasText:question})
+      if(role==='tutor'){
+        await visit('my-questions')
+        await button('Buat Soal').click()
+        await choose(0)
+        await choose(1)
+        await dialog.locator('textarea').first().fill(question)
+        for(const key of 'ABCDE')await dialog.getByPlaceholder('Pilihan '+key).fill('Jawaban '+key)
+        await dialog.locator('textarea').last().fill('Pembahasan soal latihan.')
+        const row=await write('POST',/\/tutor\/questions$/,()=>button('Kirim untuk Review').click())
+        assert.equal(row.status,'review')
+        await run(browser,'admin','reject')
+        await visit('my-questions')
+        await button('Buka notifikasi').click()
+        await write('PUT',/\/notifications\/\d+\/read$/,()=>p.getByRole('button').filter({hasText:question}).first().click())
+        await visit('my-questions')
+        await button('Edit',card).click()
+        await dialog.locator('textarea').first().fill(question+' revisi')
+        await write('PUT',/\/tutor\/questions\/\d+$/,()=>button('Simpan Soal').click())
+        await dialog.waitFor({state:'hidden'})
+        await card.getByText(question+' revisi',{exact:true}).waitFor()
+        const submitted=await write('PUT',/\/submit$/,()=>button('Kirim Ulang',card).click())
+        assert.equal(submitted.status,'review')
+        await run(browser,'admin','approve')
+        await visit('my-questions')
+        await card.getByText('Aktif',{exact:true}).waitFor()
+        await button('Buka notifikasi').click()
+        await write('PUT',/\/notifications\/read-all$/,()=>button('Tandai semua dibaca').click())
+        await button('Tandai semua dibaca').waitFor({state:'hidden'})
+      }else{
+        await visit('moderation')
+        if(stage==='reject'){
+          await button('Tolak',card).click()
+          await dialog.locator('textarea').fill('Perbaiki pertanyaan ini.')
+          const rejected=await write('PUT',/\/reject$/,()=>button('Tolak Soal',dialog).click())
+          assert.equal(rejected.status,'rejected')
+        }else{
+          const approved=await write('PUT',/\/approve$/,()=>button('Setujui',card).click())
+          assert.equal(approved.status,'active')
+        }
+        await card.waitFor({state:'detached'})
+        await p.reload({waitUntil:'networkidle'})
+        assert.equal(await card.count(),0)
+      }
+    })
     assert.deepEqual(errors,[])
   }finally{await p.close()}
 }
 ;(async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true})
-  try{for(const role of ['admin','tutor','siswa'])await run(browser,role)}
+  try{for(const role of ['tutor','admin','siswa'])await run(browser,role)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e.message);process.exitCode=1})

@@ -60,7 +60,7 @@ function submit() {
   emit('submit', {
     subtest: form.subtest, category: dependencies.categories.find((item: any) => Number(item.id) === Number(form.category_id))?.name || '', category_id: Number(form.category_id), difficulty: form.difficulty, difficulty_level: form.difficulty_level,
     question: form.question.trim(), options: form.options.map((option) => ({ key: option.key, text: option.text.trim() })),
-    correct_answer: form.correct_answer, explanation: form.explanation.trim(), question_image_url:form.question_image_url||null, explanation_image_url:form.explanation_image_url||null, status: form.status,
+    correct_answer: form.correct_answer, explanation: form.explanation.trim(), question_image_url:form.question_image_url||null, explanation_image_url:form.explanation_image_url||null, status: props.tutor && !props.initial ? 'review' : form.status,
   });
 }
 </script>
