@@ -59,12 +59,24 @@ const assert = require("node:assert/strict");
           await p.mouse.up();
           assert(await art.isVisible());
           const right = await art.locator("button").last().innerText();
-          await p.mouse.move(x, y);
-          await p.mouse.down();
-          await p.mouse.move(x + (right.includes("Benar") ? 120 : -120), y, {
-            steps: 6,
-          });
-          await p.mouse.up();
+          const delta = right.includes("Benar") ? 120 : -120;
+          if (width === 360) {
+            const cdp = await p.context().newCDPSession(p);
+            const touch = (type, offset) =>
+              cdp.send("Input.dispatchTouchEvent", {
+                type,
+                touchPoints: type === "touchEnd" ? [] : [{ x: x + offset, y }],
+              });
+            await touch("touchStart", 0);
+            for (let j = 1; j <= 6; j++)
+              await touch("touchMove", (delta * j) / 6);
+            await touch("touchEnd", 0);
+          } else {
+            await p.mouse.move(x, y);
+            await p.mouse.down();
+            await p.mouse.move(x + delta, y, { steps: 6 });
+            await p.mouse.up();
+          }
         } else {
           let labels = await art.locator("button").allInnerTexts();
           await p.keyboard.press(
