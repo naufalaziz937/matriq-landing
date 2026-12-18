@@ -10,6 +10,21 @@ const order = ref([...props.card.options]),
   matches = ref(props.card.options.map(() => ""));
 let x, y, pointer, last, velocity;
 const selectedRow = ref(null);
+const activePair = ref(0);
+function pair(i, value) {
+  if (props.locked) return;
+  const existing = matches.value.indexOf(value);
+  if (existing >= 0) matches.value[existing] = "";
+  matches.value[i] = value;
+  activePair.value = matches.value.indexOf("");
+  nextTick(() =>
+    document
+      .querySelector(
+        ".deck.match button[aria-expanded=true], .deck.match .check-pairs:not(:disabled)",
+      )
+      ?.focus({ preventScroll: true }),
+  );
+}
 const hint = {
   swipe: "Geser ke arah jawaban",
   bool: "Benar atau salah?",
@@ -170,20 +185,35 @@ function swap(i, j) {
         </div>
       </template>
       <template v-else-if="card.type === 'match'">
-        <label v-for="(left, i) in card.options" :key="left"
-          >{{ left
-          }}<select v-model="matches[i]">
-            <option value="">Pilih pasangan</option>
-            <option
-              v-for="o in card.pairs"
-              :key="o"
-              :disabled="matches.includes(o) && matches[i] !== o"
+        <div class="pairs">
+          <button
+            v-for="(left, i) in card.options"
+            :key="i"
+            :disabled="locked"
+            :aria-expanded="activePair === i"
+            @click="activePair = i"
+          >
+            <b>{{ left }}</b><span>{{ matches[i] || "Pilih pasangan" }}</span>
+          </button>
+        </div>
+        <fieldset class="pairs" v-if="activePair >= 0" :disabled="locked">
+          <legend>
+            Pasangan untuk <b>{{ card.options[activePair] }}</b>
+          </legend>
+          <button
+            v-for="(o, j) in card.pairs"
+            :key="j"
+            :aria-pressed="matches[activePair] === o"
+            @click="pair(activePair, o)"
+          >
+            {{ o }}
+            <small v-if="matches.includes(o) && matches[activePair] !== o"
+              >Pindahkan dari {{ card.options[matches.indexOf(o)] }}</small
             >
-              {{ o }}
-            </option>
-          </select></label
-        >
+          </button>
+        </fieldset>
         <button
+          class="check-pairs"
           :disabled="locked || matches.includes('')"
           @click="emit('answer', matches.join('|'))"
         >
@@ -396,13 +426,36 @@ h2 {
   transform: scale(1.05);
   outline: 3px solid #b54708;
 }
-.match label {
+.pairs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+.pairs legend {
+  margin-bottom: 8px;
+  text-align: left;
+}
+.deck .pairs button {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
   align-items: center;
   text-align: left;
-  border-bottom: 1px dashed #85a5dc;
-  padding-bottom: 8px;
+}
+.pairs button span {
+  font-weight: 500;
+}
+.deck .pairs button[aria-expanded="true"],
+.deck .pairs button[aria-pressed="true"] {
+  background: #ffdf71;
+  color: #143577;
+  border-color: #143577;
+}
+.deck .check-pairs:enabled {
+  background: #1646af;
+  color: white;
 }
 .sort .row {
   cursor: grab;

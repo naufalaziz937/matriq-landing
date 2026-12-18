@@ -126,8 +126,12 @@ const base = "http://localhost:3000",
               .nth(i === 2 ? 1 : 0)
               .click();
           if (i === 3) {
-            await art.locator("select").nth(0).selectOption({ label: "Turun" });
-            await art.locator("select").nth(1).selectOption({ label: "Kecil" });
+            await art
+              .getByRole("button", { name: "Turun", exact: true })
+              .click();
+            await art
+              .getByRole("button", { name: "Kecil", exact: true })
+              .click();
             await click("Periksa pasangan");
           }
           if (i === 4) {

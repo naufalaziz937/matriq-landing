@@ -37,7 +37,8 @@ const assert = require("node:assert/strict");
       if (process.env.MATRIQ_QUIZ_BANK) {
         await p
           .locator(".shelf article")
-          .filter({ hasText: "Persentase dan nilai acuan" })
+          .filter({ hasText: "50 kartu" })
+          .first()
           .getByText("Main", { exact: true })
           .click();
         const choices = p.locator(".lengths button");
@@ -58,11 +59,19 @@ const assert = require("node:assert/strict");
         );
         await p.keyboard.press("Escape");
         await p.locator("dialog.veil").waitFor({ state: "hidden" });
-        await hit("Berikutnya");
-        await p
+        const target = p
           .locator(".shelf article")
-          .filter({ hasText: "Penghubung kalimat" })
-          .waitFor();
+          .filter({ hasText: "Penghubung kalimat" });
+        while (!(await target.count())) {
+          const loaded = p.waitForResponse(
+            (r) =>
+              r.url().endsWith("/api/quiz") &&
+              r.request().postDataJSON()?.op === "catalog",
+          );
+          await hit("Berikutnya");
+          await loaded;
+          await p.locator(".kilat [role=status]").waitFor({ state: "hidden" });
+        }
       } else {
         await p.getByLabel("Cari paket").fill("Penghubung kalimat");
         await hit("Cari");
