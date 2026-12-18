@@ -116,7 +116,7 @@ export const useAuthStore = defineStore("auth", () => {
       const response = await $fetch(
         "/auth/login",
         {
-          credentials: "include",
+          credentials: "omit",
           baseURL: getApiBase(),
           method: "POST",
           body: {
@@ -403,18 +403,8 @@ export const useAuthStore = defineStore("auth", () => {
   // ======================================================
 
   async function logout() {
-    const baseURL = getApiBase();
+    // Express issues a stateless bearer token without a refresh cookie.
     clearSession();
-    const revoke = () => $fetch('/auth/logout', {
-      baseURL, credentials: 'include', method: 'POST', retry: 0, timeout: 6000,
-      headers: { 'X-Matriq-CSRF': '1' },
-    });
-    try {
-      if (navigator.locks) await navigator.locks.request('matriq-session', revoke);
-      else await revoke();
-    } catch {
-      error.value = 'Sesi lokal ditutup. Server tidak dapat dihubungi.';
-    }
   }
 
   function clearSession() {

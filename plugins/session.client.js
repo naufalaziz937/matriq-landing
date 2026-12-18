@@ -61,7 +61,7 @@ export default defineNuxtPlugin((nuxt) => {
 
   window.addEventListener('storage', (event) => {
     if (event.key !== 'token' || event.newValue === auth.token) return
-    if (!event.newValue || claims(event.newValue)?.sid !== claims(auth.token)?.sid) {
+    if (!event.newValue || !claims(event.newValue)?.sid || claims(event.newValue)?.sid !== claims(auth.token)?.sid) {
       location.reload()
     } else {
       auth.token = event.newValue

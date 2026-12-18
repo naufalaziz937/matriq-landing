@@ -35,7 +35,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     rustPreview: false,
     public: {
-      apiBase: 'http://localhost:8001/api',
+      apiBase: 'https://matriq-api.onrender.com/api',
       supportWhatsapp: '',
       supportInstagram: ''
     }
