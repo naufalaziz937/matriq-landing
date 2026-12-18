@@ -41,7 +41,28 @@ const base = "http://localhost:3000",
       await p.locator("[type=password]").fill(process.env.MATRIQ_TEST_PASSWORD);
       await p.locator("button[type=submit]").click();
       await p.waitForURL("**/dashboard");
+      const shot = async (view) => {
+        if (!process.env.QUIZ_SHOTS) return;
+        await p.waitForTimeout(320);
+        await p.screenshot({
+          path:
+            process.env.QUIZ_SHOTS +
+            "/" +
+            name +
+            "-" +
+            width +
+            "-" +
+            view +
+            ".png",
+          fullPage: true,
+        });
+      };
+      const start = Date.now();
       await p.goto(base + "/quiz");
+      await p.locator(".filters").first().waitFor();
+      await p.locator("[role=status]").first().waitFor({ state: "hidden" });
+      console.log(name, width, "catalog ms", Date.now() - start);
+      await shot("catalog");
       if (name === "tutor") {
         await click("+ Buat paket");
         await p.getByLabel("Judul", { exact: true }).fill(title);
@@ -57,6 +78,10 @@ const base = "http://localhost:3000",
           buffer: require("fs").readFileSync(await d.path()),
         });
         await p.getByText(/8 kartu ·/).waitFor();
+        await shot("editor");
+        await click("Pratinjau kartu");
+        await shot("preview");
+        await click("Tutup");
         await click("Simpan draf");
         await click("Kirim moderasi");
         await p
@@ -70,6 +95,8 @@ const base = "http://localhost:3000",
           .filter({ hasText: title })
           .getByText("Buka studio")
           .click();
+        await button("Terbitkan").waitFor();
+        await shot("moderation");
         await click("Terbitkan");
         await p
           .locator(".shelf article")
@@ -82,10 +109,12 @@ const base = "http://localhost:3000",
           .filter({ hasText: title })
           .getByText("Main", { exact: true })
           .click();
+        await shot("mode");
         await click("Mulai kuis");
         const art = p.locator(".deck article");
         for (let i = 0; i < 8; i++) {
           await art.waitFor();
+          await shot("game" + i);
           assert(
             await p.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,
@@ -121,11 +150,20 @@ const base = "http://localhost:3000",
             await click("Balik kartu ↻");
             await click("Sudah paham");
           }
+          if (i === 0) {
+            await button("Lanjut →").waitFor();
+            await shot("feedback");
+          }
           if (i !== 7) await click("Lanjut →");
         }
         await p.locator(".finish").waitFor();
+        await shot("review");
         assert.match(await p.locator(".finish").innerText(), /70 poin/);
         assert.match(await p.locator(".finish").innerText(), /100% akurat/);
+        await click("Semua paket");
+        await click("Analitik");
+        await p.locator(".bars span").first().waitFor();
+        await shot("history");
       }
       console.log("PASS", name, width);
       await p.close();

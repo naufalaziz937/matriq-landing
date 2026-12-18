@@ -1,6 +1,6 @@
 <script setup>
 import { useQuestionBankStore } from "~/stores/api/questionBank";
-import KilatCard from "./KilatCard.vue";
+const KilatCard = defineAsyncComponent(() => import("./KilatCard.vue"));
 const props = defineProps({
   data: Object,
   api: Function,
@@ -212,7 +212,7 @@ const demoCard = computed(() => ({
 }));
 </script>
 <template>
-  <div>
+  <div class="studio">
     <div class="actions">
       <button @click="emit('back')">← Katalog</button>
       <h1>Studio kuis</h1>
@@ -345,72 +345,102 @@ const demoCard = computed(() => ({
           Hapus kartu
         </button>
       </div>
-      <label
-        >Interaksi<select v-model="current.type" @change="change">
-          <option v-for="(k, v) in kinds" :key="v" :value="v">{{ k }}</option>
-        </select></label
-      >
-      <label>Pertanyaan<textarea v-model="current.q" maxlength="1000" /></label>
-      <div class="filters">
-        <label v-for="(_, i) in current.options" :key="i"
-          >{{ current.type === "match" ? "Sisi kiri" : "Pilihan" }} {{ i + 1
-          }}<input
-            v-model="current.options[i]"
-            :disabled="current.type === 'bool'"
-        /></label>
+      <div class="workbench">
+        <div class="fields">
+          <label
+            >Interaksi<select v-model="current.type" @change="change">
+              <option v-for="(k, v) in kinds" :key="v" :value="v">
+                {{ k }}
+              </option>
+            </select></label
+          >
+          <label
+            >Pertanyaan<textarea v-model="current.q" maxlength="1000" />
+          </label>
+          <div class="filters">
+            <label v-for="(_, i) in current.options" :key="i"
+              >{{ current.type === "match" ? "Sisi kiri" : "Pilihan" }}
+              {{ i + 1
+              }}<input
+                v-model="current.options[i]"
+                :disabled="current.type === 'bool'"
+            /></label>
+          </div>
+          <div
+            v-if="['match', 'sort', 'choice'].includes(current.type)"
+            class="actions"
+          >
+            <button
+              :disabled="
+                current.options.length >= (current.type === 'choice' ? 5 : 10)
+              "
+              @click="current.options.push('')"
+            >
+              + Pilihan</button
+            ><button
+              :disabled="
+                current.options.length <= (current.type === 'choice' ? 3 : 2)
+              "
+              @click="current.options.pop()"
+            >
+              − Pilihan
+            </button>
+          </div>
+          <label
+            >Kunci jawaban<select
+              v-if="['swipe', 'bool', 'choice'].includes(current.type)"
+              v-model="current.key"
+            >
+              <option value="">Pilih kunci</option>
+              <option v-for="(o, j) in current.options" :key="j">
+                {{ o }}
+              </option>
+            </select>
+            <input
+              v-else
+              v-model="current.key"
+              :placeholder="
+                ['match', 'sort'].includes(current.type)
+                  ? 'Urutan benar dipisah | sesuai urutan kolom'
+                  : 'Jawaban'
+              "
+          /></label>
+          <p v-if="current.type === 'match'">
+            Tulis pasangan sisi kanan sesuai urutan sisi kiri. Pisahkan dengan
+            |.
+          </p>
+          <p v-if="current.type === 'sort'">
+            Tulis semua pilihan sesuai urutan yang benar. Pisahkan dengan |.
+          </p>
+          <label>Pembahasan<textarea v-model="current.why" /></label>
+          <label
+            >Ilustrasi Cloudinary<input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              @change="upload" /></label
+          ><button v-if="current.media" @click="current.media = ''">
+            Lepas gambar
+          </button>
+          <label
+            >Tambahkan kartu dari Excel<input
+              type="file"
+              accept=".xlsx"
+              @change="importCards"
+          /></label>
+        </div>
+        <aside>
+          <h2>Pratinjau soal {{ index + 1 }}</h2>
+          <KilatCard
+            v-if="current.q"
+            :key="JSON.stringify(current)"
+            :card="demoCard"
+            locked
+          />
+          <p v-else>Tulis pertanyaan untuk melihat tampilan kartu.</p>
+          <p v-if="current.key">Kunci · {{ current.key }}</p>
+          <p>{{ current.why }}</p>
+        </aside>
       </div>
-      <div
-        v-if="['match', 'sort', 'choice'].includes(current.type)"
-        class="actions"
-      >
-        <button
-          :disabled="
-            current.options.length >= (current.type === 'choice' ? 5 : 10)
-          "
-          @click="current.options.push('')"
-        >
-          + Pilihan</button
-        ><button
-          :disabled="
-            current.options.length <= (current.type === 'choice' ? 3 : 2)
-          "
-          @click="current.options.pop()"
-        >
-          − Pilihan
-        </button>
-      </div>
-      <label
-        >Kunci jawaban<select
-          v-if="['swipe', 'bool', 'choice'].includes(current.type)"
-          v-model="current.key"
-        >
-          <option value="">Pilih kunci</option>
-          <option v-for="(o, j) in current.options" :key="j">{{ o }}</option>
-        </select>
-        <input
-          v-else
-          v-model="current.key"
-          :placeholder="
-            ['match', 'sort'].includes(current.type)
-              ? 'Urutan benar dipisah | sesuai urutan kolom'
-              : 'Jawaban'
-          "
-      /></label>
-      <label>Pembahasan<textarea v-model="current.why" /></label>
-      <label
-        >Ilustrasi Cloudinary<input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          @change="upload" /></label
-      ><button v-if="current.media" @click="current.media = ''">
-        Lepas gambar
-      </button>
-      <label
-        >Tambahkan kartu dari Excel<input
-          type="file"
-          accept=".xlsx"
-          @change="importCards"
-      /></label>
     </fieldset>
     <div class="actions">
       <button @click="demo">Pratinjau kartu</button
@@ -449,8 +479,17 @@ const demoCard = computed(() => ({
         </button>
       </div>
     </section>
-    <div
+    <dialog
       v-if="confirmation || preview"
+      :ref="
+        (el) => {
+          if (el && !el.open) el.showModal();
+        }
+      "
+      @cancel.prevent="
+        confirmation = '';
+        preview = false;
+      "
       class="veil"
       @keydown.esc="
         confirmation = '';
@@ -486,6 +525,57 @@ const demoCard = computed(() => ({
           Tutup
         </button>
       </section>
-    </div>
+    </dialog>
   </div>
 </template>
+<style scoped>
+.studio fieldset,
+.fields,
+.workbench > * {
+  min-width: 0;
+}
+.fields,
+.workbench {
+  display: grid;
+  gap: 14px;
+}
+.studio .workbench {
+  border-top: 2px solid #204caf;
+  padding-top: 16px;
+}
+.studio aside {
+  padding: 16px;
+  background: #edf4ff;
+  align-self: start;
+}
+.studio textarea {
+  min-height: 100px;
+}
+.studio .actions:has([draggable]) {
+  max-height: 164px;
+  overflow: auto;
+  padding: 4px;
+}
+.studio [draggable] {
+  min-width: 44px;
+  cursor: grab;
+}
+.studio label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.studio .panel {
+  min-inline-size: 0;
+}
+@media (min-width: 1050px) {
+  .workbench {
+    grid-template-columns: 1fr 1fr;
+  }
+  .studio aside {
+    position: sticky;
+    top: 80px;
+  }
+}
+</style>

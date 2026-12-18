@@ -8,7 +8,18 @@ const input = ref(""),
 const binary = computed(() => ["swipe", "bool"].includes(props.card.type));
 const order = ref([...props.card.options]),
   matches = ref(props.card.options.map(() => ""));
-let x, y, pointer;
+let x, y, pointer, last, velocity;
+const selectedRow = ref(null);
+const hint = {
+  swipe: "Geser ke arah jawaban",
+  bool: "Benar atau salah?",
+  choice: "Pilih satu jawaban",
+  sort: "Susun sesuai urutan",
+  match: "Pasangkan kedua kolom",
+  calc: "Hitung cepat",
+  fill: "Lengkapi jawaban",
+  flash: "Ingat dulu, lalu balik kartu",
+};
 function begin(e) {
   if (
     !binary.value ||
@@ -19,6 +30,8 @@ function begin(e) {
   )
     return;
   x = e.clientX;
+  last = e.timeStamp;
+  velocity = 0;
   y = e.clientY;
   pointer = e.pointerId;
   e.currentTarget.setPointerCapture(pointer);
@@ -27,7 +40,11 @@ function begin(e) {
 function move(e) {
   if (!drag.value || e.pointerId !== pointer) return;
   if (Math.abs(e.clientY - y) > Math.abs(e.clientX - x) + 35) return reset();
-  dx.value = e.clientX - x;
+  if (e.clientX - x !== dx.value) {
+    velocity = (e.clientX - x - dx.value) / Math.max(8, e.timeStamp - last);
+    last = e.timeStamp;
+    dx.value = e.clientX - x;
+  }
 }
 function reset() {
   drag.value = false;
@@ -36,9 +53,16 @@ function reset() {
 function release(e) {
   if (!drag.value || e.pointerId !== pointer) return;
   move(e);
+  if (!drag.value) return;
   const d = dx.value;
   reset();
-  if (Math.abs(d) >= Math.min(95, e.currentTarget.clientWidth * 0.24))
+  if (
+    Math.abs(d) >= Math.min(95, e.currentTarget.clientWidth * 0.24) ||
+    (Math.abs(d) > 32 &&
+      d * velocity > 0 &&
+      Math.abs(velocity) > 0.65 &&
+      e.timeStamp - last < 80)
+  )
     pick(d > 0 ? 1 : 0);
 }
 function pick(i) {
@@ -77,7 +101,7 @@ function swap(i, j) {
 }
 </script>
 <template>
-  <section class="deck" :aria-busy="locked">
+  <section class="deck" :class="card.type" :aria-busy="locked">
     <article
       :class="{ binary, drag }"
       :style="{
@@ -85,7 +109,7 @@ function swap(i, j) {
           'translateX(' +
           (exit ? exit * 115 + '%' : dx + 'px') +
           ') rotate(' +
-          dx / 24 +
+          (exit ? exit * 16 : dx / 17) +
           'deg)',
         opacity: exit ? 0 : 1,
       }"
@@ -95,14 +119,22 @@ function swap(i, j) {
       @pointercancel="reset"
       @lostpointercapture="reset"
     >
+      <p class="hint">{{ hint[card.type] }}</p>
       <img
+        width="320"
+        height="176"
         v-if="card.media"
         :src="card.media"
         alt="Ilustrasi soal"
         draggable="false"
         class="max-h-44 mx-auto object-contain"
       />
-      <p v-if="binary" class="hint">Geser atau tekan ← / →</p>
+      <strong
+        v-if="binary && Math.abs(dx) > 30"
+        class="stamp"
+        :class="{ right: dx > 0 }"
+        >{{ card.options[Number(dx > 0)] }}</strong
+      >
       <h2>{{ card.q }}</h2>
       <div
         v-if="binary || card.type === 'choice'"
@@ -159,16 +191,25 @@ function swap(i, j) {
         </button>
       </template>
       <template v-else-if="card.type === 'sort'">
-        <div v-for="(o, i) in order" :key="o" class="row">
+        <div
+          v-for="(o, i) in order"
+          :key="o"
+          class="row"
+          draggable="true"
+          @dragstart="selectedRow = i"
+          @dragend="selectedRow = null"
+          @dragover.prevent
+          @drop.prevent="!locked && selectedRow != null && swap(selectedRow, i)"
+        >
           <span>{{ i + 1 }}. {{ o }}</span
           ><button
-            :disabled="!i"
+            :disabled="locked || !i"
             :aria-label="'Naik ' + o"
             @click="swap(i, i - 1)"
           >
             ↑</button
           ><button
-            :disabled="i === order.length - 1"
+            :disabled="locked || i === order.length - 1"
             :aria-label="'Turun ' + o"
             @click="swap(i, i + 1)"
           >
@@ -185,14 +226,50 @@ function swap(i, j) {
           !locked && input.trim() && emit('answer', input.trim())
         "
       >
-        <input
-          v-model="input"
-          :inputmode="card.type === 'calc' ? 'decimal' : 'text'"
-          aria-label="Jawaban"
-          placeholder="Ketik jawabanmu"
-          required
-          maxlength="800"
-        /><button :disabled="locked">Periksa jawaban</button>
+        <label
+          >{{ card.type === "calc" ? "Hasil perhitungan" : "Jawabanmu"
+          }}<input
+            v-model="input"
+            :inputmode="card.type === 'calc' ? 'decimal' : 'text'"
+            aria-label="Jawaban"
+            placeholder="Ketik jawabanmu"
+            required
+            maxlength="800"
+        /></label>
+        <div v-if="card.type === 'calc'" class="pad">
+          <button
+            v-for="n in [
+              '7',
+              '8',
+              '9',
+              '4',
+              '5',
+              '6',
+              '1',
+              '2',
+              '3',
+              ',',
+              '0',
+              '⌫',
+            ]"
+            type="button"
+            :key="n"
+            :disabled="locked"
+            :aria-label="n === '⌫' ? 'Hapus digit terakhir' : n"
+            @click="input = n === '⌫' ? input.slice(0, -1) : input + n"
+          >
+            {{ n }}
+          </button>
+          <button
+            type="button"
+            @click="
+              input = input.startsWith('-') ? input.slice(1) : '-' + input
+            "
+          >
+            ±
+          </button>
+        </div>
+        <button :disabled="locked || !input.trim()">Periksa jawaban</button>
       </form>
     </article>
   </section>
@@ -204,13 +281,15 @@ function swap(i, j) {
   margin: 24px auto 36px;
   max-width: 580px;
 }
-.deck:before,
-.deck:after {
+.deck.swipe:before,
+.deck.bool:before,
+.deck.swipe:after,
+.deck.bool:after {
   content: "";
   position: absolute;
   inset: 0 9px -10px;
   background: #bed5ff;
-  border-radius: 30px;
+  border-radius: 20px;
   z-index: -1;
   transform: rotate(2deg);
 }
@@ -222,9 +301,8 @@ function swap(i, j) {
 }
 article {
   background: white;
-  border-radius: 28px;
-  box-shadow: 0 10px 34px #193b7218;
-  border: 1px solid #dbeafe;
+  border-radius: 18px;
+  border: 2px solid #163670;
   min-height: 300px;
   display: flex;
   flex-direction: column;
@@ -237,6 +315,8 @@ article {
   overflow-wrap: anywhere;
 }
 .binary {
+  box-shadow: 0 5px #163670;
+  transform-origin: 50% 100%;
   touch-action: pan-y;
   cursor: grab;
   user-select: none;
@@ -253,9 +333,108 @@ h2 {
   line-height: 1.45;
 }
 .hint {
-  text-align: center;
-  color: #475569;
+  text-align: left;
+  font-weight: 800;
+  color: #184bb5;
   font-size: 13px;
+}
+.deck {
+  animation: deal 0.24s ease-out;
+}
+@keyframes deal {
+  from {
+    transform: translateY(10px) scale(0.97);
+    opacity: 0.45;
+  }
+}
+.stamp {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  background: #ffdc53;
+  padding: 8px;
+  transform: rotate(-7deg);
+  border: 2px solid;
+  border-radius: 5px;
+}
+.stamp.right {
+  left: auto;
+  right: 6px;
+  transform: rotate(7deg);
+}
+.deck h2 {
+  font-size: clamp(20px, 3vw, 27px);
+  text-wrap: pretty;
+}
+.choice h2,
+.match h2,
+.sort h2 {
+  text-align: left;
+  font-size: 21px;
+}
+.choice .options button {
+  justify-content: start;
+  text-align: left;
+  gap: 15px;
+}
+.choice b {
+  border-right: 1px solid;
+  padding-right: 12px;
+}
+.deck.bool .two button {
+  flex-direction: column;
+  min-height: 76px;
+  background: #ffecaa;
+  color: #193259;
+  border-color: #193259;
+}
+.deck.bool .two button:last-child {
+  background: #dceaff;
+}
+.deck .two button.lit {
+  transform: scale(1.05);
+  outline: 3px solid #b54708;
+}
+.match label {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  text-align: left;
+  border-bottom: 1px dashed #85a5dc;
+  padding-bottom: 8px;
+}
+.sort .row {
+  cursor: grab;
+  text-align: left;
+  background: #edf4ff;
+  border-left: 4px solid #2154be;
+  padding-left: 12px;
+}
+.deck.fill input {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid #245be0;
+  text-align: center;
+  font-size: 20px;
+}
+.flash article {
+  background: #fff5ce;
+  border-style: dashed;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.deck.calc input {
+  font-size: 22px;
+  text-align: right;
+  background: #edf4ff;
+  font-variant-numeric: tabular-nums;
+}
+.deck form > button {
+  background: #1646af;
+  color: white;
 }
 .options,
 .flip,

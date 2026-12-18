@@ -1,30 +1,34 @@
 <script setup>
 import { useAuthStore } from "~/stores/api/auth";
-import {
-  Zap,
-  Clock3,
-  ArrowRight,
-  BookOpen,
-  Languages,
-  Sigma,
-  Brain,
-  ChartColumn,
-  Calculator,
-  Lightbulb,
-} from "lucide-vue-next";
-import KilatCard from "~/components/quiz/KilatCard.vue";
+import { Clock3, ChartColumn } from "lucide-vue-next";
+const KilatCard = defineAsyncComponent(
+  () => import("~/components/quiz/KilatCard.vue"),
+);
+useHead({ title: "Quiz Kilat | Matriq" });
 const auth = useAuthStore(),
   baseURL = useRuntimeConfig().public.apiBase;
 const student = computed(() => Number(auth.user?.role) === 2);
-const icons = {
-  PU: Brain,
-  PPU: Lightbulb,
-  PBM: BookOpen,
-  PK: Calculator,
-  LBI: BookOpen,
-  LBE: Languages,
-  PM: Sigma,
+const lengths = [
+  [5, "Pemanasan"],
+  [10, "Latihan singkat"],
+  [15, "Latihan reguler"],
+  [20, "Tantangan"],
+  [50, "Full mastery"],
+];
+const subjects = {
+  PU: "Penalaran Umum",
+  PPU: "Pengetahuan dan Pemahaman Umum",
+  PBM: "Pemahaman Bacaan dan Menulis",
+  PK: "Pengetahuan Kuantitatif",
+  LBI: "Literasi Bahasa Indonesia",
+  LBE: "Literasi Bahasa Inggris",
+  PM: "Penalaran Matematika",
 };
+function selectSubject(id) {
+  filters.category = id;
+  filters.topic = 0;
+  browse();
+}
 const labels = {
   Santai: "Santai",
   Speed: "Speed Challenge",
@@ -162,7 +166,7 @@ function browse(t = "Paket", n = 1) {
 function choose(p) {
   picked.value = p;
   mode.value = p.modes[0];
-  count.value = p.size;
+  count.value = p.flex && p.size >= 10 ? 10 : p.size;
 }
 function receive(v, show = false) {
   run.value = v;
@@ -267,7 +271,7 @@ onBeforeRouteLeave(() => {
     </div>
     <template v-if="run">
       <section v-if="run.done" class="panel finish">
-        <img src="/mascot/senang.svg" alt="" width="110" /><small
+        <img src="/mascot/senang.svg" alt="" width="110" height="110" /><small
           >{{ run.title }} · {{ run.mode }}</small
         >
         <h1>Tuntas! {{ run.score }} poin</h1>
@@ -298,15 +302,14 @@ onBeforeRouteLeave(() => {
           </button>
         </div>
         <p>
-          Berikutnya ·
           {{
             run.wrong
               ? "Pelajari lagi kartu bertanda salah"
               : rows.find((r) => r.id !== run.pack)?.title ||
-                "Cek penguasaan topik"
+                "Cek penguasaan topik di Analitik"
           }}
         </p>
-        <h2>Pembahasan</h2>
+        <h2>Pembahasan per soal</h2>
         <div
           v-for="(a, j) in run.answers"
           :key="j"
@@ -321,7 +324,7 @@ onBeforeRouteLeave(() => {
                   ? "✓ Benar"
                   : "× Salah"
             }}
-            · {{ a.q }}</strong
+            · {{ j + 1 }}. {{ a.q }}</strong
           >
           <p>
             Jawabanmu
@@ -351,7 +354,7 @@ onBeforeRouteLeave(() => {
         <p>
           {{ labels[run.mode] }} · Kartu {{ run.index + 1 }}
           <span v-if="run.score != null"
-            >· {{ run.score }} poin · 🔥 ×{{ run.combo }}</span
+            >· {{ run.score }} poin · {{ run.combo }} benar beruntun</span
           >
         </p>
         <div v-if="paused" class="panel">
@@ -369,15 +372,7 @@ onBeforeRouteLeave(() => {
           :class="{ miss: feedback.correct === false }"
           aria-live="polite"
         >
-          <img
-            :src="
-              feedback.correct === false
-                ? '/mascot/cry.svg'
-                : '/mascot/senang.svg'
-            "
-            width="90"
-            alt=""
-          />
+          <p>{{ feedback.q }}</p>
           <h2>
             {{
               feedback.correct === null
@@ -413,26 +408,22 @@ onBeforeRouteLeave(() => {
     />
     <template v-else>
       <header class="banner">
-        <div>
-          <small
-            >⚡ MATRIQ · {{ student ? "BELAJAR SINGKAT" : "STUDIO" }}</small
-          >
-          <h1>Quiz Kilat</h1>
-          <p>
-            {{
-              student
-                ? "Satu kartu, satu konsep."
-                : "Susun paket belajar interaktif."
-            }}
-          </p>
-        </div>
-        <img src="/mascot/senang.svg" width="112" height="112" alt="" />
+        <h1>{{ student ? "Quiz" : "Kelola Quiz" }} <em>Kilat</em></h1>
+        <img
+          v-if="student && tab === 'Paket'"
+          src="/mascot/senang.svg"
+          width="84"
+          height="84"
+          fetchpriority="high"
+          alt=""
+        />
       </header>
       <nav class="actions">
         <button
           v-for="t in ['Paket', 'Analitik']"
           :key="t"
           :class="{ primary: t === tab }"
+          :aria-pressed="t === tab"
           @click="browse(t)"
         >
           {{ t }}
@@ -440,63 +431,85 @@ onBeforeRouteLeave(() => {
         <button v-if="!student" @click="studio(0)">+ Buat paket</button>
       </nav>
       <template v-if="tab === 'Paket'">
+        <div class="subjects" aria-label="Subtes" role="group">
+          <button
+            v-for="n in [
+              { id: 0, name: 'Semua' },
+              ...nodes.filter((x) => !x.parent),
+            ]"
+            :key="n.id"
+            :disabled="busy"
+            :title="subjects[n.name]"
+            :aria-pressed="filters.category === n.id"
+            @click="selectSubject(n.id)"
+          >
+            {{ n.name }}
+          </button>
+        </div>
+        <h2 v-if="filters.category">
+          {{
+            subjects[node(filters.category).name] || node(filters.category).name
+          }}
+        </h2>
         <form class="filters" @submit.prevent="browse()">
-          <input
-            v-model="filters.search"
-            aria-label="Cari paket"
-            placeholder="Cari topik atau paket"
-          />
-          <select
-            v-model="filters.category"
-            aria-label="Subtes"
-            @change="
-              filters.topic = 0;
-              browse();
-            "
-          >
-            <option :value="0">Semua subtes</option>
-            <option
-              v-for="n in nodes.filter((x) => !x.parent)"
-              :key="n.id"
-              :value="n.id"
+          <label
+            >Pencarian<input
+              v-model="filters.search"
+              aria-label="Cari paket"
+              placeholder="Cari topik atau paket"
+          /></label>
+          <label
+            >Topik<select
+              v-model="filters.topic"
+              aria-label="Topik"
+              @change="browse()"
             >
-              {{ n.name }}
-            </option>
-          </select>
-          <select v-model="filters.topic" aria-label="Topik" @change="browse()">
-            <option :value="0">Semua topik</option>
-            <option v-for="t in topics" :key="t.id" :value="t.id">
-              {{ t.name }}
-            </option>
-          </select>
-          <select v-model="filters.level" aria-label="Level" @change="browse()">
-            <option value="">Semua level</option>
-            <option>Dasar</option>
-            <option>Menengah</option>
-            <option>Lanjut</option>
-          </select>
-          <select
-            v-model="filters.filter"
-            aria-label="Status"
-            @change="browse()"
+              <option :value="0">Semua topik</option>
+              <option v-for="t in topics" :key="t.id" :value="t.id">
+                {{ t.name }}
+              </option>
+            </select></label
           >
-            <option value="">Semua status</option>
-            <option
-              v-for="(v, k) in student
-                ? { new: 'Belum dicoba', wrong: 'Ulangi', active: 'Lanjutkan' }
-                : {
-                    draft: 'Draf',
-                    pending: 'Moderasi',
-                    published: 'Terbit',
-                    rejected: 'Ditolak',
-                    archived: 'Arsip',
-                  }"
-              :key="k"
-              :value="k"
+          <label
+            >Tingkat<select
+              v-model="filters.level"
+              aria-label="Level"
+              @change="browse()"
             >
-              {{ v }}
-            </option>
-          </select>
+              <option value="">Semua level</option>
+              <option>Dasar</option>
+              <option>Menengah</option>
+              <option>Lanjut</option>
+            </select></label
+          >
+          <label
+            >Status<select
+              v-model="filters.filter"
+              aria-label="Status"
+              @change="browse()"
+            >
+              <option value="">Semua status</option>
+              <option
+                v-for="(v, k) in student
+                  ? {
+                      new: 'Belum dicoba',
+                      wrong: 'Ulangi',
+                      active: 'Lanjutkan',
+                    }
+                  : {
+                      draft: 'Draf',
+                      pending: 'Moderasi',
+                      published: 'Terbit',
+                      rejected: 'Ditolak',
+                      archived: 'Arsip',
+                    }"
+                :key="k"
+                :value="k"
+              >
+                {{ v }}
+              </option>
+            </select></label
+          >
           <button
             type="button"
             @click="
@@ -509,28 +522,30 @@ onBeforeRouteLeave(() => {
         </form>
         <p v-if="busy" role="status">Memuat…</p>
         <p v-else-if="!rows.length">Belum ada paket yang cocok.</p>
-        <div class="shelf">
+        <div class="shelf" :class="{ staff: !student }">
           <article v-for="p in rows" :key="p.id" class="panel">
-            <div class="actions">
-              <component :is="icons[code(p)] || Zap" class="symbol" /><b
-                >{{ code(p) }} · {{ p.level }}</b
-              ><small v-if="student && recommended === p">Rekomendasi</small>
-            </div>
-            <h2>{{ p.title }}</h2>
-            <p>{{ node(p.topic).name }} · {{ p.size }} kartu</p>
-            <template v-if="student"
-              ><progress
-                :value="p.memory.level || 0"
-                max="100"
-                aria-label="Penguasaan paket"
-              />
+            <b class="subject">{{ code(p) }}</b>
+            <div>
+              <h2>{{ p.title }}</h2>
               <p>
-                Penguasaan {{ p.memory.level || 0 }}% ·
-                {{ p.memory.wrong }} salah
+                {{ node(p.topic).name }} · {{ p.level }} · {{ p.size }} kartu
               </p>
+              <small v-if="student && recommended === p">Rekomendasi</small>
+            </div>
+            <template v-if="student"
+              ><div>
+                <progress
+                  :value="p.memory.level || 0"
+                  max="100"
+                  aria-label="Penguasaan paket"
+                />
+                <p>
+                  Penguasaan {{ p.memory.level || 0 }}% ·
+                  {{ p.memory.wrong }} salah
+                </p>
+              </div>
               <div class="actions">
-                <button class="primary" @click="choose(p)">
-                  Main <ArrowRight :size="16" /></button
+                <button class="primary" @click="choose(p)">Main</button
                 ><button
                   v-if="p.stats.active"
                   @click="act(() => resume(p.stats.active))"
@@ -540,19 +555,23 @@ onBeforeRouteLeave(() => {
               </div></template
             >
             <template v-else
-              ><b>{{ p.status }}</b>
-              <p>{{ p.reason }}</p>
-              <p>
-                {{ p.stats.count }} selesai · {{ p.stats.accuracy ?? "—" }}%
-                akurasi
-              </p>
+              ><div>
+                <b>{{ p.status }}</b>
+                <p>{{ p.reason }}</p>
+                <p>
+                  {{ p.stats.count }} selesai
+                  <span v-if="p.stats.accuracy != null"
+                    >· {{ p.stats.accuracy }}% akurat</span
+                  >
+                </p>
+              </div>
               <button @click="studio(p.id)">Buka studio</button>
             </template>
           </article>
         </div>
       </template>
       <template v-else>
-        <div class="panel">
+        <div class="panel report">
           <h2>
             <ChartColumn class="inline" /> {{ sum("count") }} kuis selesai
           </h2>
@@ -565,27 +584,29 @@ onBeforeRouteLeave(() => {
               >{{ k }} · {{ v }}</small
             >
           </div>
-          <h2>Tren akurasi · halaman ini</h2>
-          <div class="bars">
+          <h2 v-if="trend.length">Akurasi kuis di halaman ini (%)</h2>
+          <p v-else>Belum ada hasil yang bisa dibandingkan.</p>
+          <div v-if="trend.length" class="bars">
             <span
               v-for="r in trend"
               :key="r.id"
-              :style="{ height: Math.max(20, r.accuracy) + '%' }"
+              :style="{ height: r.accuracy + '%' }"
               :title="r.title"
               >{{ r.accuracy }}</span
             >
           </div>
-          <h2>Topik · terkuat ke terlemah</h2>
+          <h2 v-if="stats.topics.length">Akurasi per topik</h2>
           <div v-for="t in stats.topics" :key="t.topic + t.code">
             <p>
-              {{ t.code }} · {{ t.topic }} · {{ t.accuracy ?? "—" }}% akurat ·
+              {{ t.code }} · {{ t.topic }} ·
+              {{ t.accuracy == null ? "Refleksi" : t.accuracy + "% akurat" }} ·
               {{ t.wrong }} salah
             </p>
             <progress :value="t.accuracy || 0" max="100" />
           </div>
         </div>
         <h2>Riwayat</h2>
-        <div class="panel" v-for="r in stats.rows" :key="r.id">
+        <div class="panel history" v-for="r in stats.rows" :key="r.id">
           <strong>{{ r.title }}</strong> {{ r.date }} · {{ r.mode }} ·
           {{ r.done ? r.score + " poin" : "Berlangsung" }}
           <button
@@ -607,8 +628,14 @@ onBeforeRouteLeave(() => {
           Berikutnya
         </button>
       </div>
-      <div
+      <dialog
         v-if="picked"
+        :ref="
+          (el) => {
+            if (el && !el.open) el.showModal();
+          }
+        "
+        @cancel.prevent="picked = null"
         class="veil"
         @click.self="picked = null"
         @keydown.esc="picked = null"
@@ -620,37 +647,60 @@ onBeforeRouteLeave(() => {
           aria-label="Atur kuis"
         >
           <h2>{{ picked.title }}</h2>
-          <label
-            >Mode<select v-model="mode">
-              <option v-for="m in picked.modes" :key="m" :value="m">
-                {{ labels[m] }}
-              </option>
-            </select></label
-          >
+          <div class="actions">
+            <button
+              v-for="m in picked.modes"
+              :key="m"
+              :aria-pressed="m === mode"
+              :class="{ primary: m === mode }"
+              @click="mode = m"
+            >
+              {{ labels[m] }}
+            </button>
+          </div>
           <p>
             {{ desc[mode] }}
             {{ mode === "Speed" ? picked.seconds + " detik" : "" }}
           </p>
-          <label v-if="picked.flex && mode !== 'Daily'"
-            >Jumlah kartu<input
-              v-model.number="count"
-              type="number"
-              :max="picked.size"
-              min="1"
-          /></label>
+          <div v-if="picked.flex && mode !== 'Daily'" class="lengths">
+            <button
+              v-for="[n, label] in lengths.filter(([n]) => n <= picked.size)"
+              :key="n"
+              :aria-pressed="count === n"
+              @click="count = n"
+            >
+              {{ n }} soal · {{ label }}
+            </button>
+            <p v-if="['Mastery', 'Review'].includes(mode)">
+              Jumlah soal mengikuti kartu yang perlu diulang.
+            </p>
+            <label
+              >Jumlah kartu<input
+                v-model.number="count"
+                type="number"
+                :max="picked.size"
+                min="1"
+            /></label>
+          </div>
           <p role="alert" v-if="error">{{ error }}</p>
           <div class="actions">
             <button @click="picked = null">Batal</button
             ><button
               class="primary"
-              :disabled="busy || count < 1 || count > picked.size"
+              :disabled="
+                busy ||
+                (mode !== 'Daily' &&
+                  (!Number.isInteger(count) ||
+                    count < 1 ||
+                    count > picked.size))
+              "
               @click="start(picked, mode, count)"
             >
               Mulai kuis
             </button>
           </div>
         </section>
-      </div>
+      </dialog>
     </template>
   </div>
 </template>
@@ -686,15 +736,20 @@ onBeforeRouteLeave(() => {
   flex-wrap: wrap;
 }
 .kilat .banner {
-  background: #194ab5;
-  color: white;
+  color: #103e9c;
   justify-content: space-between;
-  padding: 18px 5%;
-  border-radius: 28px;
+  padding: 4px 0;
   flex-wrap: nowrap;
 }
 .kilat .banner h1 {
-  margin: 8px 0;
+  font-size: clamp(32px, 5vw, 54px);
+  letter-spacing: -0.05em;
+}
+.kilat .banner em {
+  background: #ffda54;
+  color: #143577;
+  padding: 0 0.16em;
+  border-radius: 4px 12px 4px 4px;
 }
 .kilat .banner img {
   max-width: 30%;
@@ -716,7 +771,7 @@ onBeforeRouteLeave(() => {
 .kilat input:not([type="checkbox"]),
 .kilat select,
 .kilat textarea {
-  border-radius: 14px;
+  border-radius: 8px;
   min-height: 44px;
   padding: 10px 14px;
   font: inherit;
@@ -735,11 +790,18 @@ onBeforeRouteLeave(() => {
   cursor: pointer;
 }
 .kilat button:hover {
-  border-color: #3274fa;
+  outline: 2px solid #194ab5;
+  outline-offset: -2px;
+}
+.kilat button:active {
+  transform: translateY(2px);
+}
+.kilat :is(select, summary, label:has(input[type="checkbox"])) {
+  cursor: pointer;
 }
 .kilat button:disabled {
   opacity: 0.55;
-  cursor: default;
+  cursor: not-allowed;
 }
 .kilat :focus-visible {
   outline: 3px solid #f39228;
@@ -760,17 +822,95 @@ onBeforeRouteLeave(() => {
 .kilat label {
   font-weight: 600;
 }
-.kilat .filters,
-.kilat .shelf {
+.kilat .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
   gap: 10px;
   align-items: end;
 }
+.kilat .subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.kilat .subjects button {
+  flex: 1;
+  min-width: 64px;
+  padding: 6px;
+  font-weight: 800;
+}
+@media (max-width: 600px) {
+  .kilat .subjects {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.kilat :is(.subjects, .lengths) button[aria-pressed="true"] {
+  background: #ffdf71;
+  color: #162f66;
+  border-color: #18305a;
+  box-shadow: inset 0 -3px #e88418;
+}
 .kilat .shelf {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-  align-items: stretch;
-  gap: 18px;
+  container-type: inline-size;
+  background: white;
+  border-top: 3px solid #184bb5;
+}
+.kilat .shelf article {
+  grid-template-columns: 55px minmax(0, 1fr) minmax(160px, 22%) auto;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid #ccd8ec;
+  border-radius: 0;
+  margin: 0;
+  padding: 17px 12px;
+}
+.kilat .shelf article:hover {
+  background: #f2f7ff;
+}
+.kilat .shelf small {
+  display: inline-block;
+  margin-top: 4px;
+  border-radius: 3px;
+}
+.kilat .subject {
+  font-weight: 900;
+  color: #1544a3;
+  border-left: 4px solid #f38b24;
+  padding: 9px 6px;
+}
+.kilat .staff article {
+  padding-block: 9px;
+}
+.kilat .staff h2 {
+  font-size: 16px;
+}
+.kilat .shelf p {
+  color: #405171;
+  font-size: 13px;
+}
+.kilat .shelf .actions {
+  justify-content: end;
+}
+.kilat .shelf button {
+  min-width: 84px;
+}
+@container (max-width:680px) {
+  .kilat .shelf article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .kilat .subject {
+    grid-column: 1/-1;
+    padding: 0 7px;
+  }
+  .kilat .shelf article > div:nth-child(2) {
+    grid-column: 1/-1;
+  }
+  .kilat .shelf .actions {
+    flex-direction: column;
+  }
 }
 .kilat .panel {
   display: grid;
@@ -779,23 +919,59 @@ onBeforeRouteLeave(() => {
   gap: 12px;
   background: white;
   border: 1px solid #dce7ff;
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 20px;
-  box-shadow: 0 6px 24px #1f459008;
   margin: 10px 0;
 }
-.kilat .symbol {
-  border-radius: 14px;
-  background: #e5efff;
-  color: #245be0;
-  padding: 9px;
-  width: 42px;
-  height: 42px;
+.kilat .history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 15px;
+  border-radius: 4px;
+}
+.kilat .history strong {
+  margin-right: auto;
+}
+.kilat .report {
+  border-top: 5px solid #194ab5;
+}
+.kilat .finish .explain {
+  text-align: left;
+  border-radius: 3px;
+  border-left: 4px solid;
+}
+.kilat .finish .actions {
+  justify-content: center;
+}
+.kilat .game h1 {
+  font-size: 24px;
+}
+.kilat .game .explain {
+  margin: 24px auto;
+  max-width: 580px;
+  text-align: left;
+  border-top: 5px solid;
+}
+html:has(.kilat .veil) {
+  overflow: hidden;
+}
+.kilat .lengths {
+  display: grid;
+  gap: 5px;
 }
 .kilat progress {
   width: 100%;
-  height: 12px;
+  height: 7px;
   accent-color: #2462df;
+}
+.kilat progress::-webkit-progress-bar {
+  background: #e1e9f8;
+  border-radius: 3px;
+}
+.kilat progress::-webkit-progress-value {
+  background: #1e52c6;
+  border-radius: 3px;
 }
 .kilat .game,
 .kilat .finish {
@@ -830,6 +1006,12 @@ onBeforeRouteLeave(() => {
   padding: 16px;
 }
 .kilat .veil {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  color: inherit;
+  grid-template-columns: minmax(0, 1fr);
   position: fixed;
   inset: 0;
   background: #10274e77;
@@ -847,12 +1029,18 @@ onBeforeRouteLeave(() => {
   display: flex;
   align-items: end;
   height: 112px;
+  margin-top: 20px;
   gap: 4px;
 }
 .kilat .bars span {
-  background: #245be0;
-  color: white;
-  font-size: 10px;
+  background: #ffdb69;
+  min-height: 16px;
+  color: #163670;
+  font-size: 12px;
+  line-height: 16px;
+  text-indent: 0;
+  display: flex;
+  justify-content: center;
   flex: 1;
   text-align: center;
   border-radius: 6px 6px 0 0;
