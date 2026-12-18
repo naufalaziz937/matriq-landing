@@ -40,6 +40,8 @@ const assert = require("node:assert/strict");
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      await p.getByLabel("Cari paket").fill("Tarik kesimpulan");
+      await hit("Cari");
       await p
         .locator(".shelf article")
         .filter({ hasText: "Tarik kesimpulan" })
@@ -90,6 +92,7 @@ const assert = require("node:assert/strict");
         }
       }
       await p.locator(".finish").waitFor();
+      await p.getByRole("button", { name: "Ulangi", exact: true }).waitFor();
       assert.match(await p.locator(".finish").innerText(), /100% akurat/);
       await hit("Semua paket");
       await p.locator(".shelf article").first().waitFor();

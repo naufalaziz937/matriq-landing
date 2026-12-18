@@ -293,7 +293,8 @@ function swap(i, j) {
   z-index: -1;
   transform: rotate(2deg);
 }
-.deck:after {
+.deck.swipe:after,
+.deck.bool:after {
   inset: 0 16px -18px;
   z-index: -2;
   background: #ffe58f;

@@ -93,7 +93,11 @@ const recommended = computed(
     rows.value.find((r) => !r.stats.count) ||
     rows.value[0],
 );
-const result = computed(() => rows.value.find((x) => x.id === run.value?.pack));
+const result = ref(null);
+async function loadResult() {
+  const { rows: matches } = await api("catalog", { search: run.value.title });
+  result.value = matches.find((p) => p.id === run.value.pack);
+}
 const key = () => "kilat:" + auth.user?.user_id;
 let deadline = 0,
   tick;
@@ -169,6 +173,7 @@ function choose(p) {
   count.value = p.flex && p.size >= 10 ? 10 : p.size;
 }
 function receive(v, show = false) {
+  result.value = null;
   run.value = v;
   paused.value = false;
   picked.value = null;
@@ -187,7 +192,7 @@ function start(p, m, n) {
 }
 async function resume(id) {
   receive(await api("resume", { id }));
-  if (run.value.done) await load();
+  if (run.value.done) await loadResult();
 }
 function answer(value) {
   if (busy.value || paused.value) return;
@@ -199,7 +204,7 @@ function answer(value) {
       new Promise((r) => setTimeout(r, 175)),
     ]);
     receive(v, true);
-    if (v.done) await load();
+    if (v.done) await loadResult();
   });
 }
 function retry() {
@@ -291,7 +296,10 @@ onBeforeRouteLeave(() => {
         <p v-if="result">Penguasaan paket {{ result.memory.level || 0 }}%</p>
         <div class="actions">
           <button @click="leave">Semua paket</button
-          ><button v-if="result" @click="start(result, run.mode, run.size)">
+          ><button
+            v-if="result?.modes.includes(run.mode) && run.mode !== 'Daily'"
+            @click="start(result, run.mode, run.size)"
+          >
             Ulangi</button
           ><button
             v-if="result?.modes.includes('Review') && run.wrong"
@@ -305,8 +313,7 @@ onBeforeRouteLeave(() => {
           {{
             run.wrong
               ? "Pelajari lagi kartu bertanda salah"
-              : rows.find((r) => r.id !== run.pack)?.title ||
-                "Cek penguasaan topik di Analitik"
+              : "Cek penguasaan topik di Analitik"
           }}
         </p>
         <h2>Pembahasan per soal</h2>

@@ -34,6 +34,39 @@ const assert = require("node:assert/strict");
         if (i) times.push(Date.now() - start);
       }
       console.log(width, times, times.sort((a, b) => a - b)[2]);
+      if (process.env.MATRIQ_QUIZ_BANK) {
+        await p
+          .locator(".shelf article")
+          .filter({ hasText: "Persentase dan nilai acuan" })
+          .getByText("Main", { exact: true })
+          .click();
+        const choices = p.locator(".lengths button");
+        await choices.first().waitFor();
+        assert.equal(await choices.count(), 5);
+        for (const [i, n] of [5, 10, 15, 20, 50].entries()) {
+          await choices.nth(i).click();
+          assert.equal(
+            await p.getByLabel("Jumlah kartu").inputValue(),
+            String(n),
+          );
+        }
+        assert(
+          await p.evaluate(
+            () =>
+              getComputedStyle(document.documentElement).overflow === "hidden",
+          ),
+        );
+        await p.keyboard.press("Escape");
+        await p.locator("dialog.veil").waitFor({ state: "hidden" });
+        await hit("Berikutnya");
+        await p
+          .locator(".shelf article")
+          .filter({ hasText: "Penghubung kalimat" })
+          .waitFor();
+      } else {
+        await p.getByLabel("Cari paket").fill("Penghubung kalimat");
+        await hit("Cari");
+      }
       await p
         .locator(".shelf article")
         .filter({ hasText: "Penghubung kalimat" })
@@ -73,6 +106,7 @@ const assert = require("node:assert/strict");
         await card.getByText(/agar/).click();
       }
       await p.locator(".finish").waitFor();
+      await p.getByRole("button", { name: "Ulangi", exact: true }).waitFor();
       assert.match(await p.locator(".finish").innerText(), /20 poin/);
       console.log("PASS dropped response, retry, reload, exact score", width);
       await p.close();
