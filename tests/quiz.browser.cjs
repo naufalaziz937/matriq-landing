@@ -51,6 +51,14 @@ const assert = require("node:assert/strict");
       for (let i = 0; i < 2; i++) {
         const art = p.locator(".deck article");
         await art.waitFor();
+        if (i === 0 && width === 360) {
+          const help = p.locator(".floating-support>button");
+          assert(!(await help.isVisible()));
+          await hit("Jeda / keluar");
+          await p.getByText("Keluar dari kuis?").waitFor();
+          await hit("Lanjutkan");
+          await art.waitFor();
+        }
         if ((await art.locator("button").count()) === 2) {
           const rect = await art.boundingBox();
           const x = rect.x + rect.width / 2,

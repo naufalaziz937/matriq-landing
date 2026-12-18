@@ -46,7 +46,7 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <div v-if="allowed">
+  <div v-if="allowed" class="floating-support">
     <button type="button" class="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-4 z-40 rounded-full bg-blue-700 px-4 py-2 text-sm font-bold text-white shadow-lg lg:bottom-5" :aria-expanded="open" @click="open = true">Bantuan</button>
     <Teleport to="body">
       <div v-if="open" class="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-3" @click.self="open = false">

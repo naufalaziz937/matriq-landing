@@ -30,7 +30,7 @@ const hint = {
   bool: "Benar atau salah?",
   choice: "Pilih satu jawaban",
   sort: "Susun sesuai urutan",
-  match: "Pasangkan kedua kolom",
+  match: "Pilih pasangan untuk bagian yang disorot",
   calc: "Hitung cepat",
   fill: "Lengkapi jawaban",
   flash: "Ingat dulu, lalu balik kartu",

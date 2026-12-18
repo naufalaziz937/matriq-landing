@@ -364,7 +364,7 @@ onBeforeRouteLeave(() => {
           <p>{{ a.why }}</p>
         </div>
       </section>
-      <section v-else class="game">
+      <section v-else class="game" :class="{ playing: !paused }">
         <div class="actions">
           <button @click="paused = true" :disabled="busy">
             {{ run.end ? "Keluar" : "Jeda / keluar" }}</button><b v-if="run.end"
@@ -1011,6 +1011,14 @@ html:has(.kilat .veil) {
 }
 .kilat .game > .actions {
   justify-content: space-between;
+}
+@media (max-width: 1023px) {
+  body:has(.kilat .playing) .floating-support > button {
+    display: none;
+  }
+  .kilat .game {
+    padding-bottom: 100px;
+  }
 }
 .kilat .game h1 {
   margin: 15px 0;
