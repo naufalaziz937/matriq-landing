@@ -113,7 +113,7 @@ async function confirmBulkDelete() {
   actionBusy.value = true; actionError.value = '';
   try {
     const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: { ...bank.filters } } : { selection: 'all', confirmation: confirmationText.value };
-    const response = await bank.bulkDelete(body);
+    const response = await bank.bulkDelete(body) as { data?: { deleted?: number } } | undefined;
     const deleted = Number(response?.data?.deleted || bulkDialog.value.count);
     bulkDialog.value = null; clearSelection();
     await refresh();
