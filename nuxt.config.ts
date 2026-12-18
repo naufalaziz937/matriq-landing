@@ -1,3 +1,6 @@
+/// <reference types="node" />
+const rustBranchPreview = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "dev-rust"
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   srcDir: '.',
@@ -35,7 +38,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     rustPreview: false,
     public: {
-      apiBase: 'http://localhost:8001/api',
+      rustBranchPreview,
+      apiBase: rustBranchPreview ? '/api' : 'http://localhost:8001/api',
       supportWhatsapp: '',
       supportInstagram: ''
     }

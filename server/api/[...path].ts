@@ -1,8 +1,11 @@
-// Only a localhost preview may opt in. Keep Strict refresh cookies first-party.
+// Keep Strict refresh cookies first-party and the upstream fixed.
 export default defineEventHandler(event => {
   const config = useRuntimeConfig(event)
-  if (String(config.rustPreview) !== 'true' || config.public.apiBase !== '/api'
-      || getRequestHeader(event, 'host') !== 'localhost:3000') {
+  const host = getRequestHeader(event, 'host')
+  const local = String(config.rustPreview) === 'true' && config.public.apiBase === '/api'
+    && host === 'localhost:3000'
+  const preview = config.public.rustBranchPreview && host?.endsWith('.vercel.app')
+  if (!local && !preview) {
     throw createError({ statusCode: 404 })
   }
 
