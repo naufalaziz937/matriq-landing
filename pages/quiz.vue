@@ -124,6 +124,35 @@ async function load(n = 1) {
     nodes.value = v.nodes;
   } else stats.value = await api("stats", { page: n });
 }
+function studio(id) {
+  act(async () => {
+    editor.value = id
+      ? await api("edit", { id })
+      : {
+          topic: topics.value[0]?.id,
+          spec: {
+            title: "",
+            level: "Dasar",
+            points: 10,
+            seconds: 60,
+            shuffle: true,
+            flex: true,
+            delayed: false,
+            modes: Object.keys(labels),
+            cards: [
+              {
+                type: "swipe",
+                q: "",
+                options: ["", ""],
+                key: "",
+                why: "",
+                media: "",
+              },
+            ],
+          },
+        };
+  });
+}
 function browse(t = "Paket", n = 1) {
   if (busy.value) return;
   tab.value = t;
@@ -372,7 +401,16 @@ onBeforeRouteLeave(() => {
         />
       </section>
     </template>
-    <!-- editor -->
+    <LazyQuizKilatStudio
+      v-else-if="editor && !student"
+      :data="editor"
+      :api="api"
+      :admin="Number(auth.user.role) === 1"
+      :nodes="nodes"
+      :labels="labels"
+      @back="browse()"
+      @refresh="act(() => load())"
+    />
     <template v-else>
       <header class="banner">
         <div>
@@ -399,7 +437,7 @@ onBeforeRouteLeave(() => {
         >
           {{ t }}
         </button>
-        <!-- create -->
+        <button v-if="!student" @click="studio(0)">+ Buat paket</button>
       </nav>
       <template v-if="tab === 'Paket'">
         <form class="filters" @submit.prevent="browse()">
@@ -508,7 +546,7 @@ onBeforeRouteLeave(() => {
                 {{ p.stats.count }} selesai · {{ p.stats.accuracy ?? "—" }}%
                 akurasi
               </p>
-              <!-- edit -->
+              <button @click="studio(p.id)">Buka studio</button>
             </template>
           </article>
         </div>

@@ -15,7 +15,7 @@ const home = {
   icon: "Home",
   permission: "dashboard",
 };
-const quiz = { name: "quiz", path: "/quiz", label: "Quiz Kilat", icon: "Brain", permission: "dashboard" };
+const quiz = { name: "quiz", path: "/quiz", label: "Quiz Kilat", icon: "BookOpen", permission: "dashboard" };
 const roadmap = {
   name: "roadmap",
   path: "/roadmap",
@@ -68,6 +68,7 @@ export const ROLE_MENUS = Object.freeze({
       icon: "Home",
       permission: "dashboard",
     },
+    quiz,
     {
       name: "users",
       path: "/users",
@@ -150,6 +151,7 @@ export const ROLE_MENUS = Object.freeze({
       icon: "Home",
       permission: "dashboard",
     },
+    quiz,
     { name: "tutor-content", type: "divider", label: "Content" },
     {
       name: "my-questions",
