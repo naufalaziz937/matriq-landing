@@ -137,24 +137,24 @@ async function handleRegister() {
 
     <!-- Soft floating math symbols -->
     <div
-      class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/60 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/60 sm:block animate-float-slow"
     >
       ∑
     </div>
     <div
-      class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/40 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/40 sm:block animate-mascot"
       style="animation-delay: 1s"
     >
       π
     </div>
     <div
-      class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/60 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/60 sm:block animate-float-slow"
       style="animation-delay: 1.5s"
     >
       ∫dx
     </div>
     <div
-      class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/60 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/60 sm:block animate-mascot"
       style="animation-delay: 0.5s"
     >
       √x
@@ -167,7 +167,7 @@ async function handleRegister() {
         <NuxtLink
           to="/"
           class="flex items-center gap-2 transition-transform hover:scale-105"
-          aria-label="Beranda MatrIQ"
+          aria-label="Beranda MatrIQ UTBK Companion"
         >
           <img
             :src="branding.logo"
@@ -361,7 +361,7 @@ async function handleRegister() {
                   :aria-label="
                     showPassword ? 'Sembunyikan password' : 'Tampilkan password'
                   "
-                  class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+                  class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showPassword = !showPassword"
                 >
                   <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -400,7 +400,7 @@ async function handleRegister() {
                       ? 'Sembunyikan konfirmasi password'
                       : 'Tampilkan konfirmasi password'
                   "
-                  class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+                  class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showConfirmPassword = !showConfirmPassword"
                 >
                   <EyeOff v-if="showConfirmPassword" class="h-4 w-4" />
@@ -444,7 +444,7 @@ async function handleRegister() {
           Sudah punya akun?
           <NuxtLink
             to="/login"
-            class="ml-1 font-bold text-[#2563EB] hover:text-blue-800 transition"
+            class="ml-1 inline-flex min-h-10 min-w-11 items-center justify-center font-bold text-[#2563EB] hover:text-blue-800 transition"
           >
             Masuk
           </NuxtLink>
@@ -454,7 +454,7 @@ async function handleRegister() {
 
     <!-- Legal & Micro Footer (Fits firmly in viewport) -->
     <footer
-      class="w-full flex-shrink-0 py-2 sm:py-2.5 text-center text-[11px] text-slate-400 z-10"
+      class="w-full flex-shrink-0 py-2 sm:py-2.5 text-center text-[11px] text-slate-600 z-10"
     >
       <p>© 2026 MatrIQ UTBK Companion. Seluruh hak cipta dilindungi.</p>
     </footer>

@@ -108,24 +108,24 @@ async function handleForgotPassword() {
 
     <!-- Soft floating math/learning background symbols -->
     <div
-      class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/70 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/70 sm:block animate-float-slow"
     >
       ∑
     </div>
     <div
-      class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/50 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/50 sm:block animate-mascot"
       style="animation-delay: 1s"
     >
       π
     </div>
     <div
-      class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/70 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/70 sm:block animate-float-slow"
       style="animation-delay: 1.5s"
     >
       ∫dx
     </div>
     <div
-      class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/70 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/70 sm:block animate-mascot"
       style="animation-delay: 0.5s"
     >
       √x
@@ -248,7 +248,7 @@ async function handleForgotPassword() {
               </label>
               <button
                 type="button"
-                class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline transition"
+                class="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline transition"
                 @click="handleForgotPassword"
               >
                 Lupa password?
@@ -274,7 +274,7 @@ async function handleForgotPassword() {
                 :aria-label="
                   showPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 "
-                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-700 focus:text-blue-600 focus:outline-none"
+                class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-3.5 text-slate-400 transition-colors hover:text-slate-700 focus:text-blue-600 focus:outline-none"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -285,7 +285,7 @@ async function handleForgotPassword() {
 
           <!-- Remember Me Checkbox -->
           <div class="flex items-center pt-0.5">
-            <label class="flex cursor-pointer select-none items-center gap-2">
+            <label class="flex min-h-10 cursor-pointer select-none items-center gap-2">
               <input
                 id="rememberMe"
                 v-model="remember"
@@ -318,7 +318,7 @@ async function handleForgotPassword() {
           Belum punya akun?
           <NuxtLink
             v-if="branding.users.registration_enabled !== false" to="/register"
-            class="ml-1 font-bold text-blue-600 hover:text-blue-700 hover:underline"
+            class="ml-1 inline-flex min-h-10 min-w-11 items-center justify-center font-bold text-blue-600 hover:text-blue-700 hover:underline"
           >
             Daftar
           </NuxtLink>
@@ -328,7 +328,7 @@ async function handleForgotPassword() {
 
     <!-- Clean Bottom Sub-footer (Strictly fits desktop viewport) -->
     <footer
-      class="z-10 w-full flex-shrink-0 px-4 py-2 sm:py-3 text-center text-[11px] text-slate-400"
+      class="z-10 w-full flex-shrink-0 px-4 py-2 sm:py-3 text-center text-[11px] text-slate-600"
     >
       <span>© 2026 MatrIQ. UTBK Companion platform.</span>
     </footer>
