@@ -157,6 +157,14 @@ const base = "http://localhost:3000",
           if (i !== 7) await click("Lanjut →");
         }
         await p.locator(".finish").waitFor();
+        assert(!(await p.locator(".finish").innerText()).includes("|"));
+        if (process.env.MATRIQ_QUIZ_BANK) {
+          await p
+            .locator(".answer-line")
+            .filter({ hasText: "= Turun" })
+            .first()
+            .waitFor();
+        }
         await shot("review");
         assert.match(await p.locator(".finish").innerText(), /70 poin/);
         assert.match(await p.locator(".finish").innerText(), /100% akurat/);

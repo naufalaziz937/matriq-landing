@@ -95,8 +95,23 @@ const recommended = computed(
 );
 const result = ref(null);
 async function loadResult() {
-  const { rows: matches } = await api("catalog", { search: run.value.title });
+  const { rows: matches } = await api("catalog", {
+    id: run.value.pack,
+    search: run.value.title,
+  });
   result.value = matches.find((p) => p.id === run.value.pack);
+}
+function readable(answer, value) {
+  if (value == null || value === "Waktu habis") return value;
+  if (answer.type === "match" && answer.left) {
+    const right = value.split("|");
+    return answer.left
+      .map((term, i) => term + " = " + (right[i] ?? ""))
+      .join("\n");
+  }
+  if (answer.type === "sort" || (!answer.type && value.includes("|")))
+    return value.split("|").join(" → ");
+  return value;
 }
 const key = () => "kilat:" + auth.user?.user_id;
 let deadline = 0,
@@ -333,14 +348,18 @@ onBeforeRouteLeave(() => {
             }}
             · {{ j + 1 }}. {{ a.q }}</strong
           >
-          <p>
-            Jawabanmu
+          <p class="answer-line">
+            <b>Jawabanmu</b>
             {{
               a.correct === null
                 ? ["", "Belum paham", "Agak paham", "Sudah paham"][a.input]
-                : a.input
+                : readable(a, a.input)
             }}
-            · Kunci {{ a.key }}
+          </p>
+          <p v-if="!a.correct" class="answer-line">
+            <b>{{ a.correct === null ? "Ringkasan" : "Kunci" }}</b>{{
+              readable(a, a.key)
+            }}
           </p>
           <p>{{ a.why }}</p>
         </div>
@@ -389,7 +408,9 @@ onBeforeRouteLeave(() => {
                   : "Belum tepat"
             }}
           </h2>
-          <strong>{{ feedback.key }}</strong>
+          <strong class="answer-line">{{
+            readable(feedback, feedback.key)
+          }}</strong>
           <p>{{ feedback.why }}</p>
           <button class="primary" @click="feedback = null">Lanjut →</button>
         </div>
@@ -1000,6 +1021,15 @@ html:has(.kilat .veil) {
   color: #145936;
   border-radius: 16px;
   animation: pop 0.25s ease-out;
+}
+.kilat .answer-line,
+.kilat .explain strong {
+  white-space: pre-line;
+}
+.kilat .answer-line b {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
 }
 .kilat .explain img,
 .kilat .finish img {
