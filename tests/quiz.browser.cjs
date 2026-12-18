@@ -1,0 +1,92 @@
+// Run against tests/isolated.rs with MATRIQ_BROWSER_FIXTURES=1 only.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    for (const width of [360, 1366]) {
+      const p = await b.newPage({
+        viewport: { width, height: 800 },
+        hasTouch: width === 360,
+      });
+      p.setDefaultTimeout(45000);
+      const base = "http://localhost:3000";
+      await p.route("**/*", (r) =>
+        [base, "http://localhost:8001"].includes(
+          new URL(r.request().url()).origin,
+        )
+          ? r.continue()
+          : r.abort(),
+      );
+      p.on("pageerror", (e) => console.log("runtime", e.message.slice(0, 100)));
+      const hit = (name) =>
+        p.getByRole("button", { name, exact: true }).first().click();
+      await p.goto(base + "/login", { waitUntil: "networkidle" });
+      await p.locator("[type=email]").fill("siswa@example.test");
+      await p.locator("[type=password]").fill(process.env.MATRIQ_TEST_PASSWORD);
+      await p.locator("button[type=submit]").click();
+      await p.waitForURL("**/dashboard");
+      let t = Date.now();
+      await p.goto(base + "/quiz");
+      await p.locator(".shelf article").first().waitFor();
+      console.log(
+        "catalog",
+        width,
+        Date.now() - t,
+        await p.locator(".shelf article").count(),
+      );
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await p
+        .locator(".shelf article")
+        .filter({ hasText: "Tarik kesimpulan" })
+        .getByText("Main", { exact: true })
+        .click();
+      await hit("Mulai kuis");
+      for (let i = 0; i < 2; i++) {
+        const art = p.locator(".deck article");
+        await art.waitFor();
+        if ((await art.locator("button").count()) === 2) {
+          const rect = await art.boundingBox();
+          const x = rect.x + rect.width / 2,
+            y = rect.y + 50;
+          await p.mouse.move(x, y);
+          await p.mouse.down();
+          await p.mouse.move(x + 12, y);
+          await p.mouse.up();
+          assert(await art.isVisible());
+          const right = await art.locator("button").last().innerText();
+          await p.mouse.move(x, y);
+          await p.mouse.down();
+          await p.mouse.move(x + (right.includes("Benar") ? 120 : -120), y, {
+            steps: 6,
+          });
+          await p.mouse.up();
+        } else {
+          let labels = await art.locator("button").allInnerTexts();
+          await p.keyboard.press(
+            String(labels.findIndex((l) => l.includes("Paus termasuk")) + 1),
+          );
+        }
+        if (!i) {
+          await hit("Lanjut →");
+          await p.reload();
+          await art.waitFor();
+        }
+      }
+      await p.locator(".finish").waitFor();
+      assert.match(await p.locator(".finish").innerText(), /100% akurat/);
+      await hit("Semua paket");
+      await p.locator(".shelf article").first().waitFor();
+      await hit("Analitik");
+      await p.locator(".bars span").first().waitFor();
+      console.log("PASS swipe, keyboard, reload, score and analytics", width);
+      await p.close();
+    }
+  } finally {
+    await b.close();
+  }
+})();

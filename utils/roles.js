@@ -15,6 +15,7 @@ const home = {
   icon: "Home",
   permission: "dashboard",
 };
+const quiz = { name: "quiz", path: "/quiz", label: "Quiz Kilat", icon: "Brain", permission: "dashboard" };
 const roadmap = {
   name: "roadmap",
   path: "/roadmap",
@@ -133,6 +134,7 @@ export const ROLE_MENUS = Object.freeze({
   ],
   [ROLES.USER]: [
     home,
+    quiz,
     roadmap,
     studyPlan,
     practice,
@@ -298,6 +300,7 @@ export function getDefaultRoute(role) {
 }
 
 export function activeMenuForPath(path, role) {
+  if (path === "/quiz") return "quiz";
   if (Number(role) === ROLES.ADMIN) {
     return getMenuByRole(role).find((item) => item.path === path)?.name || null;
   }

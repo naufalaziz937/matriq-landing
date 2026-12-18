@@ -119,6 +119,7 @@ onMounted(async () => {
 
 <template>
   <div class="learning-page learning-content space-y-4">
+    <NuxtLink to="/quiz" class="inline-flex items-center rounded-xl bg-amber-100 px-4 py-3 font-bold text-blue-900">⚡ Selingi belajar dengan Quiz Kilat →</NuxtLink>
     <PageHero title="Study Plan" :description="readable(today()) + ' · Atur langkah kecil untuk target belajarmu.'" mascot="belajar">
       <template #actions><button class="learning-action" @click="openForm()"><CalendarPlus class="size-4" /> Tambah Jadwal</button></template>
     </PageHero>
