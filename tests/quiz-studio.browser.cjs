@@ -155,10 +155,14 @@ const base = "http://localhost:3000",
             await click("Sudah paham");
           }
           if (i === 0) {
-            await button("Lanjut →").waitFor();
+            await p.locator(".verdict").waitFor();
             await shot("feedback");
           }
-          if (i !== 7) await click("Lanjut →");
+          if (i !== 7)
+            await p
+              .getByText(new RegExp("Kartu " + (i + 2) + " "))
+              .first()
+              .waitFor();
         }
         await p.locator(".finish").waitFor();
         assert(!(await p.locator(".finish").innerText()).includes("|"));

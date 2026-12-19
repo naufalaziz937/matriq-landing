@@ -3,7 +3,7 @@ const KilatPrompt = defineAsyncComponent(
   () => import("~/components/quiz/KilatPrompt.vue"),
 );
 import { useAuthStore } from "~/stores/api/auth";
-import { Clock3, ChartColumn } from "lucide-vue-next";
+import { Clock3, ChartColumn, Check, X } from "lucide-vue-next";
 const KilatCard = defineAsyncComponent(
   () => import("~/components/quiz/KilatCard.vue"),
 );
@@ -190,7 +190,7 @@ function choose(p) {
   mode.value = p.modes[0];
   count.value = p.flex && p.size >= 10 ? 10 : p.size;
 }
-function receive(v, show = false) {
+function receive(v) {
   result.value = null;
   run.value = v;
   paused.value = false;
@@ -198,7 +198,7 @@ function receive(v, show = false) {
   pending.value = null;
   deadline = Date.now() + (v.end - v.now) * 1000;
   remaining.value = Math.max(0, v.end - v.now);
-  feedback.value = show && !v.done ? v.feedback : null;
+  feedback.value = null;
   if (v.done) localStorage.removeItem(key());
   else localStorage.setItem(key(), String(v.id));
 }
@@ -221,7 +221,15 @@ function answer(value) {
       api("answer", body),
       new Promise((r) => setTimeout(r, 175)),
     ]);
-    receive(v, true);
+    const mark = v.done ? v.answers?.[body.index] : v.feedback;
+    if (mark && mark.input !== "Waktu habis") {
+      feedback.value = mark;
+      window.scrollTo(0, 0);
+      await new Promise((resolve) =>
+        setTimeout(resolve, mark.correct === false ? 850 : 650),
+      );
+    }
+    receive(v);
     if (v.done) await loadResult();
   });
 }
@@ -368,7 +376,15 @@ onBeforeRouteLeave(() => {
           <p>{{ a.why }}</p>
         </div>
       </section>
-      <section v-else class="game" :class="{ playing: !paused }">
+      <section
+        v-else
+        class="game"
+        :class="{
+          playing: !paused,
+          marked: feedback,
+          incorrect: feedback?.correct === false,
+        }"
+      >
         <div class="actions">
           <button @click="paused = true" :disabled="busy">
             {{ run.end ? "Keluar" : "Jeda / keluar" }}</button><b v-if="run.end"
@@ -398,11 +414,26 @@ onBeforeRouteLeave(() => {
         </div>
         <div
           v-else-if="feedback"
-          class="panel explain"
-          :class="{ miss: feedback.correct === false }"
+          class="verdict"
+          role="status"
           aria-live="polite"
         >
-          <KilatPrompt v-if="feedback.q" :text="feedback.q" review />
+          <img
+            :src="
+              feedback.correct === false
+                ? '/mascot/cry.svg'
+                : '/mascot/senang.svg'
+            "
+            width="136"
+            height="136"
+            alt=""
+          />
+          <component
+            :is="feedback.correct === false ? X : Check"
+            :size="48"
+            :stroke-width="3"
+            aria-hidden="true"
+          />
           <h2>
             {{
               feedback.correct === null
@@ -412,11 +443,6 @@ onBeforeRouteLeave(() => {
                   : "Belum tepat"
             }}
           </h2>
-          <strong class="answer-line">{{
-            readable(feedback, feedback.key)
-          }}</strong>
-          <p>{{ feedback.why }}</p>
-          <button class="primary" @click="feedback = null">Lanjut →</button>
         </div>
         <KilatCard
           v-else
@@ -553,7 +579,17 @@ onBeforeRouteLeave(() => {
           ><button class="primary">Cari</button>
         </form>
         <p v-if="busy" role="status">Memuat…</p>
-        <p v-else-if="!rows.length">Belum ada paket yang cocok.</p>
+        <p v-else-if="!rows.length">
+          {{
+            filters.search ||
+            filters.category ||
+            filters.topic ||
+            filters.level ||
+            filters.filter
+              ? "Tidak ada paket yang cocok. Coba ubah filter."
+              : "Belum ada paket kuis. Paket baru akan muncul di sini setelah diterbitkan."
+          }}
+        </p>
         <div class="shelf" :class="{ staff: !student }">
           <article v-for="p in rows" :key="p.id" class="panel">
             <b class="subject">{{ code(p) }}</b>
@@ -737,6 +773,44 @@ onBeforeRouteLeave(() => {
   </div>
 </template>
 <style>
+.kilat .game.marked {
+  background: #d1fae5;
+  color: #064e3b;
+  border-radius: 18px;
+  padding: 12px;
+}
+.kilat .game.marked.incorrect {
+  background: #ffe4e6;
+  color: #881337;
+}
+.kilat .verdict {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 45vh;
+}
+.kilat .verdict img {
+  width: 136px;
+  height: 136px;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kilat .game {
+    transition: background-color 130ms;
+  }
+  .kilat .verdict svg {
+    animation: kilat-pop 250ms ease-out;
+  }
+  @keyframes kilat-pop {
+    from {
+      transform: scale(0.6);
+    }
+    70% {
+      transform: scale(1.12);
+    }
+  }
+}
 .kilat {
   max-width: 1200px;
   margin: auto;

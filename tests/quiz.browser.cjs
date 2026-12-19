@@ -94,7 +94,8 @@ const assert = require("node:assert/strict");
           );
         }
         if (!i) {
-          await hit("Lanjut →");
+          await p.locator(".verdict").waitFor();
+          await art.waitFor();
           await p.reload();
           await art.waitFor();
         }

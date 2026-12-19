@@ -103,7 +103,8 @@ const assert = require("node:assert/strict");
         await card.getByText(/agar/).click();
       }
       await hit("Coba lagi");
-      await hit("Lanjut →");
+      await p.locator(".verdict").waitFor();
+      await card.waitFor();
       assert.match(await p.locator(".game").innerText(), /10 poin/);
       await p.reload();
       await card.waitFor();
