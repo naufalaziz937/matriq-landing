@@ -87,6 +87,14 @@ const base = "http://localhost:3000",
           .getByText(/Baris CONTOH dilewati/)
           .first()
           .waitFor();
+        const [issue] = await Promise.all([
+          p.waitForEvent("download"),
+          click("Unduh laporan kesalahan"),
+        ]);
+        assert.match(
+          require("fs").readFileSync(await issue.path(), "utf8"),
+          /CONTOH dilewati/,
+        );
         const exported = await p.request.post(request.url(), {
           headers: { authorization: request.headers().authorization },
           data: { ...request.postDataJSON(), template: false },

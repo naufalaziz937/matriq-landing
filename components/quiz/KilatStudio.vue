@@ -51,8 +51,26 @@ const nodeId = ref(0),
   parent = ref(0),
   title = ref("");
 const bank = useQuestionBankStore();
-async function task(fn) {
+const importFileName = ref("");
+function saveIssue() {
+  const message = [
+    "Quiz Kilat • Pemeriksaan impor",
+    importFileName.value,
+    name(edit.value.topic),
+    err.value,
+    "Perbaiki file lalu unggah ulang. Tidak ada kartu dari file ini yang ditambahkan.",
+  ].join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([message], { type: "text/plain;charset=utf-8" }),
+  );
+  link.download = "laporan-impor-kuis.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+async function task(fn, fileName = "") {
   if (busy.value) return;
+  importFileName.value = fileName;
   busy.value = true;
   err.value = "";
   notice.value = "";
@@ -222,7 +240,7 @@ function importCards(e) {
     if (old.length + cards.length > 60) throw Error("Maksimum 60 kartu.");
     incoming.value = cards;
     importTopic.value = edit.value.topic;
-  });
+  }, f.name);
 }
 function acceptCards() {
   const old = spec.value.cards.filter((c) => c.q);
@@ -272,7 +290,12 @@ const demoCard = computed(() => ({
       <h1>Studio kuis</h1>
       <small>{{ edit.status || "Baru" }}</small>
     </div>
-    <div v-if="err" class="notice" role="alert">{{ err }}</div>
+    <div v-if="err" class="notice" role="alert">
+      {{ err }}
+      <button v-if="importFileName" @click="saveIssue">
+        Unduh laporan kesalahan
+      </button>
+    </div>
     <p v-if="notice" role="status">{{ notice }}</p>
     <details v-if="admin" class="panel">
       <summary>Kelola subtes dan topik</summary>
@@ -543,7 +566,12 @@ const demoCard = computed(() => ({
     <div class="actions">
       <button @click="demo">Pratinjau kartu</button
       ><button @click="download(false)">Ekspor Excel</button>
-      <button v-if="!locked" :disabled="busy" class="primary" @click="save()">
+      <button
+        v-if="!locked"
+        :disabled="busy || incoming.length > 0"
+        class="primary"
+        @click="save()"
+      >
         Simpan draf
       </button>
       <button v-if="edit.id" @click="save(true)">Duplikasi</button>

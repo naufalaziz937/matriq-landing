@@ -16,7 +16,7 @@ const lengths = [
   [10, "Latihan singkat"],
   [15, "Latihan reguler"],
   [20, "Tantangan"],
-  [50, "Full mastery"],
+  [50, "Latihan lengkap"],
 ];
 const subjects = {
   PU: "Penalaran Umum",
@@ -34,15 +34,15 @@ function selectSubject(id) {
 }
 const labels = {
   Santai: "Santai",
-  Speed: "Speed Challenge",
-  Review: "Review Kesalahan",
-  Mastery: "Mastery Mode",
-  Daily: "Daily Quiz",
+  Speed: "Kejar waktu",
+  Review: "Ulangi kesalahan",
+  Mastery: "Penguasaan materi",
+  Daily: "Kuis harian",
 };
 const desc = {
   Endless:
     "Kartu diacak lagi setelah satu putaran. Hasil latihan ini tidak disimpan.",
-  Santai: "Tanpa batas waktu. Pahami setiap pembahasan.",
+  Santai: "Kerjakan tanpa batas waktu. Pembahasan tersedia di akhir kuis.",
   Speed: "Waktu tetap berjalan jika halaman ditutup.",
   Review: "Hanya kartu yang terakhir dijawab salah.",
   Mastery: "Kartu baru dan yang sudah waktunya diulang.",
@@ -385,7 +385,7 @@ onBeforeRouteLeave(() => {
     <template v-if="run">
       <section v-if="run.done" class="panel finish">
         <img src="/mascot/senang.svg" alt="" width="110" height="110" /><small
-          >{{ run.title }} · {{ run.mode }}</small
+          >{{ run.title }} · {{ labels[run.mode] }}</small
         >
         <h1>Tuntas! {{ run.score }} poin</h1>
         <p>
@@ -660,7 +660,9 @@ onBeforeRouteLeave(() => {
               aria-label="Status"
               @change="browse()"
             >
-              <option value="">Semua status</option>
+              <option value="">
+                {{ student ? "Semua status" : "Selain arsip" }}
+              </option>
               <option
                 v-for="(v, k) in student
                   ? {
