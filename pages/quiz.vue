@@ -1,4 +1,7 @@
 <script setup>
+const KilatPrompt = defineAsyncComponent(
+  () => import("~/components/quiz/KilatPrompt.vue"),
+);
 import { useAuthStore } from "~/stores/api/auth";
 import { Clock3, ChartColumn } from "lucide-vue-next";
 const KilatCard = defineAsyncComponent(
@@ -346,8 +349,9 @@ onBeforeRouteLeave(() => {
                   ? "✓ Benar"
                   : "× Salah"
             }}
-            · {{ j + 1 }}. {{ a.q }}</strong
+            · Soal {{ j + 1 }}</strong
           >
+          <KilatPrompt :text="a.q" review />
           <p class="answer-line">
             <b>Jawabanmu</b>
             {{
@@ -398,7 +402,7 @@ onBeforeRouteLeave(() => {
           :class="{ miss: feedback.correct === false }"
           aria-live="polite"
         >
-          <p>{{ feedback.q }}</p>
+          <KilatPrompt v-if="feedback.q" :text="feedback.q" review />
           <h2>
             {{
               feedback.correct === null

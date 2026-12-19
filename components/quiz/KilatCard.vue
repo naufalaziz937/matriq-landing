@@ -1,4 +1,5 @@
 <script setup>
+import KilatPrompt from "./KilatPrompt.vue";
 const props = defineProps({ card: Object, locked: Boolean });
 const emit = defineEmits(["answer", "flip"]);
 const input = ref(""),
@@ -150,7 +151,7 @@ function swap(i, j) {
         :class="{ right: dx > 0 }"
         >{{ card.options[Number(dx > 0)] }}</strong
       >
-      <h2>{{ card.q }}</h2>
+      <KilatPrompt :text="card.q" />
       <div
         v-if="binary || card.type === 'choice'"
         class="options"
