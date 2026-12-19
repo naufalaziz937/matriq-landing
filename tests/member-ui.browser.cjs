@@ -61,8 +61,10 @@ async function run(browser, role) {
     if(role!==1) assert.equal(await p.locator('main select:not(.app-select-native)').count(),0);
     for(const width of widths) {
       await p.setViewportSize({width,height:800});
-      await p.waitForTimeout(75);
+      await p.waitForFunction(w=>innerWidth===w,width);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+      if(overflow>1) console.log(path,width,await p.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])));
       assert.ok(overflow<=1,'overflow '+width+' by '+overflow);
       if ([320,1440].includes(width)) await p.screenshot({path:require('node:path').join(__dirname,'../.artifacts')+'/member-'+role+'-'+path.replace(/[^a-z0-9]/g,'-')+width+'.png'});
     }
@@ -71,10 +73,12 @@ async function run(browser, role) {
   await check('navigation',async()=>{
     await p.setViewportSize({width:1280,height:800});
     await visit('dashboard');
-    await p.locator('[data-purpose=navigation-sidebar] nav button').nth(1).click();
+    const sidebar = p.locator('[data-purpose=navigation-sidebar] nav');
+    await sidebar.getByRole('button',{name:'Quiz Kilat',exact:true}).waitFor();
+    await sidebar.getByRole('button',{name:role===2?'Roadmap':'Bank Soal Saya',exact:true}).click();
     await p.waitForURL('**/'+(role===2?'roadmap':'my-questions'));
     await p.setViewportSize({width:375,height:670});
-    if(role===3){await button('Bank Soal Saya').click();await p.waitForURL('**/my-questions');assert.equal(await button('Lainnya').count(),0);}
+    if(role===3){await button('Bank Soal Saya').click();await p.waitForURL('**/my-questions');await button('Lainnya').click();await modal.waitFor();await escape();await modal.waitFor({state:'hidden'});}
     else {
     await button('Lainnya').click();
     await modal.waitFor();

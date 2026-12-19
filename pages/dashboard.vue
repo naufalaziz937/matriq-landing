@@ -619,7 +619,6 @@ function adminRoleLabel(role: number | string) {
     </div>
 
     <template v-else>
-      <NuxtLink to="/quiz" class="mx-auto my-3 flex w-fit rounded-2xl bg-amber-100 px-5 py-3 font-bold text-blue-900">⚡ Quiz Kilat · {{ isStudent ? 'Belajar singkat' : 'Studio kuis' }} →</NuxtLink>
     <div
       v-if="isAdmin"
       class="mx-auto flex w-full max-w-[1536px] flex-1 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pb-10"

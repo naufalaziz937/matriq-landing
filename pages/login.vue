@@ -62,7 +62,7 @@ async function handleLogin() {
   }
 
   if (!password.value) {
-    formError.value = "Password wajib diisi.";
+    formError.value = "Masukkan kata sandimu.";
     return;
   }
 
@@ -77,7 +77,7 @@ async function handleLogin() {
     await navigateTo("/dashboard");
   } else {
     formError.value =
-      result.message || "Email atau password yang Anda masukkan salah.";
+      result.message || "Periksa kembali email dan kata sandimu.";
   }
 }
 
@@ -85,7 +85,7 @@ async function handleForgotPassword() {
   await $appDialog.alert({
     type: 'info',
     title: 'Lupa kata sandi?',
-    message: 'Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.',
+    message: 'Hubungi tim bantuan MatrIQ untuk mengatur ulang kata sandi. Siapkan email yang kamu pakai saat mendaftar.',
   });
 }
 </script>
@@ -93,7 +93,7 @@ async function handleForgotPassword() {
 <template>
   <div
     data-lenis-prevent
-    class="relative flex h-dvh max-h-dvh min-h-dvh w-full flex-col justify-between items-center overflow-x-hidden overflow-y-auto sm:overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5FD] to-[#EBF2FE] text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-700"
+    class="entry-page relative flex h-dvh w-full flex-col justify-between items-center overflow-x-hidden text-slate-800 font-sans antialiased"
   >
     <!-- Ambient Decorative Background Elements -->
     <div
@@ -160,24 +160,16 @@ async function handleForgotPassword() {
             alt="MatrIQ Mascot"
             class="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-md select-none pointer-events-none"
           />
-          <span
-            class="absolute -bottom-1 -right-1 flex items-center gap-1 rounded-full border border-blue-100 bg-white px-2 py-0.5 text-[10px] font-extrabold text-blue-600 shadow-sm select-none"
-          >
-            <span
-              class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"
-            ></span>
-            Siap UTBK!
-          </span>
         </div>
       </div>
 
       <!-- Title & Subtitle -->
       <div class="mb-3 sm:mb-4 text-center">
         <h1 class="text-xl font-bold tracking-tight text-slate-900">
-          Selamat datang kembali
+          Masuk ke {{ branding.name }}
         </h1>
         <p class="mt-0.5 text-xs font-medium text-slate-500">
-          Masuk ke akun MatrIQ kamu.
+          Gunakan email yang kamu pakai saat mendaftar.
         </p>
       </div>
 
@@ -244,14 +236,14 @@ async function handleForgotPassword() {
                 for="login-password"
                 class="block text-[11px] font-bold uppercase tracking-wider text-slate-700"
               >
-                Password
+                Kata sandi
               </label>
               <button
                 type="button"
                 class="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline transition"
                 @click="handleForgotPassword"
               >
-                Lupa password?
+                Lupa kata sandi?
               </button>
             </div>
             <div class="group relative">
@@ -272,7 +264,7 @@ async function handleForgotPassword() {
               <button
                 type="button"
                 :aria-label="
-                  showPassword ? 'Sembunyikan password' : 'Tampilkan password'
+                  showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
                 "
                 class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-3.5 text-slate-400 transition-colors hover:text-slate-700 focus:text-blue-600 focus:outline-none"
                 @click="showPassword = !showPassword"
@@ -330,7 +322,7 @@ async function handleForgotPassword() {
     <footer
       class="z-10 w-full flex-shrink-0 px-4 py-2 sm:py-3 text-center text-[11px] text-slate-600"
     >
-      <span>© 2026 MatrIQ. UTBK Companion platform.</span>
+      <span>© 2026 {{ branding.name }}</span>
     </footer>
   </div>
 </template>

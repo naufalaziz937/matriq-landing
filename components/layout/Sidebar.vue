@@ -34,24 +34,24 @@
       <!-- Navigation Menu Items -->
       <nav class="px-3.5 space-y-1.5 font-semibold text-[14.5px]">
         <template v-for="item in navItems" :key="item.name">
-        <div v-if="item.type === 'divider'" class="px-4 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wide text-slate-400">{{ item.label }}</div>
+        <div v-if="item.type === 'divider'" class="px-4 pb-1 pt-4 text-xs font-bold text-slate-600">{{ item.label }}</div>
         <button
           v-else
           type="button"
           :aria-current="activeNav === item.name ? 'page' : undefined"
           @click="selectNav(item.name)"
           :class="[
-            'w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-all duration-200 text-left font-semibold',
+            'w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg border-2 transition-colors text-left font-semibold',
             activeNav === item.name
-              ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/25'
-              : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+              ? 'bg-[#ffda55] border-[#142c51] text-[#142c51] font-extrabold shadow-[0_2px_0_#142c51]'
+              : 'border-transparent text-slate-700 hover:text-blue-800 hover:bg-blue-50'
           ]"
         >
           <component
             :is="item.icon"
             :class="[
               'w-5 h-5 shrink-0 transition-colors',
-              activeNav === item.name ? 'text-white' : 'text-slate-500 group-hover:text-blue-600'
+              activeNav === item.name ? 'text-[#142c51]' : 'text-slate-500 group-hover:text-blue-600'
             ]"
             :stroke-width="activeNav === item.name ? 2.5 : 2"
           />

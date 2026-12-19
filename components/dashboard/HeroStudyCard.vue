@@ -1,34 +1,27 @@
 <template>
   <div
-    class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 p-5 text-white shadow-lg shadow-blue-500/20 card-hover-lift sm:p-7"
+    class="relative overflow-hidden rounded-xl border-2 border-[#142c51] bg-blue-800 p-5 text-white shadow-[0_4px_0_#142c51] sm:p-7"
     data-purpose="study-target-card"
   >
-    <!-- Background glowing ambient blobs -->
-    <div
-      class="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"
-    ></div>
-    <div
-      class="absolute left-1/3 top-2 w-48 h-48 rounded-full bg-sky-400/20 blur-xl pointer-events-none"
-    ></div>
 
     <div class="relative z-10 flex items-center justify-between gap-3 sm:gap-5">
-      <div class="min-w-0 max-w-md">
+      <div class="min-w-0 max-w-md flex-1">
         <span class="text-blue-100 text-sm font-medium tracking-wide"
-          >Target Belajar Hari Ini</span
+          >Target hari ini</span
         >
         <h2
           class="mt-1 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl"
         >
-          {{ completedCount }} / {{ targetCount }} Soal
+          {{ targetCount ? completedCount + " dari " + targetCount + " soal" : "Target belum tersedia" }}
         </h2>
 
         <!-- Progress bar and percentage -->
-        <div class="mt-3 mb-2">
+        <div v-if="targetCount" class="mt-3 mb-2">
           <div
             class="flex items-center justify-between text-xs font-semibold text-blue-100 mb-1.5"
           >
-            <span>Kesiapan Harian</span>
-            <span class="font-bold text-white">{{ percentage }}% Selesai</span>
+            <span>{{ Math.max(0, targetCount - completedCount) }} soal tersisa</span>
+            <span class="font-bold text-white">{{ percentage }}% selesai</span>
           </div>
           <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden">
             <div
@@ -45,21 +38,21 @@
         </p>
 
         <!-- CTA Button -->
-        <div class="mt-5">
+        <div class="mt-5 flex flex-wrap gap-2">
           <button
             @click="$emit('start-practice')"
-            class="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-amber-400 px-6 py-3 text-sm font-bold text-slate-900 shadow-md transition-all duration-200 transform hover:-translate-y-0.5 hover:bg-amber-300 active:scale-95 btn-press sm:w-auto"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-amber-300 px-3 text-sm font-bold text-slate-900 shadow-[0_2px_0_#142c51] hover:bg-amber-200"
           >
-            <Rocket class="w-4 h-4 fill-current text-slate-900" />
-            <span>Lanjutkan Belajar</span>
+            <span>Mulai latihan</span>
             <ArrowRight class="w-4 h-4 stroke-[2.5]" />
           </button>
+          <NuxtLink to="/quiz" class="inline-flex min-h-11 items-center rounded-lg border-2 border-white px-3 text-sm font-bold text-white hover:bg-blue-900">Quiz Kilat</NuxtLink>
         </div>
       </div>
 
       <!-- Mascot: slide.svg -->
       <div
-        class="relative -mb-8 -mr-6 h-44 w-44 shrink-0 self-center sm:h-52 sm:w-52 md:-mb-7 md:-mr-8 md:h-60 md:w-60 md:self-end"
+        class="relative -mb-6 -mr-6 hidden h-24 w-24 shrink-0 self-end min-[380px]:block sm:h-40 sm:w-40 md:-mb-7 md:-mr-8 md:h-52 md:w-52"
       >
         <img
           src="/mascot/slide.svg"
@@ -74,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { Rocket, ArrowRight } from "lucide-vue-next";
+import { ArrowRight } from "lucide-vue-next";
 
 const props = withDefaults(
   defineProps<{
@@ -83,10 +76,9 @@ const props = withDefaults(
     subtext?: string;
   }>(),
   {
-    completedCount: 40,
-    targetCount: 50,
-    subtext:
-      "Selesaikan 10 soal Penalaran Matematika lagi untuk mencapai target harianmu!",
+    completedCount: 0,
+    targetCount: 0,
+    subtext: "",
   },
 );
 

@@ -22,7 +22,8 @@
       <input
         v-model="searchQuery"
         @input="$emit('search', searchQuery)"
-        class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200/80 rounded-full text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
+        class="w-full min-h-11 pl-11 pr-11 py-2 bg-white border border-slate-500 rounded-lg text-base text-slate-800 placeholder-slate-600 focus:ring-2 focus:ring-blue-700"
+        aria-label="Cari soal atau topik"
         placeholder="Cari soal atau topik..."
         type="text"
       />

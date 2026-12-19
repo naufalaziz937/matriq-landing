@@ -75,12 +75,12 @@ async function handleRegister() {
   }
 
   if (password.length < 8) {
-    formError.value = "Password minimal terdiri dari 8 karakter.";
+    formError.value = "Gunakan minimal 8 karakter untuk kata sandi.";
     return;
   }
 
   if (password !== konfirmasi_password) {
-    formError.value = "Password dan konfirmasi password tidak cocok.";
+    formError.value = "Kedua kata sandi belum sama. Periksa lagi kolom konfirmasi.";
     return;
   }
 
@@ -122,7 +122,7 @@ async function handleRegister() {
 <template>
   <div
     data-lenis-prevent
-    class="relative flex h-dvh max-h-dvh min-h-dvh w-full flex-col justify-between overflow-x-hidden overflow-y-auto sm:overflow-hidden bg-[#F8FAFC] text-slate-800 antialiased selection:bg-blue-600 selection:text-white"
+    class="entry-page relative flex h-dvh w-full flex-col justify-between overflow-x-hidden text-slate-800 antialiased"
   >
     <!-- Subtle Ambient Background Decorations -->
     <div
@@ -207,7 +207,7 @@ async function handleRegister() {
             Buat akun {{ branding.name }}
           </h1>
           <p class="mt-0.5 text-xs font-medium text-slate-500">
-            Mulai perjalanan belajarmu.
+              Pakai email aktif agar kamu bisa masuk lagi.
           </p>
         </div>
 
@@ -301,7 +301,7 @@ async function handleRegister() {
                 Jenis Kelamin <span class="text-rose-500">*</span>
               </label>
               <div
-                class="flex h-10 sm:h-10.5 items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
+                  class="flex min-h-[54px] items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
               >
                 <button
                   type="button"
@@ -311,6 +311,8 @@ async function handleRegister() {
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900',
                   ]"
+                  class="min-h-11"
+                  :aria-pressed="form.gender === 'L'"
                   @click="form.gender = 'L'"
                 >
                   Laki-laki
@@ -323,6 +325,8 @@ async function handleRegister() {
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900',
                   ]"
+                  class="min-h-11"
+                  :aria-pressed="form.gender === 'P'"
                   @click="form.gender = 'P'"
                 >
                   Perempuan
@@ -339,7 +343,7 @@ async function handleRegister() {
                 for="reg-password"
                 class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-700"
               >
-                Password <span class="text-rose-500">*</span>
+                Kata sandi <span class="text-rose-500">*</span>
               </label>
               <div class="group relative">
                 <div
@@ -359,7 +363,7 @@ async function handleRegister() {
                 <button
                   type="button"
                   :aria-label="
-                    showPassword ? 'Sembunyikan password' : 'Tampilkan password'
+                    showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
                   "
                   class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showPassword = !showPassword"
@@ -397,8 +401,8 @@ async function handleRegister() {
                   type="button"
                   :aria-label="
                     showConfirmPassword
-                      ? 'Sembunyikan konfirmasi password'
-                      : 'Tampilkan konfirmasi password'
+                      ? 'Sembunyikan konfirmasi kata sandi'
+                      : 'Tampilkan konfirmasi kata sandi'
                   "
                   class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showConfirmPassword = !showConfirmPassword"
