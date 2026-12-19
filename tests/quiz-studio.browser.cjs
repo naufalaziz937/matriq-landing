@@ -64,25 +64,47 @@ const base = "http://localhost:3000",
       console.log(name, width, "catalog ms", Date.now() - start);
       await shot("catalog");
       if (name !== "siswa") {
-        await p.setViewportSize({ width: 360, height: 800 });
         await click("Ekspor Quiz");
-        assert.equal(await p.locator(".quiz-export select option").count(), 5);
-        assert(
-          await p.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        );
+        const dialog = p.getByRole("dialog", { name: "Impor dan ekspor quiz" });
+        await dialog.waitFor();
+        assert.equal(await dialog.locator("select option").count(), 4);
+        for (const w of [320, 390, 768, 1366]) {
+          await p.setViewportSize({ width: w, height: w === 320 ? 560 : 800 });
+          await p.waitForTimeout(180);
+          assert(
+            await dialog.evaluate(
+              (el) =>
+                el.scrollWidth <= el.clientWidth + 1 &&
+                el.getBoundingClientRect().bottom <= innerHeight + 1 &&
+                el.querySelector(".app-dialog-body").scrollWidth <=
+                  el.querySelector(".app-dialog-body").clientWidth + 1,
+            ),
+          );
+          if (w === 320) await shot("mobile");
+        }
         await shot("export");
+        if (name === "admin") {
+          const [adminFile] = await Promise.all([
+            p.waitForEvent("download"),
+            click("Ekspor XLSX"),
+          ]);
+          assert.equal(adminFile.suggestedFilename(), "matriq_quiz.xlsx");
+          await dialog.locator("input[type=file]").setInputFiles(
+            await adminFile.path().then((path) => ({
+              name: "admin.xlsx",
+              mimeType:
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              buffer: require("fs").readFileSync(path),
+            })),
+          );
+          await click("Periksa file");
+          await dialog.getByText("Tidak ada soal baru").waitFor();
+        }
         await p.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
         await p.setViewportSize({ width, height: 844 });
       }
       if (name === "tutor") {
-        await click("Ekspor Quiz");
-        const [d] = await Promise.all([
-          p.waitForEvent("download"),
-          click("Unduh XLSX"),
-        ]);
-        assert.equal(d.suggestedFilename(), "matriq_template_quiz.xlsx");
         await click("Buat Quiz");
         const subject = p.locator(".studio .filters select").nth(0);
         await subject.selectOption({ label: "PBM" });
@@ -95,13 +117,24 @@ const base = "http://localhost:3000",
           await p.locator(".workbench option[value=calc]").count(),
           1,
         );
-        await p.getByText("Impor dari Excel", { exact: true }).click();
-        await p.locator('input[accept=".xlsx"]').setInputFiles({
+        await click("← Katalog");
+        await click("Ekspor Quiz");
+        const [d] = await Promise.all([
+          p.waitForEvent("download"),
+          click("Unduh Template"),
+        ]);
+        assert.equal(d.suggestedFilename(), "matriq_template_quiz.xlsx");
+        const [chooser] = await Promise.all([
+          p.waitForEvent("filechooser"),
+          click("Pilih file"),
+        ]);
+        await chooser.setFiles({
           name: "template.xlsx",
           mimeType:
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           buffer: require("fs").readFileSync(await d.path()),
         });
+        await click("Periksa file");
         await p
           .getByText(/Belum ada soal\. Isi setidaknya/)
           .first()
@@ -119,17 +152,65 @@ const base = "http://localhost:3000",
           ["../backend-rust/tests/quiz-workbook.py", title],
           { input: require("fs").readFileSync(await d.path()) },
         );
-        await p.locator('input[accept=".xlsx"]').setInputFiles({
-          name: "fixture.xlsx",
-          mimeType:
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          buffer: filled,
-        });
+        const drop = async (buffer) =>
+          p.locator('input[accept=".xlsx"]').evaluate((el, base64) => {
+            const dt = new DataTransfer();
+            dt.items.add(
+              new File(
+                [Uint8Array.from(atob(base64), (x) => x.charCodeAt(0))],
+                "fixture.xlsx",
+                {
+                  type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                },
+              ),
+            );
+            el.dispatchEvent(
+              new DragEvent("drop", {
+                dataTransfer: dt,
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          }, buffer.toString("base64"));
+        await drop(
+          require("child_process").execFileSync(
+            "python",
+            ["../backend-rust/tests/quiz-workbook.py", title, "invalid"],
+            { input: require("fs").readFileSync(await d.path()) },
+          ),
+        );
+        await click("Periksa file");
+        await p
+          .getByText(/PBM baris 2/)
+          .first()
+          .waitFor();
+        await p
+          .getByText(/PK baris 2/)
+          .first()
+          .waitFor();
+        await shot("errors");
+        await drop(filled);
+        await p
+          .getByText(/fixture.xlsx/)
+          .first()
+          .waitFor();
+        await click("Periksa file");
         await p.getByText("PBM · 7 soal", { exact: true }).waitFor();
         await p.getByText("PK · 1 soal", { exact: true }).waitFor();
+        await p.setViewportSize({ width: 360, height: 720 });
+        await shot("preview-mobile");
         await click("Simpan 2 draf");
         await p.getByText(/2 draf tersimpan/).waitFor();
-        await click("← Katalog");
+        await shot("imported");
+        await click("Selesai");
+        await p.setViewportSize({ width, height: 844 });
+        await click("Ekspor Quiz");
+        const [output] = await Promise.all([
+          p.waitForEvent("download"),
+          click("Ekspor XLSX"),
+        ]);
+        assert.equal(output.suggestedFilename(), "matriq_quiz.xlsx");
+        await p.keyboard.press("Escape");
         await p
           .locator(".shelf article")
           .filter({ hasText: title })

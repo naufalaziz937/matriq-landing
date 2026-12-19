@@ -4,39 +4,20 @@ const KilatPrompt = defineAsyncComponent(
 );
 import { useAuthStore } from "~/stores/api/auth";
 import { Clock3, ChartColumn, Check, X, Download, Plus } from "lucide-vue-next";
-const exporter = ref(null),
-  scope = ref("template"),
-  exportSubject = ref(0),
-  exportTopic = ref(0);
-function openExport() {
-  scope.value = "template";
-  exportSubject.value =
-    filters.category || nodes.value.find((n) => !n.parent)?.id;
-  exportTopic.value = filters.topic || 0;
-  error.value = "";
-  exporter.value.showModal();
-}
-function downloadQuiz() {
-  act(async () => {
-    const params =
-      scope.value === "filters"
-        ? { ...filters }
-        : { category: exportSubject.value, topic: exportTopic.value };
-    const data = await api("xlsx", { scope: scope.value, ...params });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      }),
-    );
-    link.download =
-      scope.value === "template"
-        ? "matriq_template_quiz.xlsx"
-        : "matriq_quiz.xlsx";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    exporter.value.close();
+const exporter = ref(false);
+const QuizExcel = defineAsyncComponent(
+  () => import("~/components/quiz/QuizExcel.vue"),
+);
+function showDrafts() {
+  Object.assign(filters, {
+    category: 0,
+    topic: 0,
+    level: "",
+    search: "",
+    filter: "",
+    az: false,
   });
+  browse("Paket");
 }
 const KilatCard = defineAsyncComponent(
   () => import("~/components/quiz/KilatCard.vue"),
@@ -631,85 +612,21 @@ onBeforeRouteLeave(() => {
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <BankAction :disabled="busy" @click="openExport"
+          <BankAction :disabled="busy" @click="exporter = true"
             ><Download class="h-4 w-4" />Ekspor Quiz</BankAction
           >
           <BankAction primary :disabled="busy" @click="studio(0)"
             ><Plus class="h-4 w-4" />Buat Quiz</BankAction
           >
         </div>
-        <dialog
-          ref="exporter"
-          aria-labelledby="export-title"
-          class="quiz-export"
-          @close="error = ''"
-          @cancel="busy && $event.preventDefault()"
-        >
-          <form class="grid gap-4" @submit.prevent="downloadQuiz">
-            <h2 id="export-title">Ekspor Quiz</h2>
-            <fieldset :disabled="busy" class="grid min-w-0 gap-3">
-              <label
-                >Cakupan ekspor<select v-model="scope" @change="error = ''">
-                  <option value="template">Unduh Template Excel</option>
-                  <option value="all">Ekspor Semua Quiz</option>
-                  <option value="subject">Ekspor Berdasarkan Subtes</option>
-                  <option value="topic">Ekspor Berdasarkan Kategori</option>
-                  <option value="filters">
-                    Ekspor Berdasarkan Filter Aktif
-                  </option>
-                </select></label
-              >
-              <label v-if="['subject', 'topic'].includes(scope)"
-                >Subtes<select
-                  v-model="exportSubject"
-                  @change="exportTopic = 0"
-                >
-                  <option
-                    v-for="s in nodes.filter((n) => !n.parent)"
-                    :key="s.id"
-                    :value="s.id"
-                  >
-                    {{ s.name }}
-                  </option>
-                </select></label
-              >
-              <label v-if="scope === 'topic'"
-                >Kategori<select v-model="exportTopic">
-                  <option :value="0" disabled>Pilih kategori</option>
-                  <option
-                    v-for="t in nodes.filter((n) => n.parent === exportSubject)"
-                    :key="t.id"
-                    :value="t.id"
-                  >
-                    {{ t.name }}
-                  </option>
-                </select></label
-              >
-              <p v-if="scope === 'template'">
-                Satu file untuk tujuh subtes. Isi lembar yang diperlukan, lalu
-                unggah lewat Buat Quiz.
-              </p>
-              <p v-else-if="scope === 'filters'">
-                Semua halaman yang sesuai dengan filter katalog akan diekspor.
-              </p>
-              <p v-else>
-                Arsip hanya disertakan jika kamu memilih filter Arsip dan
-                mengekspor berdasarkan filter aktif.
-              </p>
-              <p v-if="error" role="alert">{{ error }}</p>
-              <div class="actions">
-                <button type="button" @click="exporter.close()">Batal</button
-                ><button
-                  class="primary"
-                  type="submit"
-                  :disabled="scope === 'topic' && !exportTopic"
-                >
-                  {{ busy ? "Menyiapkan file…" : "Unduh XLSX" }}
-                </button>
-              </div>
-            </fieldset>
-          </form>
-        </dialog>
+        <QuizExcel
+          v-if="exporter"
+          :api="api"
+          :nodes="nodes"
+          :filters="filters"
+          @close="exporter = false"
+          @imported="showDrafts"
+        />
       </header>
       <header v-else class="banner">
         <h1>Quiz <em>Kilat</em></h1>
@@ -834,7 +751,9 @@ onBeforeRouteLeave(() => {
             filters.level ||
             filters.filter
               ? "Tidak ada paket yang cocok. Coba ubah filter."
-              : "Belum ada paket kuis. Paket baru akan muncul di sini setelah diterbitkan."
+              : student
+                ? "Belum ada paket kuis. Paket baru akan muncul di sini setelah diterbitkan."
+                : "Belum ada kuis. Pilih Buat Quiz untuk menulis soal atau Ekspor Quiz untuk mengimpor file Excel."
           }}
         </p>
         <div class="shelf" :class="{ staff: !student }">
@@ -1123,25 +1042,6 @@ onBeforeRouteLeave(() => {
 .kilat .filters,
 .kilat .notice {
   margin: 18px 0;
-}
-.kilat .quiz-export {
-  margin: auto;
-  width: min(28rem, 94vw);
-  max-height: 88dvh;
-  overflow: auto;
-  padding: 1.25rem;
-  border: var(--ink-line);
-  border-radius: 1rem;
-  color: var(--learn-ink);
-}
-.kilat .quiz-export::backdrop {
-  background: #142c5166;
-}
-.kilat .quiz-export select {
-  width: 100%;
-}
-body:has(.quiz-export[open]) {
-  overflow: hidden;
 }
 .kilat button:not(.bank-action),
 .kilat input:not([type="checkbox"]),

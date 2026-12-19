@@ -52,26 +52,8 @@ const nodeId = ref(0),
   parent = ref(0),
   title = ref("");
 const bank = useQuestionBankStore();
-const importFileName = ref("");
-function saveIssue() {
-  const message = [
-    "Quiz Kilat • Pemeriksaan impor",
-    importFileName.value,
-    name(edit.value.topic),
-    err.value,
-    "Perbaiki file lalu unggah ulang. Tidak ada kartu dari file ini yang ditambahkan.",
-  ].join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob([message], { type: "text/plain;charset=utf-8" }),
-  );
-  link.download = "laporan-impor-kuis.txt";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-async function task(fn, fileName = "") {
+async function task(fn) {
   if (busy.value) return;
-  importFileName.value = fileName;
   busy.value = true;
   err.value = "";
   notice.value = "";
@@ -155,21 +137,12 @@ function upload(e) {
     c.media = (await bank.uploadQuestionImage(file)).data.url;
   });
 }
-const incoming = ref([]),
-  fileData = ref(""),
-  skipped = ref(0);
 const available = computed(
   () => topics.value.find((t) => t.id === edit.value.topic)?.types ?? [],
 );
 const incompatible = computed(() =>
   spec.value.cards.findIndex((c) => !available.value.includes(c.type)),
 );
-const counts = computed(() => {
-  const total = {};
-  for (const p of incoming.value)
-    total[p.subject] = (total[p.subject] || 0) + p.spec.cards.length;
-  return total;
-});
 const subject = computed(
   () => topics.value.find((t) => t.id === edit.value.topic)?.parent,
 );
@@ -177,38 +150,6 @@ function selectSubject(event) {
   edit.value.topic = topics.value.find(
     (t) => t.parent === Number(event.target.value),
   )?.id;
-}
-function importCards(e) {
-  if (locked.value || busy.value) return;
-  const f = (e.dataTransfer?.files ?? e.target.files)[0];
-  if (!e.dataTransfer) e.target.value = "";
-  if (!f) return;
-  incoming.value = [];
-  task(async () => {
-    if (f.size > 1400000) throw Error("Maksimum 1,4 MB.");
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    let raw = "";
-    for (const x of bytes) raw += String.fromCharCode(x);
-    fileData.value = btoa(raw);
-    const data = await props.api("inspect_xlsx", { file: fileData.value });
-    incoming.value = data.packs;
-    skipped.value = data.skipped;
-    if (!data.packs.length)
-      notice.value = "Semua soal sudah ada. Tidak ada draf baru.";
-  }, f.name);
-}
-function acceptCards() {
-  task(async () => {
-    const result = await props.api("import_xlsx", { file: fileData.value });
-    notice.value =
-      result.packs.length +
-      " draf tersimpan. " +
-      result.skipped +
-      " soal lama dilewati. Buka katalog untuk meninjau draf.";
-    incoming.value = [];
-    fileData.value = "";
-    emit("refresh");
-  }, importFileName.value);
 }
 function demo() {
   flipped.value = false;
@@ -230,67 +171,8 @@ const demoCard = computed(() => ({
     </div>
     <div v-if="err" class="notice" role="alert">
       {{ err }}
-      <button v-if="importFileName" @click="saveIssue">
-        Unduh laporan kesalahan
-      </button>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <details v-if="!edit.id" class="panel">
-      <summary>Impor dari Excel</summary>
-      <p>
-        Gunakan template dari Ekspor Quiz. Setiap paket disimpan sebagai draf
-        terpisah. Isian manual di bawah tetap utuh.
-      </p>
-      <label class="drop" @dragover.prevent @drop.prevent="importCards">
-        Tarik file .xlsx ke sini atau pilih file. Maksimal 1,4 MB.
-        <input
-          :disabled="busy"
-          type="file"
-          accept=".xlsx"
-          @change="importCards"
-        />
-      </label>
-      <progress v-if="busy" aria-label="Memproses data"></progress>
-      <section v-if="incoming.length">
-        <h2>Periksa isi file</h2>
-        <p v-for="(n, code) in counts" :key="code">{{ code }} · {{ n }} soal</p>
-        <p v-if="skipped">{{ skipped }} soal lama dilewati.</p>
-        <details
-          v-for="p in incoming"
-          :key="JSON.stringify([p.topic, p.package])"
-        >
-          <summary>
-            {{ p.subject }} · {{ name(p.topic) }} · {{ p.spec.title }} ({{
-              p.spec.cards.length
-            }})
-          </summary>
-          <article
-            v-for="c in p.spec.cards"
-            :key="c.source_id"
-            class="py-3 border-b"
-          >
-            <strong>{{ kinds[c.type] }} · {{ c.q }}</strong>
-            <p>{{ c.options.join(" · ") }}</p>
-            <p>Kunci {{ c.key }}</p>
-            <p>{{ c.why }}</p>
-          </article>
-        </details>
-        <div class="actions">
-          <button
-            :disabled="busy"
-            @click="
-              incoming = [];
-              fileData = '';
-            "
-          >
-            Batalkan impor
-          </button>
-          <button :disabled="busy" class="primary" @click="acceptCards">
-            Simpan {{ incoming.length }} draf
-          </button>
-        </div>
-      </section>
-    </details>
     <details v-if="admin" class="panel">
       <summary>Kelola subtes dan topik</summary>
       <select
@@ -543,7 +425,7 @@ const demoCard = computed(() => ({
       <button @click="demo">Pratinjau kartu</button>
       <button
         v-if="!locked"
-        :disabled="busy || incoming.length > 0 || incompatible >= 0"
+        :disabled="busy || incompatible >= 0"
         class="primary"
         @click="save()"
       >
@@ -631,12 +513,6 @@ const demoCard = computed(() => ({
   </div>
 </template>
 <style scoped>
-.drop {
-  border: 2px dashed #52637a;
-  padding: 1rem;
-  margin-block: 1rem;
-  border-radius: 12px;
-}
 .studio details {
   overflow-wrap: anywhere;
   min-width: 0;

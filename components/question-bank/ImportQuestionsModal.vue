@@ -11,7 +11,15 @@ import {
 } from "lucide-vue-next";
 import { useQuestionBankStore } from "~/stores/api/questionBank";
 
-const emit = defineEmits<{ (e: "close"): void; (e: "imported"): void }>();
+const props = defineProps<{
+  heading?: string;
+  hint?: string;
+  limitBytes?: number;
+  locked?: boolean;
+  reviewing?: boolean;
+  finished?: boolean;
+}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "imported"): void; (e:"clear"):void }>();
 
 const bank = useQuestionBankStore();
 const { $appDialog } = useNuxtApp();
@@ -35,7 +43,8 @@ const preview = ref<{
 const previewFilter = ref<"all" | "valid" | "error">("all");
 const localError = ref("");
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const maxBytes = props.limitBytes ?? 5 * 1024 * 1024;
+const limitLabel = props.limitBytes ? (maxBytes / 1_000_000).toLocaleString("id-ID") : "5";
 
 const fileLabel = computed(() => {
   if (!selectedFile.value) return null;
@@ -60,6 +69,12 @@ function onDragLeave() {
 function onDrop(e: DragEvent) {
   e.preventDefault();
   isDragging.value = false;
+  if (props.locked) return;
+  if (props.limitBytes && e.dataTransfer?.files.length !== 1) {
+    reset();
+    localError.value = "Pilih satu file Excel.";
+    return;
+  }
   const file = e.dataTransfer?.files?.[0];
   if (file) setFile(file);
 }
@@ -68,6 +83,8 @@ function onFileChange(e: Event) {
   if (file) setFile(file);
 }
 function setFile(file: File) {
+  if (props.locked) return;
+  if (props.limitBytes) reset();
   localError.value = "";
   importResult.value = null;
   const name = file.name.toLowerCase();
@@ -75,8 +92,12 @@ function setFile(file: File) {
     localError.value = "Format file harus Excel (.xlsx)";
     return;
   }
-  if (file.size > MAX_FILE_SIZE) {
-    localError.value = "Ukuran file maksimal 5 MB";
+  if (file.size > maxBytes) {
+    localError.value = "Ukuran file maksimal " + limitLabel + " MB";
+    return;
+  }
+  if (props.limitBytes && !file.size) {
+    localError.value = "File kosong. Pilih file Excel yang berisi soal.";
     return;
   }
   selectedFile.value = file;
@@ -147,6 +168,8 @@ async function doImport() {
 }
 
 function reset() {
+  if (props.locked) return;
+  emit("clear");
   selectedFile.value = null;
   preview.value = null;
   importResult.value = null;
@@ -160,12 +183,12 @@ function reset() {
   <!-- Backdrop -->
   <div
     class="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/50 p-4"
-    @click.self="emit('close')"
+    @click.self="!locked && emit('close')"
   >
     <div
       role="dialog"
       aria-modal="true" v-app-modal
-      aria-label="Import soal dari Excel"
+      :aria-label="heading || 'Import soal dari Excel'"
       class="app-dialog-frame w-full max-w-xl rounded-3xl bg-white shadow-2xl"
       style="max-height: 90dvh"
     >
@@ -181,16 +204,17 @@ function reset() {
           </div>
           <div>
             <h2 class="font-title-md text-title-md text-on-surface">
-              Import Soal dari Excel
+              {{ heading || 'Import Soal dari Excel' }}
             </h2>
             <p class="font-caption text-caption text-outline">
-              Unggah file .xlsx, maksimal 500 soal per file
+              {{ hint || 'Unggah file .xlsx, maksimal 500 soal per file' }}
             </p>
           </div>
         </div>
         <button
           type="button"
           aria-label="Tutup modal"
+          :disabled="locked"
           class="rounded-xl p-2 text-outline hover:bg-surface-container-low"
           @click="emit('close')"
         >
@@ -203,6 +227,7 @@ function reset() {
         class="app-dialog-body space-y-5"
       >
         <!-- Download template -->
+        <slot name="downloads">
         <div
           class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3"
         >
@@ -225,9 +250,10 @@ function reset() {
           </button>
         </div>
 
+        </slot>
         <!-- Drop zone -->
         <div
-          v-if="!importResult && !preview"
+          v-if="!importResult && !preview && !reviewing && !finished"
           class="relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center transition-colors cursor-pointer"
           :class="
             isDragging
@@ -237,39 +263,44 @@ function reset() {
           @dragover="onDragOver"
           @dragleave="onDragLeave"
           @drop="onDrop"
-          @click="fileInput?.click()"
+          @click="!locked && fileInput?.click()"
         >
           <input
             ref="fileInput"
             type="file"
             accept=".xlsx"
+            :disabled="locked"
+            :tabindex="limitBytes ? -1 : undefined"
+            @click.stop
             class="sr-only"
             @change="onFileChange"
           />
           <Upload class="mb-3 h-9 w-9 text-primary-container" />
           <p class="font-label-md text-label-md text-on-surface">
             {{
-              selectedFile ? "Ganti file" : "Klik atau drag & drop file di sini"
+              limitBytes ? "Tarik file Excel ke sini" : selectedFile ? "Ganti file" : "Klik atau drag & drop file di sini"
             }}
           </p>
           <p class="mt-1 font-caption text-caption text-outline">
-            Mendukung .xlsx · Maks 5 MB · 500 soal
+            {{ limitBytes ? '.xlsx · Maksimal ' + limitLabel + ' MB' : 'Mendukung .xlsx · Maks 5 MB · 500 soal' }}
           </p>
+          <BankAction v-if="limitBytes" class="mt-3" :disabled="locked" @click.stop="fileInput?.click()">{{ selectedFile ? "Ganti file" : "Pilih file" }}</BankAction>
         </div>
 
         <!-- Selected file chip -->
         <div
-          v-if="selectedFile && !importResult"
+          v-if="selectedFile && !importResult && !finished"
           class="flex items-center gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3"
         >
           <FileSpreadsheet class="h-5 w-5 shrink-0 text-success-emerald" />
-          <span
+          <span :title="fileLabel || undefined"
             class="min-w-0 flex-1 truncate font-body-sm text-body-sm text-on-surface"
             >{{ fileLabel }}</span
           >
           <button
             type="button"
             aria-label="Hapus file"
+            :disabled="locked"
             class="rounded-lg p-1 text-outline hover:text-danger-rose"
             @click.stop="reset"
           >
@@ -286,6 +317,7 @@ function reset() {
           {{ localError }}
         </p>
 
+        <slot name="review" :file="selectedFile" />
         <!-- Validation preview -->
         <div v-if="preview && !importResult" class="space-y-4">
           <div class="grid grid-cols-3 gap-2 text-center">
@@ -400,6 +432,7 @@ function reset() {
       <div
         class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soft-blue px-4 py-4 sm:px-6"
       >
+        <slot name="actions" :file="selectedFile" :reset="reset">
         <button
           v-if="importResult"
           type="button"
@@ -447,6 +480,7 @@ function reset() {
         >
           Selesai
         </button>
+        </slot>
       </div>
     </div>
   </div>
