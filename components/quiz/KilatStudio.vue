@@ -164,18 +164,37 @@ const examples = [
   ],
   ["calc", "Hitung 4²", "", "16", "4 × 4 = 16."],
 ];
+const format = ref("all"),
+  difficulty = ref(3),
+  incoming = ref([]),
+  importTopic = ref(null);
+const subject = computed(
+  () => topics.value.find((t) => t.id === edit.value.topic)?.parent,
+);
+function selectSubject(event) {
+  edit.value.topic = topics.value.find(
+    (t) => t.parent === Number(event.target.value),
+  )?.id;
+}
 function download(template) {
   task(async () => {
     const cards = template
-      ? examples.map(([type, q, o, key, why]) => ({
-          type,
-          q,
-          options: o ? o.split("|") : [],
-          key,
-          why,
-        }))
+      ? examples
+          .filter(([type]) => format.value === "all" || type === format.value)
+          .map(([type, q, o, key, why]) => ({
+            difficulty: difficulty.value,
+            type,
+            q,
+            options: o ? o.split("|") : [],
+            key,
+            why,
+          }))
       : spec.value.cards;
-    const file = await props.api("export", { cards });
+    const file = await props.api("download", {
+      cards,
+      template,
+      topic: edit.value.topic,
+    });
     const a = document.createElement("a");
     a.href =
       "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," +
@@ -185,20 +204,55 @@ function download(template) {
   });
 }
 function importCards(e) {
-  const f = e.target.files[0];
+  if (locked.value || busy.value) return;
+  const f = (e.dataTransfer?.files ?? e.target.files)[0];
+  if (!e.dataTransfer) e.target.value = "";
   if (!f) return;
+  incoming.value = [];
   task(async () => {
     if (f.size > 262144) throw Error("Maksimum 256 KB.");
     const bytes = new Uint8Array(await f.arrayBuffer());
     let raw = "";
     for (const x of bytes) raw += String.fromCharCode(x);
-    const cards = await props.api("import", { file: btoa(raw) });
+    const cards = await props.api("preview", {
+      file: btoa(raw),
+      topic: edit.value.topic,
+    });
     const old = spec.value.cards.filter((c) => c.q);
     if (old.length + cards.length > 60) throw Error("Maksimum 60 kartu.");
-    spec.value.cards = old.concat(cards);
-    index.value = old.length;
-    notice.value = "Kartu ditambahkan. Simpan draf untuk menyimpan perubahan.";
+    incoming.value = cards;
+    importTopic.value = edit.value.topic;
   });
+}
+function acceptCards() {
+  const old = spec.value.cards.filter((c) => c.q);
+  if (
+    importTopic.value !== edit.value.topic ||
+    old.length + incoming.value.length > 60
+  ) {
+    err.value = "Periksa topik dan batas 60 kartu.";
+    return;
+  }
+  if (
+    incoming.value.some((c) =>
+      old.some(
+        (o) =>
+          o.q.trim().toLowerCase() === c.q.trim().toLowerCase() ||
+          o.source_id === c.source_id,
+      ),
+    )
+  ) {
+    err.value =
+      "Ada pertanyaan atau question_id yang sudah dipakai. Periksa file sebelum mengimpor.";
+    return;
+  }
+  index.value = old.length;
+  spec.value.cards = old.concat(incoming.value);
+  notice.value =
+    incoming.value.length +
+    " kartu ditambahkan. Simpan draf untuk menyimpan perubahan.";
+  incoming.value = [];
+  err.value = "";
 }
 function demo() {
   flipped.value = false;
@@ -258,8 +312,23 @@ const demoCard = computed(() => ({
       <div class="filters">
         <label>Judul<input v-model="spec.title" maxlength="100" /></label>
         <label
+          >Subtes<select :value="subject" @change="selectSubject">
+            <option
+              v-for="s in nodes.filter((n) => !n.parent)"
+              :key="s.id"
+              :value="s.id"
+            >
+              {{ s.name }}
+            </option>
+          </select></label
+        >
+        <label
           >Topik<select v-model="edit.topic">
-            <option v-for="t in topics" :key="t.id" :value="t.id">
+            <option
+              v-for="t in topics.filter((n) => n.parent === subject)"
+              :key="t.id"
+              :value="t.id"
+            >
               {{ name(t.parent) }} · {{ t.name }}
             </option>
           </select></label
@@ -421,12 +490,41 @@ const demoCard = computed(() => ({
           ><button v-if="current.media" @click="current.media = ''">
             Lepas gambar
           </button>
+          <h3>Impor Excel</h3>
           <label
-            >Tambahkan kartu dari Excel<input
+            >Jenis template<select v-model="format">
+              <option value="all">Campuran</option>
+              <option v-for="(label, key) in kinds" :key="key" :value="key">
+                {{ label }}
+              </option>
+            </select></label
+          >
+          <label
+            >Kesulitan awal<select v-model="difficulty">
+              <option v-for="d in 5" :key="d" :value="d">{{ d }}</option>
+            </select></label
+          >
+          <button @click="download(true)">Unduh Template</button>
+          <label @dragover.prevent @drop.prevent="importCards"
+            >Tarik file .xlsx ke sini atau pilih file. Maksimal 256 KB.<input
               type="file"
               accept=".xlsx"
               @change="importCards"
           /></label>
+          <progress v-if="busy" aria-label="Memproses data"></progress>
+          <section v-if="incoming.length">
+            <h3>Periksa {{ incoming.length }} kartu</h3>
+            <details v-for="c in incoming" :key="c.source_id">
+              <summary>{{ kinds[c.type] }} · {{ c.q }}</summary>
+              <p>{{ c.options.join(" · ") }}</p>
+              <p>Kunci {{ c.key }}</p>
+              <p>{{ c.why }}</p>
+            </details>
+            <button @click="incoming = []">Batalkan impor</button>
+            <button class="primary" @click="acceptCards">
+              Tambahkan ke draf
+            </button>
+          </section>
         </div>
         <aside>
           <h2>Pratinjau soal {{ index + 1 }}</h2>
@@ -444,7 +542,6 @@ const demoCard = computed(() => ({
     </fieldset>
     <div class="actions">
       <button @click="demo">Pratinjau kartu</button
-      ><button @click="download(true)">Template Excel</button
       ><button @click="download(false)">Ekspor Excel</button>
       <button v-if="!locked" :disabled="busy" class="primary" @click="save()">
         Simpan draf

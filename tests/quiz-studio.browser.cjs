@@ -67,9 +67,15 @@ const base = "http://localhost:3000",
         await click("+ Buat paket");
         await p.getByLabel("Judul", { exact: true }).fill(title);
         await p.getByLabel("Acak kartu dan pilihan").uncheck();
-        const [d] = await Promise.all([
+        const [d, request] = await Promise.all([
           p.waitForEvent("download"),
-          click("Template Excel"),
+          p.waitForRequest(
+            (r) =>
+              r.method() === "POST" &&
+              r.url().endsWith("/quiz") &&
+              r.postDataJSON().op === "download",
+          ),
+          click("Unduh Template"),
         ]);
         await p.locator('input[accept=".xlsx"]').setInputFiles({
           name: "template.xlsx",
@@ -77,6 +83,22 @@ const base = "http://localhost:3000",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           buffer: require("fs").readFileSync(await d.path()),
         });
+        await p
+          .getByText(/Baris CONTOH dilewati/)
+          .first()
+          .waitFor();
+        const exported = await p.request.post(request.url(), {
+          headers: { authorization: request.headers().authorization },
+          data: { ...request.postDataJSON(), template: false },
+        });
+        assert.equal(exported.status(), 200);
+        await p.locator('input[accept=".xlsx"]').setInputFiles({
+          name: "fixture.xlsx",
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          buffer: Buffer.from((await exported.json()).data, "base64"),
+        });
+        await click("Tambahkan ke draf");
         await p.getByText(/8 kartu ·/).waitFor();
         await shot("editor");
         await click("Pratinjau kartu");
