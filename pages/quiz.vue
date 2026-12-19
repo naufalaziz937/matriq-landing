@@ -40,6 +40,8 @@ const labels = {
   Daily: "Daily Quiz",
 };
 const desc = {
+  Endless:
+    "Kartu diacak lagi setelah satu putaran. Hasil latihan ini tidak disimpan.",
   Santai: "Tanpa batas waktu. Pahami setiap pembahasan.",
   Speed: "Waktu tetap berjalan jika halaman ditutup.",
   Review: "Hanya kartu yang terakhir dijawab salah.",
@@ -191,6 +193,7 @@ function choose(p) {
   count.value = p.flex && p.size >= 10 ? 10 : p.size;
 }
 function receive(v) {
+  if (v.done) reviewFilter.value = "Semua";
   result.value = null;
   run.value = v;
   paused.value = false;
@@ -202,7 +205,63 @@ function receive(v) {
   if (v.done) localStorage.removeItem(key());
   else localStorage.setItem(key(), String(v.id));
 }
+const reviewFilter = ref("Semua");
+const free = computed(() => run.value?.mode === "Endless");
+let cycle = [];
+function shuffledCycle(size, previous) {
+  const order = Array.from({ length: size }, (_, i) => i);
+  for (let i = size - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  if (size > 1 && order[0] === previous)
+    [order[0], order[1]] = [order[1], order[0]];
+  return order;
+}
+async function freePlay(p, answer) {
+  const old = run.value;
+  const pack = p?.id ?? old.pack;
+  const size = p?.size ?? old.size;
+  const order = p || !cycle.length ? shuffledCycle(size, old?.current) : cycle;
+  const next = order[0];
+  const data = await api("endless", {
+    pack,
+    rev: old?.rev,
+    current: old?.current,
+    next,
+    answer,
+  });
+  if (old !== run.value || (p && picked.value?.id !== pack)) return;
+  if (data.feedback) {
+    feedback.value = data.feedback;
+    window.scrollTo(0, 0);
+    await new Promise((resolve) =>
+      setTimeout(resolve, data.feedback.correct === false ? 850 : 650),
+    );
+    if (old !== run.value) return;
+  }
+  cycle = order.slice(1);
+  pending.value = null;
+  picked.value = null;
+  feedback.value = null;
+  run.value = {
+    right: (old?.right ?? 0) + Number(data.feedback?.correct === true),
+    wrong: (old?.wrong ?? 0) + Number(data.feedback?.correct === false),
+    mode: "Endless",
+    title: p
+      ? (nodes.value.find((n) => n.id === p.topic)?.name ?? p.title)
+      : old.title,
+    pack,
+    size,
+    current: next,
+    rev: data.rev,
+    card: data.card,
+    index: (old?.index ?? -1) + 1,
+  };
+  window.scrollTo(0, 0);
+}
 function start(p, m, n) {
+  if (m === "Endless") return act(() => freePlay(p));
   act(async () => {
     receive(await api("start", { pack: p.id, mode: m, count: n }));
     window.scrollTo(0, 0);
@@ -216,6 +275,7 @@ function answer(value) {
   if (busy.value || paused.value) return;
   const body = { id: run.value.id, index: run.value.index, answer: value };
   pending.value = body;
+  if (free.value) return act(() => freePlay(null, value));
   act(async () => {
     const [v] = await Promise.all([
       api("answer", body),
@@ -235,15 +295,35 @@ function answer(value) {
 }
 function retry() {
   if (pending.value) answer(pending.value.answer);
+  else if (free.value) flip();
   else if (run.value) act(() => resume(run.value.id));
   else browse(tab.value, page.value);
 }
 function flip() {
+  if (free.value)
+    return act(async () => {
+      const r = run.value;
+      const data = await api("endless", {
+        pack: r.pack,
+        rev: r.rev,
+        current: r.current,
+        flip: true,
+      });
+      r.card = { ...r.card, back: data.back };
+    });
   act(async () =>
     receive(await api("flip", { id: run.value.id, index: run.value.index })),
   );
 }
 function leave() {
+  if (free.value) {
+    run.value = null;
+    pending.value = null;
+    feedback.value = null;
+    cycle = [];
+    error.value = "";
+    return;
+  }
   if (busy.value) return;
   run.value = null;
   feedback.value = null;
@@ -262,6 +342,7 @@ function online() {
   if (pending.value && !busy.value) retry();
 }
 function guard(e) {
+  if (free.value) return;
   if (run.value && !run.value.done) {
     e.preventDefault();
     e.returnValue = "";
@@ -289,6 +370,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", guard);
 });
 onBeforeRouteLeave(() => {
+  if (free.value) return;
   if (run.value && !run.value.done) {
     paused.value = true;
     return false;
@@ -342,9 +424,31 @@ onBeforeRouteLeave(() => {
               : "Cek penguasaan topik di Analitik"
           }}
         </p>
-        <h2>Pembahasan per soal</h2>
+        <h2>Pembahasan per soal ({{ run.size }})</h2>
+        <div class="actions">
+          <button
+            v-for="f in ['Semua', 'Benar', 'Salah']"
+            :key="f"
+            :aria-pressed="reviewFilter === f"
+            :class="{ primary: reviewFilter === f }"
+            @click="reviewFilter = f"
+          >
+            {{ f }}
+          </button>
+        </div>
+        <p
+          v-if="
+            reviewFilter !== 'Semua' &&
+            !run.answers.some((a) => a.correct === (reviewFilter === 'Benar'))
+          "
+        >
+          Tidak ada jawaban {{ reviewFilter.toLowerCase() }}.
+        </p>
         <div
           v-for="(a, j) in run.answers"
+          v-show="
+            reviewFilter === 'Semua' || a.correct === (reviewFilter === 'Benar')
+          "
           :key="j"
           class="explain"
           :class="{ miss: a.correct === false }"
@@ -385,24 +489,34 @@ onBeforeRouteLeave(() => {
           incorrect: feedback?.correct === false,
         }"
       >
-        <div class="actions">
-          <button @click="paused = true" :disabled="busy">
-            {{ run.end ? "Keluar" : "Jeda / keluar" }}</button><b v-if="run.end"
-            ><Clock3 class="inline" :size="16" /> {{ remaining }} dtk</b
-          ><span>{{ run.index }} / {{ run.size }} selesai</span>
-        </div>
-        <progress
-          :value="run.index"
-          :max="run.size"
-          aria-label="Progres"
-        ></progress>
-        <h1>{{ run.title }}</h1>
-        <p>
-          {{ labels[run.mode] }} · Kartu {{ run.index + 1 }}
-          <span v-if="run.score != null"
-            >· {{ run.score }} poin · {{ run.combo }} benar beruntun</span
-          >
-        </p>
+        <template v-if="free">
+          <div class="actions">
+            <button @click="leave">Keluar</button><b>Tanpa Batas</b>
+          </div>
+          <h1>{{ run.title }}</h1>
+          <p>{{ run.right }} benar · {{ run.wrong }} salah</p>
+        </template>
+        <template v-else>
+          <div class="actions">
+            <button @click="paused = true" :disabled="busy">
+              {{ run.end ? "Keluar" : "Jeda / keluar" }}</button><b
+              v-if="run.end"
+              ><Clock3 class="inline" :size="16" /> {{ remaining }} dtk</b
+            ><span>{{ run.index }} / {{ run.size }} selesai</span>
+          </div>
+          <progress
+            :value="run.index"
+            :max="run.size"
+            aria-label="Progres"
+          ></progress>
+          <h1>{{ run.title }}</h1>
+          <p>
+            {{ labels[run.mode] }} · Kartu {{ run.index + 1 }}
+            <span v-if="run.score != null"
+              >· {{ run.score }} poin · {{ run.combo }} benar beruntun</span
+            >
+          </p>
+        </template>
         <div v-if="paused" class="panel">
           <h2>Keluar dari kuis?</h2>
           <p>
@@ -717,20 +831,23 @@ onBeforeRouteLeave(() => {
           <h2>{{ picked.title }}</h2>
           <div class="actions">
             <button
-              v-for="m in picked.modes"
+              v-for="m in [...picked.modes, 'Endless']"
               :key="m"
               :aria-pressed="m === mode"
               :class="{ primary: m === mode }"
               @click="mode = m"
             >
-              {{ labels[m] }}
+              {{ m === "Endless" ? "Tanpa Batas" : labels[m] }}
             </button>
           </div>
           <p>
             {{ desc[mode] }}
             {{ mode === "Speed" ? picked.seconds + " detik" : "" }}
           </p>
-          <div v-if="picked.flex && mode !== 'Daily'" class="lengths">
+          <div
+            v-if="picked.flex && mode !== 'Daily' && mode !== 'Endless'"
+            class="lengths"
+          >
             <button
               v-for="[n, label] in lengths.filter(([n]) => n <= picked.size)"
               :key="n"
@@ -758,6 +875,7 @@ onBeforeRouteLeave(() => {
               :disabled="
                 busy ||
                 (mode !== 'Daily' &&
+                  mode !== 'Endless' &&
                   (!Number.isInteger(count) ||
                     count < 1 ||
                     count > picked.size))

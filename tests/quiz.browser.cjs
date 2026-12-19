@@ -47,6 +47,27 @@ const assert = require("node:assert/strict");
         .filter({ hasText: "Tarik kesimpulan" })
         .getByText("Main", { exact: true })
         .click();
+      await hit("Tanpa Batas");
+      await hit("Mulai kuis");
+      let previous = "";
+      for (let round = 0; round < 5; round++) {
+        const card = p.locator(".deck article");
+        await card.waitFor();
+        const q = await card.locator("h2").first().innerText();
+        assert.notEqual(q, previous);
+        previous = q;
+        assert.equal(await p.locator(".game progress").count(), 0);
+        await card.locator("button").first().click();
+        await p.locator(".verdict").waitFor();
+        await card.waitFor();
+      }
+      await hit("Keluar");
+      await p
+        .locator(".shelf article")
+        .filter({ hasText: "Tarik kesimpulan" })
+        .getByText("Main", { exact: true })
+        .click();
+      console.log("PASS endless cycles and exit", width);
       await hit("Mulai kuis");
       for (let i = 0; i < 2; i++) {
         const art = p.locator(".deck article");
