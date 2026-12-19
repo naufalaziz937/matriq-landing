@@ -17,9 +17,10 @@ const kinds = {
   sort: "Urutkan",
   fill: "Isian",
   flash: "Flashcard",
-  calc: "Hitung cepat",
+  calc: "Jawaban angka",
 };
 const card = () => ({
+  difficulty: 3,
   type: "swipe",
   q: "",
   options: ["", ""],
@@ -154,38 +155,21 @@ function upload(e) {
     c.media = (await bank.uploadQuestionImage(file)).data.url;
   });
 }
-const examples = [
-  [
-    "swipe",
-    "Pilih bentuk baku.",
-    "Apotek|Apotik",
-    "Apotek",
-    "Bentuk baku ialah apotek.",
-  ],
-  ["bool", "2² = 4", "Benar|Salah", "Benar", "2 × 2 = 4."],
-  ["choice", "Manakah bilangan genap?", "1|2|3", "2", "Dua habis dibagi dua."],
-  [
-    "match",
-    "Pasangkan lawan kata.",
-    "Naik|Besar",
-    "Turun|Kecil",
-    "Turun berlawanan dengan naik.",
-  ],
-  ["sort", "Urutkan dari kecil.", "2|1", "1|2", "Satu lebih kecil dari dua."],
-  ["fill", "Isilah: satu, dua, …", "", "tiga", "Urutan bilangan asli."],
-  [
-    "flash",
-    "Apa itu median?",
-    "",
-    "Nilai tengah",
-    "Urutkan data lebih dahulu.",
-  ],
-  ["calc", "Hitung 4²", "", "16", "4 × 4 = 16."],
-];
-const format = ref("all"),
-  difficulty = ref(3),
-  incoming = ref([]),
-  importTopic = ref(null);
+const incoming = ref([]),
+  fileData = ref(""),
+  skipped = ref(0);
+const available = computed(
+  () => topics.value.find((t) => t.id === edit.value.topic)?.types ?? [],
+);
+const incompatible = computed(() =>
+  spec.value.cards.findIndex((c) => !available.value.includes(c.type)),
+);
+const counts = computed(() => {
+  const total = {};
+  for (const p of incoming.value)
+    total[p.subject] = (total[p.subject] || 0) + p.spec.cards.length;
+  return total;
+});
 const subject = computed(
   () => topics.value.find((t) => t.id === edit.value.topic)?.parent,
 );
@@ -194,33 +178,6 @@ function selectSubject(event) {
     (t) => t.parent === Number(event.target.value),
   )?.id;
 }
-function download(template) {
-  task(async () => {
-    const cards = template
-      ? examples
-          .filter(([type]) => format.value === "all" || type === format.value)
-          .map(([type, q, o, key, why]) => ({
-            difficulty: difficulty.value,
-            type,
-            q,
-            options: o ? o.split("|") : [],
-            key,
-            why,
-          }))
-      : spec.value.cards;
-    const file = await props.api("download", {
-      cards,
-      template,
-      topic: edit.value.topic,
-    });
-    const a = document.createElement("a");
-    a.href =
-      "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," +
-      file;
-    a.download = (template ? "Template" : "Quiz") + ".xlsx";
-    a.click();
-  });
-}
 function importCards(e) {
   if (locked.value || busy.value) return;
   const f = (e.dataTransfer?.files ?? e.target.files)[0];
@@ -228,49 +185,30 @@ function importCards(e) {
   if (!f) return;
   incoming.value = [];
   task(async () => {
-    if (f.size > 262144) throw Error("Maksimum 256 KB.");
+    if (f.size > 1400000) throw Error("Maksimum 1,4 MB.");
     const bytes = new Uint8Array(await f.arrayBuffer());
     let raw = "";
     for (const x of bytes) raw += String.fromCharCode(x);
-    const cards = await props.api("preview", {
-      file: btoa(raw),
-      topic: edit.value.topic,
-    });
-    const old = spec.value.cards.filter((c) => c.q);
-    if (old.length + cards.length > 60) throw Error("Maksimum 60 kartu.");
-    incoming.value = cards;
-    importTopic.value = edit.value.topic;
+    fileData.value = btoa(raw);
+    const data = await props.api("inspect_xlsx", { file: fileData.value });
+    incoming.value = data.packs;
+    skipped.value = data.skipped;
+    if (!data.packs.length)
+      notice.value = "Semua soal sudah ada. Tidak ada draf baru.";
   }, f.name);
 }
 function acceptCards() {
-  const old = spec.value.cards.filter((c) => c.q);
-  if (
-    importTopic.value !== edit.value.topic ||
-    old.length + incoming.value.length > 60
-  ) {
-    err.value = "Periksa topik dan batas 60 kartu.";
-    return;
-  }
-  if (
-    incoming.value.some((c) =>
-      old.some(
-        (o) =>
-          o.q.trim().toLowerCase() === c.q.trim().toLowerCase() ||
-          o.source_id === c.source_id,
-      ),
-    )
-  ) {
-    err.value =
-      "Ada pertanyaan atau question_id yang sudah dipakai. Periksa file sebelum mengimpor.";
-    return;
-  }
-  index.value = old.length;
-  spec.value.cards = old.concat(incoming.value);
-  notice.value =
-    incoming.value.length +
-    " kartu ditambahkan. Simpan draf untuk menyimpan perubahan.";
-  incoming.value = [];
-  err.value = "";
+  task(async () => {
+    const result = await props.api("import_xlsx", { file: fileData.value });
+    notice.value =
+      result.packs.length +
+      " draf tersimpan. " +
+      result.skipped +
+      " soal lama dilewati. Buka katalog untuk meninjau draf.";
+    incoming.value = [];
+    fileData.value = "";
+    emit("refresh");
+  }, importFileName.value);
 }
 function demo() {
   flipped.value = false;
@@ -287,7 +225,7 @@ const demoCard = computed(() => ({
   <div class="studio">
     <div class="actions">
       <button @click="emit('back')">← Katalog</button>
-      <h1>Studio kuis</h1>
+      <h1>{{ edit.id ? "Studio kuis" : "Buat Quiz" }}</h1>
       <small>{{ edit.status || "Baru" }}</small>
     </div>
     <div v-if="err" class="notice" role="alert">
@@ -297,6 +235,62 @@ const demoCard = computed(() => ({
       </button>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
+    <details v-if="!edit.id" class="panel">
+      <summary>Impor dari Excel</summary>
+      <p>
+        Gunakan template dari Ekspor Quiz. Setiap paket disimpan sebagai draf
+        terpisah. Isian manual di bawah tetap utuh.
+      </p>
+      <label class="drop" @dragover.prevent @drop.prevent="importCards">
+        Tarik file .xlsx ke sini atau pilih file. Maksimal 1,4 MB.
+        <input
+          :disabled="busy"
+          type="file"
+          accept=".xlsx"
+          @change="importCards"
+        />
+      </label>
+      <progress v-if="busy" aria-label="Memproses data"></progress>
+      <section v-if="incoming.length">
+        <h2>Periksa isi file</h2>
+        <p v-for="(n, code) in counts" :key="code">{{ code }} · {{ n }} soal</p>
+        <p v-if="skipped">{{ skipped }} soal lama dilewati.</p>
+        <details
+          v-for="p in incoming"
+          :key="JSON.stringify([p.topic, p.package])"
+        >
+          <summary>
+            {{ p.subject }} · {{ name(p.topic) }} · {{ p.spec.title }} ({{
+              p.spec.cards.length
+            }})
+          </summary>
+          <article
+            v-for="c in p.spec.cards"
+            :key="c.source_id"
+            class="py-3 border-b"
+          >
+            <strong>{{ kinds[c.type] }} · {{ c.q }}</strong>
+            <p>{{ c.options.join(" · ") }}</p>
+            <p>Kunci {{ c.key }}</p>
+            <p>{{ c.why }}</p>
+          </article>
+        </details>
+        <div class="actions">
+          <button
+            :disabled="busy"
+            @click="
+              incoming = [];
+              fileData = '';
+            "
+          >
+            Batalkan impor
+          </button>
+          <button :disabled="busy" class="primary" @click="acceptCards">
+            Simpan {{ incoming.length }} draf
+          </button>
+        </div>
+      </section>
+    </details>
     <details v-if="admin" class="panel">
       <summary>Kelola subtes dan topik</summary>
       <select
@@ -333,7 +327,6 @@ const demoCard = computed(() => ({
     </details>
     <fieldset class="panel" :disabled="locked || busy">
       <div class="filters">
-        <label>Judul<input v-model="spec.title" maxlength="100" /></label>
         <label
           >Subtes<select :value="subject" @change="selectSubject">
             <option
@@ -346,7 +339,7 @@ const demoCard = computed(() => ({
           </select></label
         >
         <label
-          >Topik<select v-model="edit.topic">
+          >Kategori<select v-model="edit.topic">
             <option
               v-for="t in topics.filter((n) => n.parent === subject)"
               :key="t.id"
@@ -437,17 +430,28 @@ const demoCard = computed(() => ({
           Hapus kartu
         </button>
       </div>
+      <p v-if="incompatible >= 0" role="alert">
+        Pilih ulang tipe kartu {{ incompatible + 1 }} agar sesuai dengan
+        kategori ini.
+      </p>
       <div class="workbench">
         <div class="fields">
           <label
-            >Interaksi<select v-model="current.type" @change="change">
-              <option v-for="(k, v) in kinds" :key="v" :value="v">
-                {{ k }}
+            >Tipe kuis<select v-model="current.type" @change="change">
+              <option v-for="v in available" :key="v" :value="v">
+                {{ kinds[v] }}
               </option>
             </select></label
           >
+          <label>Judul<input v-model="spec.title" maxlength="100" /></label>
           <label
-            >Pertanyaan<textarea v-model="current.q" maxlength="1000" />
+            >Kesulitan soal<select v-model="current.difficulty">
+              <option v-for="d in 5" :key="d" :value="d">{{ d }}</option>
+            </select></label
+          >
+          <label
+            >{{ current.type === "flash" ? "Bagian depan" : "Pertanyaan"
+            }}<textarea v-model="current.q" maxlength="1500" />
           </label>
           <div class="filters">
             <label v-for="(_, i) in current.options" :key="i"
@@ -479,7 +483,13 @@ const demoCard = computed(() => ({
             </button>
           </div>
           <label
-            >Kunci jawaban<select
+            >{{
+              current.type === "flash"
+                ? "Bagian belakang"
+                : current.type === "calc"
+                  ? "Jawaban angka"
+                  : "Kunci jawaban"
+            }}<select
               v-if="['swipe', 'bool', 'choice'].includes(current.type)"
               v-model="current.key"
             >
@@ -491,6 +501,7 @@ const demoCard = computed(() => ({
             <input
               v-else
               v-model="current.key"
+              :inputmode="current.type === 'calc' ? 'decimal' : 'text'"
               :placeholder="
                 ['match', 'sort'].includes(current.type)
                   ? 'Urutan benar dipisah | sesuai urutan kolom'
@@ -513,41 +524,6 @@ const demoCard = computed(() => ({
           ><button v-if="current.media" @click="current.media = ''">
             Lepas gambar
           </button>
-          <h3>Impor Excel</h3>
-          <label
-            >Jenis template<select v-model="format">
-              <option value="all">Campuran</option>
-              <option v-for="(label, key) in kinds" :key="key" :value="key">
-                {{ label }}
-              </option>
-            </select></label
-          >
-          <label
-            >Kesulitan awal<select v-model="difficulty">
-              <option v-for="d in 5" :key="d" :value="d">{{ d }}</option>
-            </select></label
-          >
-          <button @click="download(true)">Unduh Template</button>
-          <label @dragover.prevent @drop.prevent="importCards"
-            >Tarik file .xlsx ke sini atau pilih file. Maksimal 256 KB.<input
-              type="file"
-              accept=".xlsx"
-              @change="importCards"
-          /></label>
-          <progress v-if="busy" aria-label="Memproses data"></progress>
-          <section v-if="incoming.length">
-            <h3>Periksa {{ incoming.length }} kartu</h3>
-            <details v-for="c in incoming" :key="c.source_id">
-              <summary>{{ kinds[c.type] }} · {{ c.q }}</summary>
-              <p>{{ c.options.join(" · ") }}</p>
-              <p>Kunci {{ c.key }}</p>
-              <p>{{ c.why }}</p>
-            </details>
-            <button @click="incoming = []">Batalkan impor</button>
-            <button class="primary" @click="acceptCards">
-              Tambahkan ke draf
-            </button>
-          </section>
         </div>
         <aside>
           <h2>Pratinjau soal {{ index + 1 }}</h2>
@@ -564,17 +540,18 @@ const demoCard = computed(() => ({
       </div>
     </fieldset>
     <div class="actions">
-      <button @click="demo">Pratinjau kartu</button
-      ><button @click="download(false)">Ekspor Excel</button>
+      <button @click="demo">Pratinjau kartu</button>
       <button
         v-if="!locked"
-        :disabled="busy || incoming.length > 0"
+        :disabled="busy || incoming.length > 0 || incompatible >= 0"
         class="primary"
         @click="save()"
       >
         Simpan draf
       </button>
-      <button v-if="edit.id" @click="save(true)">Duplikasi</button>
+      <button v-if="edit.id" :disabled="incompatible >= 0" @click="save(true)">
+        Duplikasi
+      </button>
     </div>
     <section v-if="edit.id" class="panel">
       <p>
@@ -654,6 +631,21 @@ const demoCard = computed(() => ({
   </div>
 </template>
 <style scoped>
+.drop {
+  border: 2px dashed #52637a;
+  padding: 1rem;
+  margin-block: 1rem;
+  border-radius: 12px;
+}
+.studio details {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.studio summary {
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
 .studio fieldset,
 .fields,
 .workbench > * {

@@ -170,8 +170,8 @@ onMounted(async () => {
       <div><h1 class="font-headline-md text-headline-md text-on-surface">Bank Soal</h1><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Kelola seluruh soal latihan MatrIQ.</p></div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" class="inline-flex items-center gap-2 rounded-2xl border border-soft-blue px-4 py-2.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low" @click="openCategories"><Tag class="h-4 w-4"/>Kategori/Topik</button>
-        <button v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" type="button" class="inline-flex items-center gap-2 rounded-2xl border border-primary-container px-4 py-2.5 font-label-sm text-label-sm text-primary-container hover:bg-pale-blue transition-colors" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</button>
-        <NuxtLink v-if="canAccessPage(authStore.user?.role, 'question.create')" to="/question-bank/create" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700"><Plus class="h-4 w-4" />Tambah Soal</NuxtLink>
+        <BankAction v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</BankAction>
+        <BankAction v-if="canAccessPage(authStore.user?.role, 'question.create')" primary to="/question-bank/create"><Plus class="h-4 w-4" />Tambah Soal</BankAction>
       </div>
     </header>
 

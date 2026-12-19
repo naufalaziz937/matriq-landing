@@ -63,20 +63,39 @@ const base = "http://localhost:3000",
       await p.locator("[role=status]").first().waitFor({ state: "hidden" });
       console.log(name, width, "catalog ms", Date.now() - start);
       await shot("catalog");
-      if (name === "tutor") {
-        await click("+ Buat paket");
-        await p.getByLabel("Judul", { exact: true }).fill(title);
-        await p.getByLabel("Acak kartu dan pilihan").uncheck();
-        const [d, request] = await Promise.all([
-          p.waitForEvent("download"),
-          p.waitForRequest(
-            (r) =>
-              r.method() === "POST" &&
-              r.url().endsWith("/quiz") &&
-              r.postDataJSON().op === "download",
+      if (name !== "siswa") {
+        await p.setViewportSize({ width: 360, height: 800 });
+        await click("Ekspor Quiz");
+        assert.equal(await p.locator(".quiz-export select option").count(), 5);
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
           ),
-          click("Unduh Template"),
+        );
+        await shot("export");
+        await p.keyboard.press("Escape");
+        await p.setViewportSize({ width, height: 844 });
+      }
+      if (name === "tutor") {
+        await click("Ekspor Quiz");
+        const [d] = await Promise.all([
+          p.waitForEvent("download"),
+          click("Unduh XLSX"),
         ]);
+        assert.equal(d.suggestedFilename(), "matriq_template_quiz.xlsx");
+        await click("Buat Quiz");
+        const subject = p.locator(".studio .filters select").nth(0);
+        await subject.selectOption({ label: "PBM" });
+        assert.equal(
+          await p.locator(".workbench option[value=calc]").count(),
+          0,
+        );
+        await subject.selectOption({ label: "PK" });
+        assert.equal(
+          await p.locator(".workbench option[value=calc]").count(),
+          1,
+        );
+        await p.getByText("Impor dari Excel", { exact: true }).click();
         await p.locator('input[accept=".xlsx"]').setInputFiles({
           name: "template.xlsx",
           mimeType:
@@ -84,7 +103,7 @@ const base = "http://localhost:3000",
           buffer: require("fs").readFileSync(await d.path()),
         });
         await p
-          .getByText(/Baris CONTOH dilewati/)
+          .getByText(/Belum ada soal\. Isi setidaknya/)
           .first()
           .waitFor();
         const [issue] = await Promise.all([
@@ -93,21 +112,30 @@ const base = "http://localhost:3000",
         ]);
         assert.match(
           require("fs").readFileSync(await issue.path(), "utf8"),
-          /CONTOH dilewati/,
+          /Belum ada soal/,
         );
-        const exported = await p.request.post(request.url(), {
-          headers: { authorization: request.headers().authorization },
-          data: { ...request.postDataJSON(), template: false },
-        });
-        assert.equal(exported.status(), 200);
+        const filled = require("child_process").execFileSync(
+          "python",
+          ["../backend-rust/tests/quiz-workbook.py", title],
+          { input: require("fs").readFileSync(await d.path()) },
+        );
         await p.locator('input[accept=".xlsx"]').setInputFiles({
           name: "fixture.xlsx",
           mimeType:
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          buffer: Buffer.from((await exported.json()).data, "base64"),
+          buffer: filled,
         });
-        await click("Tambahkan ke draf");
-        await p.getByText(/8 kartu ·/).waitFor();
+        await p.getByText("PBM · 7 soal", { exact: true }).waitFor();
+        await p.getByText("PK · 1 soal", { exact: true }).waitFor();
+        await click("Simpan 2 draf");
+        await p.getByText(/2 draf tersimpan/).waitFor();
+        await click("← Katalog");
+        await p
+          .locator(".shelf article")
+          .filter({ hasText: title })
+          .filter({ hasText: /7 kartu/ })
+          .getByText("Buka studio")
+          .click();
         await shot("editor");
         await click("Pratinjau kartu");
         await shot("preview");
@@ -123,6 +151,7 @@ const base = "http://localhost:3000",
         await p
           .locator(".shelf article")
           .filter({ hasText: title })
+          .filter({ hasText: /7 kartu/ })
           .getByText("Buka studio")
           .click();
         await button("Terbitkan").waitFor();
@@ -142,7 +171,7 @@ const base = "http://localhost:3000",
         await shot("mode");
         await click("Mulai kuis");
         const art = p.locator(".deck article");
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 7; i++) {
           await art.waitFor();
           await shot("game" + i);
           assert(
@@ -176,8 +205,8 @@ const base = "http://localhost:3000",
                 .click();
             await click("Periksa urutan");
           }
-          if (i === 5 || i === 7) {
-            await art.locator("input").fill(i === 5 ? "tiga" : "16");
+          if (i === 5) {
+            await art.locator("input").fill("tiga");
             await click("Periksa jawaban");
           }
           if (i === 6) {
@@ -188,7 +217,7 @@ const base = "http://localhost:3000",
             await p.locator(".verdict").waitFor();
             await shot("feedback");
           }
-          if (i !== 7)
+          if (i !== 6)
             await p
               .getByText(new RegExp("Kartu " + (i + 2) + " "))
               .first()
@@ -204,7 +233,7 @@ const base = "http://localhost:3000",
             .waitFor();
         }
         await shot("review");
-        assert.match(await p.locator(".finish").innerText(), /70 poin/);
+        assert.match(await p.locator(".finish").innerText(), /60 poin/);
         assert.match(await p.locator(".finish").innerText(), /100% akurat/);
         await click("Semua paket");
         await click("Analitik");
