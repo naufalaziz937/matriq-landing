@@ -956,7 +956,6 @@ function adminRoleLabel(role: number | string) {
           aria-label="Memuat identitas"
         />
         <WelcomeBanner v-else :name="dashboardData.user?.name" />
-        <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
 
         <div
           v-if="userDashboardStore.isLoading || !dashboardData"
@@ -970,6 +969,8 @@ function adminRoleLabel(role: number | string) {
           :subtext="targetSummary"
           @start-practice="navigateTo('/practice/start')"
         />
+
+        <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
 
