@@ -1,0 +1,322 @@
+<script setup>
+import {
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Plus,
+} from "lucide-vue-next";
+import { platforms, destination } from "~/utils/supportChannels";
+const props = defineProps({ draft: Object, disabled: Boolean });
+const emit = defineEmits(["change"]);
+const dragging = ref(null);
+const labels = {
+  WhatsApp: "Nomor WhatsApp",
+  Email: "Alamat email",
+  Instagram: "Username atau URL profil",
+};
+const defaults = (kind) => ({
+  kind,
+  label: kind,
+  icon: kind,
+  color: platforms[kind],
+  target: "",
+  message: "",
+});
+function add(key) {
+  const item =
+    key === "channels"
+      ? { ...defaults("Website"), roles: [1, 2, 3], pages: [], enabled: true }
+      : { question: "", answer: "", category: "Umum", published: false };
+  props.draft[key].push(item);
+  emit("change");
+}
+function move(key, from, to) {
+  const a = props.draft[key];
+  if (from < 0 || to < 0 || to >= a.length || from === to) return;
+  a.splice(to, 0, a.splice(from, 1)[0]);
+  emit("change");
+}
+function drop(key, i) {
+  if (dragging.value?.key === key) move(key, dragging.value.i, i);
+  dragging.value = null;
+}
+const ids = new WeakMap();
+let counter = 0;
+function id(c) {
+  if (!ids.has(c)) ids.set(c, ++counter);
+  return ids.get(c);
+}
+</script>
+<template>
+  <fieldset
+    class="editor sm:col-span-2"
+    :disabled="disabled"
+    @input="emit('change')"
+  >
+    <section
+      v-for="(title, key) in { channels: 'Kanal bantuan', faq: 'FAQ' }"
+      :key="key"
+    >
+      <h3>{{ title }}</h3>
+      <p>
+        {{
+          key === "channels"
+            ? "Urutan pertama paling dekat dengan tombol bantuan."
+            : "Hanya jawaban yang diterbitkan yang bisa dibaca pengguna."
+        }}
+      </p>
+      <article
+        v-for="(c, i) in draft[key]"
+        :key="id(c)"
+        @dragover.prevent
+        @drop.prevent="drop(key, i)"
+      >
+        <header>
+          <span
+            draggable="true"
+            title="Seret untuk memindahkan"
+            @dragstart="
+              dragging = { key, i };
+              $event.dataTransfer.setData('text/plain', String(i));
+            "
+            @dragend="dragging = null"
+            ><GripVertical :size="18"
+          /></span>
+          <strong>{{ i + 1 }}. {{ c.label || c.question || title }}</strong>
+          <button
+            type="button"
+            :aria-label="'Naikkan ' + title + ' ' + (i + 1)"
+            :disabled="i === 0"
+            @click="move(key, i, i - 1)"
+          >
+            <ArrowUp :size="17" />
+          </button>
+          <button
+            type="button"
+            :aria-label="'Turunkan ' + title + ' ' + (i + 1)"
+            :disabled="i === draft[key].length - 1"
+            @click="move(key, i, i + 1)"
+          >
+            <ArrowDown :size="17" />
+          </button>
+          <button
+            type="button"
+            :aria-label="'Hapus ' + title + ' ' + (i + 1)"
+            class="remove"
+            @click="
+              draft[key].splice(i, 1);
+              emit('change');
+            "
+          >
+            <Trash2 :size="17" />
+          </button>
+        </header>
+        <template v-if="key === 'channels'">
+          <label class="check"
+            ><input type="checkbox" v-model="c.enabled" />Aktif</label
+          >
+          <div class="pair">
+            <label
+              >Tipe<select
+                :value="c.kind"
+                @change="
+                  Object.assign(c, defaults($event.target.value));
+                  emit('change');
+                "
+              >
+                <option v-for="(_, kind) in platforms" :key="kind">
+                  {{ kind }}
+                </option>
+              </select></label
+            >
+            <label
+              >Label<input v-model.trim="c.label" maxlength="32" required
+            /></label>
+            <label
+              >Ikon<select v-model="c.icon">
+                <option v-for="(_, kind) in platforms" :key="kind">
+                  {{ kind }}
+                </option>
+              </select></label
+            >
+            <label>Warna<input type="color" v-model="c.color" /></label>
+          </div>
+          <label v-if="c.kind !== 'FAQ'"
+            >{{ labels[c.kind] || "URL " + c.kind + " (HTTPS)"
+            }}<input
+              v-model.trim="c.target"
+              :required="c.enabled"
+              :type="
+                c.kind === 'Email' ? 'email' : labels[c.kind] ? 'text' : 'url'
+              "
+              maxlength="2048"
+          /></label>
+          <p v-if="(c.enabled || c.target) && !destination(c)" class="remove">
+            Isi tujuan {{ c.kind }} yang valid.
+          </p>
+          <label v-if="['WhatsApp', 'Email'].includes(c.kind)"
+            >{{ c.kind === "Email" ? "Subjek" : "Pesan pembuka"
+            }}<input v-model="c.message" maxlength="500"
+          /></label>
+          <div class="roles">
+            <label
+              v-for="(role, r) in ['Tamu', 'Admin', 'Siswa', 'Tutor']"
+              :key="role"
+              class="check"
+              ><input
+                type="checkbox"
+                :value="r"
+                v-model="c.roles"
+                :required="!c.roles.length"
+              />{{ role }}</label
+            >
+          </div>
+          <label
+            >Halaman<input
+              :value="c.pages.join(', ')"
+              placeholder="/dashboard, /quiz"
+              @change="
+                c.pages = $event.target.value
+                  .split(',')
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+              "
+          /></label>
+          <p>
+            Kosongkan untuk semua halaman. Pisahkan alamat dengan koma.
+            Subhalaman ikut tampil.
+          </p>
+        </template>
+        <template v-else>
+          <label class="check"
+            ><input type="checkbox" v-model="c.published" />Terbitkan</label
+          >
+          <label
+            >Kategori<input v-model.trim="c.category" required maxlength="60"
+          /></label>
+          <label
+            >Pertanyaan<input
+              v-model.trim="c.question"
+              required
+              maxlength="200"
+          /></label>
+          <label
+            >Jawaban<textarea
+              rows="3"
+              v-model.trim="c.answer"
+              required
+              maxlength="2000"
+            />
+          </label>
+        </template>
+      </article>
+      <button
+        type="button"
+        class="add"
+        :disabled="draft[key].length >= (key === 'channels' ? 20 : 80)"
+        @click="add(key)"
+      >
+        <Plus :size="16" />Tambah {{ key === "channels" ? "kanal" : "FAQ" }}
+      </button>
+    </section>
+  </fieldset>
+</template>
+<style scoped>
+.editor {
+  min-width: 0;
+  font-size: 14px;
+  color: #112751;
+}
+section,
+article,
+label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+section + section {
+  margin-top: 24px;
+}
+h3 {
+  font-size: 17px;
+  font-weight: 800;
+}
+p {
+  font-size: 13px;
+  color: #475570;
+}
+article {
+  border: 1px solid #b4c9ed;
+  border-radius: 14px;
+  padding: 12px;
+}
+header,
+.roles,
+.check,
+button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.roles {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+span {
+  cursor: grab;
+}
+strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+button {
+  min-height: 40px;
+  min-width: 36px;
+  justify-content: center;
+  border-radius: 9px;
+}
+button:hover {
+  background: #e8f1ff;
+}
+button:disabled {
+  opacity: 0.35;
+}
+.remove {
+  color: #a92323;
+}
+.add {
+  justify-self: start;
+  padding: 0 12px;
+  border: 2px solid #15315c;
+  box-shadow: 2px 2px #15315c;
+  background: #ffcf43;
+  font-weight: 750;
+}
+label {
+  font-weight: 650;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #9fb4da;
+  border-radius: 9px;
+  padding: 8px;
+  min-height: 42px;
+  background: white;
+  font-weight: 400;
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 9px;
+}
+</style>

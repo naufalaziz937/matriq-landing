@@ -7,6 +7,10 @@ import { useAdminSettingsStore } from '~/stores/api/adminSettings';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 import MediaLibrary from './MediaLibrary.vue';
 import BrandingUpload from './BrandingUpload.vue';
+import SupportDial from '../layout/SupportDial.vue';
+import SupportEditor from './SupportEditor.vue';
+import { destination } from '~/utils/supportChannels';
+const clone = obj => JSON.parse(JSON.stringify(obj));
 
 const props = defineProps({ configured: Object, system: Object });
 const store = useAdminSettingsStore();
@@ -52,7 +56,6 @@ function setImage(key,file) {
 }
 onUnmounted(() => Object.values(imagePreviews).forEach(value => value && URL.revokeObjectURL(value)));
 const example = ref('Sekarang');
-const supportOpen = ref(false);
 const dismissed = ref(false);
 const input = 'block w-full min-w-0 rounded-xl border border-soft-blue bg-white px-3 py-2 text-sm';
 const panel = 'min-w-0 rounded-3xl border border-soft-blue bg-white p-4 shadow-sm sm:p-5';
@@ -66,8 +69,8 @@ watch(() => props.configured, data => {
       const [category, name] = setting.split('.');
       const value = data[category]?.[name];
       if (value === undefined) continue;
-      if (!touched.has(id) || draft.value[id][key] === baseline.value[id][key]) draft.value[id][key] = value;
-      baseline.value[id][key] = value;
+      if (!touched.has(id) || JSON.stringify(draft.value[id][key]) === JSON.stringify(baseline.value[id][key])) draft.value[id][key] = clone(value);
+      baseline.value[id][key] = clone(value);
     }
   }
 }, { immediate: true });
@@ -77,11 +80,11 @@ const values = computed(() => draft.value[tab.value]);
 const dirty = id => JSON.stringify(draft.value[id]) !== JSON.stringify(baseline.value[id]) || (id === 'general' && Object.values(files).some(Boolean));
 const matches = (text) => text.toLowerCase().includes(search.value.trim().toLowerCase());
 const visible = computed(() => sections.filter(section => matches(section.label) || section.fields.some(field => matches(field.label + ' ' + field.help))));
-const fields = computed(() => current.value.fields.filter(field => matches(current.value.label) || matches(field.label + ' ' + field.help)));
+const fields = computed(() => current.value.fields.filter(field => field.type !== 'editor' && (matches(current.value.label) || matches(field.label + ' ' + field.help))));
 watch(visible, list => {
   if (list.length && !list.some(section => section.id === tab.value)) tab.value = list[0].id;
 });
-watch(tab, () => { notice.value = ''; error.value = ''; example.value = 'Sekarang'; supportOpen.value = false; });
+watch(tab, () => { notice.value = ''; error.value = ''; example.value = 'Sekarang'; });
 watch(() => draft.value.announcement, () => { dismissed.value = false; }, { deep: true });
 function setValue(field, event) {
   touched.add(tab.value);
@@ -90,13 +93,25 @@ function setValue(field, event) {
 }
 function reset() {
   if (tab.value === 'general') for (const key of Object.keys(files)) setImage(key,null);
-  draft.value[tab.value] = { ...baseline.value[tab.value] };
+  draft.value[tab.value] = clone(baseline.value[tab.value]);
   notice.value = 'Draf dikembalikan ke pengaturan tersimpan.';
   error.value = '';
 }
 async function apply() {
   const id = tab.value;
   if (saving.value || (!dirty(id) && id !== 'announcement')) return;
+  if (id === 'support') {
+    const invalid = values.value.channels.findIndex(c => (c.enabled || c.target) && !destination(c));
+    if (invalid >= 0) {
+      error.value = 'Periksa tujuan kanal nomor ' + (invalid + 1) + '.';
+      return;
+    }
+    const page = values.value.channels.findIndex(c => c.pages.some(p => !/^\/[a-zA-Z0-9/_-]{0,127}$/.test(p)));
+    if (page >= 0) {
+      error.value = 'Alamat halaman kanal nomor ' + (page + 1) + ' harus berupa jalur seperti /dashboard.';
+      return;
+    }
+  }
   const value = { ...draft.value[id] };
   const prior = { ...baseline.value[id] };
   if ((id === 'maintenance' || id === 'features') && !(await $appDialog.confirm({
@@ -129,6 +144,7 @@ async function apply() {
     const response = await store.request('/admin/settings', {method:'PUT',body:changes});
     store.settings = structuredClone(response.data);
     store.original = structuredClone(response.data);
+    if(id==='support') touched.delete(id);
     if (id === 'announcement') {
       announcementId.value = savedAnnouncementId;
       baseline.value.announcement = { ...value };
@@ -176,14 +192,6 @@ const academicState = computed(() => {
   if (example.value !== 'Sekarang') return example.value;
   const end = date(values.value.end || values.value.exam);
   return today() > end ? 'Sesudah' : daysUntil.value ? 'Sebelum' : 'Hari ujian';
-});
-const supportInHours = computed(() => {
-  if (example.value !== 'Sekarang') return example.value === 'Buka';
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
-  const get = type => parts.find(part => part.type === type)?.value;
-  const day = get('weekday');
-  const time = get('hour') + ':' + get('minute');
-  return (values.value.days === 'Setiap hari' || (day !== 'Sun' && (day !== 'Sat' || values.value.days === 'Senin–Sabtu'))) && time >= values.value.opens && time < values.value.closes;
 });
 const url = value => typeof value === 'string' && value.startsWith('https://') ? value : '';
 const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', environment:'Environment', version:'Versi' };
@@ -246,9 +254,10 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <textarea v-else-if="field.type === 'textarea'" :id="'preview-' + field.key" :value="values[field.key]" :aria-describedby="'hint-' + field.key" :class="input" rows="3" @input="setValue(field,$event)" />
             <input v-else :id="'preview-' + field.key" :type="field.type" :value="values[field.key]" :aria-describedby="'hint-' + field.key" :class="input" @input="setValue(field,$event)">
           </div>
+          <SupportEditor v-if="tab==='support'" :draft="values" :disabled="saving" @change="touched.add('support')" />
         </div>
 
-        <aside class="min-w-0 self-start break-words rounded-2xl border border-soft-blue bg-blue-50/70 p-4">
+        <aside class="min-w-0 self-start break-words rounded-2xl border border-soft-blue bg-blue-50/70 p-4" :class="{'xl:sticky xl:top-24':tab==='support'}">
           <h3 class="font-semibold text-blue-950">Preview langsung</h3>
           <div v-if="tab === 'general'" class="mt-3 rounded-xl bg-white p-3">
             <div class="flex items-center gap-2 border-b border-soft-blue pb-2 text-xs">
@@ -258,26 +267,9 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <img v-if="imagePreviews.banner || url(values.banner)" :src="imagePreviews.banner || url(values.banner)" alt="Banner" class="mt-3 max-h-32 w-full rounded-xl object-contain" />
             <p class="mt-2 font-bold">{{ values.name }}</p><p class="text-sm">{{ values.tagline }}</p>
           </div>
-          <div v-else-if="tab === 'support'" class="mt-3 grid gap-2 text-sm">
-            <div class="flex flex-wrap gap-2"><button v-for="state in ['Sekarang','Buka','Tutup']" :key="state" type="button" :class="[button, example === state ? 'ring-2 ring-blue-700' : '']" :aria-pressed="example === state" @click="example = state">{{ state }}</button></div>
-            <button v-if="values.enabled" type="button" :class="button" class="justify-self-end" :aria-expanded="supportOpen" @click="supportOpen = !supportOpen">Bantuan</button>
-            <Teleport to="body">
-              <div v-if="values.enabled && supportOpen" class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-3" @click.self="supportOpen = false">
-                <section v-app-modal="() => supportOpen = false" role="dialog" aria-modal="true" aria-labelledby="support-preview-title" class="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white text-sm shadow-xl">
-                  <header class="shrink-0 bg-blue-50 px-4 py-3"><h3 id="support-preview-title" class="text-lg font-bold text-blue-950">{{ values.name }}</h3></header>
-                  <div class="min-h-0 overflow-y-auto overscroll-contain break-words p-4">
-                    <img src="/mascot/belajar.svg" alt="" class="mb-2 h-14 w-14" />
-                    <p>{{ supportInHours ? 'Dalam jam operasional' : 'Di luar jam operasional' }} · {{ values.days }}, {{ values.opens }}–{{ values.closes }} WIB</p>
-                    <p class="mt-2">{{ supportInHours ? values.welcome : values.offline }}</p>
-                    <p class="mt-2">WhatsApp: {{ values.whatsapp || 'Belum diisi' }} · Email: {{ values.email || 'Belum diisi' }}</p>
-                    <p class="mt-2">Pesan WhatsApp: {{ values.message }}</p>
-                    <p v-if="url(values.help)" class="mt-2">Pusat bantuan: {{ values.help }}</p>
-                  </div>
-                  <footer class="shrink-0 border-t border-soft-blue p-3 text-right"><button type="button" :class="button" @click="supportOpen = false">Tutup preview</button></footer>
-                </section>
-              </div>
-            </Teleport>
-            <p>{{ values.enabled ? values.surface : 'Tombol bantuan disembunyikan.' }}</p>
+          <div v-else-if="tab === 'support'" class="mt-3">
+            <SupportDial v-if="values.enabled" preview :items="values.channels" :faq="values.faq" :name="values.name"/>
+            <p v-else>Tombol bantuan dinonaktifkan.</p>
           </div>
           <div v-else-if="tab === 'academic'" class="mt-3 grid gap-2 text-sm">
             <div class="flex flex-wrap gap-2"><button v-for="state in ['Sekarang','Sebelum','Hari ujian','Sesudah']" :key="state" type="button" :class="[button, example === state ? 'ring-2 ring-blue-700' : '']" :aria-pressed="example === state" @click="example = state">{{ state }}</button></div>

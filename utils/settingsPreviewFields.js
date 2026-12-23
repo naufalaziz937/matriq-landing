@@ -44,7 +44,7 @@ export const sections = [
   },
   {
     "id": "support",
-    "label": "Customer Service",
+    "label": "CS / Bantuan",
     "icon": "Headphones",
     "fields": [
       {
@@ -64,104 +64,9 @@ export const sections = [
         "setting": "general.support_name"
       },
       {
-        "key": "whatsapp",
-        "label": "WhatsApp",
-        "value": "",
-        "help": "Nomor internasional.",
-        "type": "tel",
-        "setting": "general.support_whatsapp"
+        "key":"channels","label":"Kanal bantuan WhatsApp Instagram Telegram TikTok Discord Email Website Custom Link","help":"Urutan dan tujuan","type":"editor","value":[],"setting":"general.support_channels"
       },
-      {
-        "key": "email",
-        "label": "Email",
-        "value": "",
-        "help": "Alamat layanan resmi.",
-        "type": "email",
-        "setting": "general.support_email"
-      },
-      {
-        "key": "help",
-        "label": "URL pusat bantuan",
-        "value": "",
-        "help": "Panduan HTTPS.",
-        "type": "url",
-        "setting": "general.support_help"
-      },
-      {
-        "key": "days",
-        "label": "Hari operasional",
-        "value": "Senin–Jumat",
-        "help": "Hari sesuai jadwal WIB.",
-        "type": "select",
-        "options": [
-          "Senin–Jumat",
-          "Senin–Sabtu",
-          "Setiap hari"
-        ],
-        "setting": "general.support_days"
-      },
-      {
-        "key": "opens",
-        "label": "Buka",
-        "value": "09:00",
-        "help": "Jam WIB.",
-        "type": "time",
-        "setting": "general.support_opens"
-      },
-      {
-        "key": "closes",
-        "label": "Tutup",
-        "value": "17:00",
-        "help": "Jam WIB.",
-        "type": "time",
-        "setting": "general.support_closes"
-      },
-      {
-        "key": "welcome",
-        "label": "Pesan sambutan",
-        "value": "Ada yang bisa kami bantu?",
-        "help": "Pesan pada jam layanan.",
-        "type": "text",
-        "setting": "general.support_welcome"
-      },
-      {
-        "key": "offline",
-        "label": "Pesan di luar jam layanan",
-        "value": "Kami akan membalas pada jam operasional.",
-        "help": "Pesan setelah layanan tutup.",
-        "type": "text",
-        "setting": "general.support_offline"
-      },
-      {
-        "key": "message",
-        "label": "Pesan WhatsApp",
-        "value": "Halo, saya membutuhkan bantuan MatrIQ.",
-        "help": "Teks awal pesan.",
-        "type": "text",
-        "setting": "general.support_message"
-      },
-      {
-        "key": "surface",
-        "label": "Lokasi bantuan",
-        "value": "Siswa dan Tutor",
-        "help": "Lokasi yang diusulkan.",
-        "type": "select",
-        "options": [
-          "Siswa dan Tutor",
-          "Siswa",
-          "Tutor",
-          "Login dan maintenance"
-        ],
-        "setting": "general.support_surface"
-      },
-      {
-        "help": "Username atau URL Instagram resmi.",
-        "key": "instagram",
-        "type": "text",
-        "value": "",
-        "setting": "general.support_instagram",
-        "label": "Instagram"
-      }
+      {"key":"faq","label":"FAQ","help":"Pertanyaan dan jawaban","type":"editor","value":[],"setting":"general.support_faq"}
     ]
   },
   {
