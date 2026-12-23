@@ -38,7 +38,7 @@
       <NuxtPage v-else />
     </NuxtLayout>
 
-    <FloatingSupport v-if="!maintenance || settings.system.maintenance_support" />
+    <FloatingSupport v-if="maintenance ? settings.system.maintenance_support : route.meta.layout === false" />
     <AppDialogHost />
 
     <template #fallback>

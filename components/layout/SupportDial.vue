@@ -65,6 +65,16 @@ function choose(e, c) {
   }
 }
 let frame, observer;
+const route = useRoute();
+watch(
+  () => route.fullPath,
+  () => {
+    open.value = false;
+    dialog.value?.close();
+    position();
+  },
+  { flush: "post" },
+);
 function position() {
   if (props.preview || frame) return;
   frame = requestAnimationFrame(() => {
@@ -73,27 +83,29 @@ function position() {
     const r = root.value.getBoundingClientRect();
     const y = r.bottom + lift.value;
     let move = 0;
-    for (const dx of [7, 42])
-      for (const dy of [6, 42]) {
-        for (const el of document.elementsFromPoint(r.right - dx, y - dy)) {
-          const action = el.closest(
-            "button, input, textarea, select, a, [role=button], nav, [contenteditable=true]",
-          );
-          if (action && !root.value.contains(action))
-            move = Math.max(move, y - action.getBoundingClientRect().top + 10);
+    for (let step = 0; step < 4; step++) {
+      const before = move;
+      for (const dx of [4, 26, 48])
+        for (const dy of [4, 26, 48]) {
+          for (const el of document.elementsFromPoint(
+            r.right - dx,
+            y - before - dy,
+          )) {
+            const action = el.closest(
+              "button, input, textarea, select, a, [role=button], nav, [contenteditable=true]",
+            );
+            if (action && !root.value.contains(action)) {
+              const next = y - action.getBoundingClientRect().top + 10;
+              if (next <= Math.min(220, y - 150)) move = Math.max(move, next);
+            }
+          }
         }
-      }
-    hidden.value =
-      move > 124 ||
-      y - move < 65 ||
-      !!document.querySelector(
-        "[aria-modal=true], dialog[open], .workbench, .kilat .game",
-      ) ||
-      (!!document.activeElement?.matches(
-        "input,textarea,[contenteditable=true]",
-      ) &&
-        innerWidth < 768);
-    lift.value = move > 124 ? 0 : move;
+      if (before === move) break;
+    }
+    hidden.value = !!document.querySelector(
+      "[data-sheet-backdrop], [aria-modal=true]:not([hidden]), dialog[open]",
+    );
+    lift.value = move;
   });
 }
 onMounted(() => {
@@ -106,7 +118,12 @@ onMounted(() => {
     if (records.some((record) => !root.value?.contains(record.target)))
       position();
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["open", "aria-modal", "hidden"],
+  });
   position();
 });
 onBeforeUnmount(() => {
@@ -124,7 +141,7 @@ watch(links, (v, previous) => {
 </script>
 <template>
   <div
-    v-if="links.length"
+    v-if="links.length || !preview"
     ref="root"
     class="support-dial"
     :class="{ sample: preview }"
@@ -149,6 +166,9 @@ watch(links, (v, previous) => {
       <X v-if="open" /><Headphones v-else />
     </button>
     <div v-if="open" class="channels">
+      <span v-if="!links.length" role="status" class="empty"
+        >Belum ada kanal bantuan yang tersedia di halaman ini.</span
+      >
       <a
         v-for="(c, i) in links"
         :key="i"
@@ -202,6 +222,10 @@ watch(links, (v, previous) => {
   </Teleport>
 </template>
 <style scoped>
+.empty {
+  max-width: 210px;
+  white-space: normal;
+}
 .support-dial {
   position: fixed;
   z-index: 39;

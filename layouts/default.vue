@@ -2,6 +2,7 @@
 import { computed, provide, ref, shallowRef, watch } from "vue";
 import Sidebar from "~/components/layout/Sidebar.vue";
 import TopNavbar from "~/components/layout/TopNavbar.vue";
+import FloatingSupport from "~/components/layout/FloatingSupport.vue";
 
 import MobileBottomNavigation from "~/components/layout/MobileBottomNavigation.vue";
 import { useAuthStore } from "~/stores/api/auth";
@@ -72,6 +73,7 @@ async function openAiParser() {
       </main>
     </div>
     <MobileBottomNavigation @navigate="handleNavigate" />
+    <FloatingSupport v-if="navigationReady && [2, 3].includes(Number(currentUser?.role))" />
 
   </div>
 </template>

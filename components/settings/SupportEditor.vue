@@ -26,7 +26,7 @@ const defaults = (kind) => ({
 function add(key) {
   const item =
     key === "channels"
-      ? { ...defaults("Website"), roles: [1, 2, 3], pages: [], enabled: true }
+      ? { ...defaults("Website"), roles: [2, 3], pages: [], enabled: true }
       : { question: "", answer: "", category: "Umum", published: false };
   props.draft[key].push(item);
   emit("change");
@@ -161,12 +161,12 @@ function id(c) {
           /></label>
           <div class="roles">
             <label
-              v-for="(role, r) in ['Tamu', 'Admin', 'Siswa', 'Tutor']"
+              v-for="(role, r) in { 0: 'Tamu', 2: 'Siswa', 3: 'Tutor' }"
               :key="role"
               class="check"
               ><input
                 type="checkbox"
-                :value="r"
+                :value="Number(r)"
                 v-model="c.roles"
                 :required="!c.roles.length"
               />{{ role }}</label

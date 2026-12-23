@@ -7,6 +7,37 @@ const base = "http://localhost:3000";
     const p = await b.newPage({ viewport: { width: 1366, height: 850 } });
     p.setDefaultTimeout(8000);
     const errors = [];
+    async function member(role, width) {
+      const page = await b.newPage({
+        viewport: { width, height: 820 },
+        hasTouch: width < 500,
+      });
+      page.setDefaultTimeout(12000);
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (/hydration.*mismatch/i.test(m.text())) errors.push(m.text());
+      });
+      await page.route("**/*", (r) =>
+        [base, "http://localhost:8001"].includes(
+          new URL(r.request().url()).origin,
+        )
+          ? r.continue()
+          : r.abort(),
+      );
+      await page.goto(base + "/login", { waitUntil: "networkidle" });
+      await page.locator("[type=email]").fill(role + "@example.test");
+      await page
+        .locator("[type=password]")
+        .fill(process.env.MATRIQ_TEST_PASSWORD);
+      await page.locator("button[type=submit]").click();
+      await page.waitForURL("**/dashboard");
+      await page.locator(".support-dial .main").waitFor();
+      return page;
+    }
+    const empty = await member("siswa", 390);
+    await empty.locator(".support-dial .main").tap();
+    await empty.getByText(/Belum ada kanal bantuan/).waitFor();
+    await empty.close();
     p.on("pageerror", (e) => errors.push(e.message));
     let reads = 0;
     await p.route("**/*", (r) => {
@@ -90,82 +121,129 @@ const base = "http://localhost:3000";
     const res = await save;
     assert.equal(res.status(), 200);
     await p.getByText("Pengaturan berhasil disimpan.").first().waitFor();
-    const dial = p.locator(".support-dial:not(.sample)");
-    const main = dial.locator(".main");
-    await main.waitFor();
-    await main.click();
-    assert.equal(await dial.locator("a").count(), 8);
-    await p.keyboard.press("Escape");
+    assert.equal(await p.locator(".support-dial:not(.sample)").count(), 0);
     await p.goto(base + "/dashboard", { waitUntil: "networkidle" });
-    const n = reads;
-    for (const w of [1366, 390, 320]) {
-      await p.setViewportSize({ width: w, height: w === 320 ? 560 : 820 });
-      await p.emulateMedia({
-        reducedMotion: w === 320 ? "reduce" : "no-preference",
-      });
-      await p.waitForTimeout(320);
-      await main.focus();
-      await p.keyboard.press("Enter");
-      await p.keyboard.press("Tab");
-      const a = dial.locator("a");
-      await a.first().waitFor();
-      assert(await a.first().evaluate((el) => el === document.activeElement));
-      assert.deepEqual(await a.allTextContents(), Object.keys(targets));
-      assert.deepEqual(
-        await a.evaluateAll((els) => els.map((e) => e.getAttribute("href"))),
-        [
-          "https://wa.me/6281234567890?text=Halo%20%26%20tes",
-          "https://www.instagram.com/matriq_test/",
-          "#faq",
-          "mailto:support@example.test?subject=Halo%20%26%20tes",
-          ...Object.values(targets).slice(4),
-        ],
-      );
-      await p.waitForTimeout(680);
-      assert(
-        await dial.locator(".channels").evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          return (
-            r.top >= 0 &&
-            r.right <= innerWidth &&
-            el.scrollWidth <= el.clientWidth + 1
+    assert.equal(await p.locator(".support-dial").count(), 0);
+    for (const role of ["siswa", "tutor"]) {
+      for (const w of [1366, 390, 320]) {
+        const p = await member(role, w);
+        const dial = p.locator(".support-dial");
+        const main = dial.locator(".main");
+        const check = async () => {
+          await p.waitForTimeout(350);
+          assert.equal(await main.count(), 1);
+          assert(
+            await main.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                getComputedStyle(el.parentElement).position === "fixed" &&
+                r.right <= innerWidth &&
+                r.top >= 0 &&
+                r.bottom <= innerHeight - (innerWidth < 500 ? 80 : 0) &&
+                el.contains(document.elementFromPoint(r.x + 26, r.y + 26))
+              );
+            }),
+            role + " " + w + " " + p.url(),
           );
-        }),
-      );
-      if (w === 320)
-        assert.equal(
-          await a.first().evaluate((el) => getComputedStyle(el).animationName),
-          "none",
-        );
-      if (process.env.SUPPORT_SHOTS)
-        await p.screenshot({
-          path: process.env.SUPPORT_SHOTS + "/support-" + w + ".png",
+        };
+        await check();
+        await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await check();
+        for (const path of [
+          "/quiz",
+          role === "siswa" ? "/practice" : "/tutor-analytics",
+          "/profile",
+          "/dashboard",
+        ]) {
+          const link = p.locator('a[href="' + path + '"]:visible').first();
+          if (await link.count()) {
+            await link.click();
+            await p.waitForURL("**" + path);
+          } else await p.goto(base + path, { waitUntil: "networkidle" });
+          await main.waitFor();
+          await check();
+          assert.equal(new URL(p.url()).pathname, path);
+          if (path !== "/dashboard") {
+            if (w < 500) await main.tap();
+            else await main.click();
+            await dial.locator("a").first().waitFor();
+            assert.equal(await dial.locator("a").count(), 8);
+            await p.keyboard.press("Escape");
+          }
+        }
+        const n = reads;
+        await p.setViewportSize({ width: w, height: w === 320 ? 560 : 820 });
+        await p.emulateMedia({
+          reducedMotion: w === 320 ? "reduce" : "no-preference",
         });
-      await p.keyboard.press("Escape");
-      assert.equal(await a.count(), 0);
-      await main.click();
-      await p.mouse.click(5, 5);
-      assert.equal(await a.count(), 0);
-      await main.click();
-      await main.click();
-      assert.equal(await a.count(), 0);
-      await main.click();
-      await a.nth(2).click();
-      assert.equal(await a.count(), 0);
-      await p.locator("dialog[open] summary").click();
-      await p.getByText("Gunakan email.").first().waitFor();
-      await p.getByLabel("Cari FAQ").fill("xxxx");
-      await p
-        .getByText(/Tidak ada hasil/)
-        .first()
-        .waitFor();
-      await p.keyboard.press("Escape");
-      if (await p.locator("dialog[open]").count())
+        await p.waitForTimeout(320);
+        await main.focus();
+        await p.keyboard.press("Enter");
+        await p.keyboard.press("Tab");
+        const a = dial.locator("a");
+        await a.first().waitFor();
+        assert(await a.first().evaluate((el) => el === document.activeElement));
+        assert.deepEqual(await a.allTextContents(), Object.keys(targets));
+        assert.deepEqual(
+          await a.evaluateAll((els) => els.map((e) => e.getAttribute("href"))),
+          [
+            "https://wa.me/6281234567890?text=Halo%20%26%20tes",
+            "https://www.instagram.com/matriq_test/",
+            "#faq",
+            "mailto:support@example.test?subject=Halo%20%26%20tes",
+            ...Object.values(targets).slice(4),
+          ],
+        );
+        await p.waitForTimeout(680);
+        assert(
+          await dial.locator(".channels").evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.top >= 0 &&
+              r.right <= innerWidth &&
+              el.scrollWidth <= el.clientWidth + 1
+            );
+          }),
+        );
+        if (w === 320)
+          assert.equal(
+            await a
+              .first()
+              .evaluate((el) => getComputedStyle(el).animationName),
+            "none",
+          );
+        if (process.env.SUPPORT_SHOTS)
+          await p.screenshot({
+            path:
+              process.env.SUPPORT_SHOTS + "/support-" + role + "-" + w + ".png",
+          });
         await p.keyboard.press("Escape");
-      await p.locator("dialog[open]").waitFor({ state: "hidden" });
-      console.log("PASS", w);
+        assert.equal(await a.count(), 0);
+        await main.click();
+        await p.mouse.click(5, 5);
+        assert.equal(await a.count(), 0);
+        await main.click();
+        await main.click();
+        assert.equal(await a.count(), 0);
+        await main.click();
+        await a.nth(2).click();
+        assert.equal(await a.count(), 0);
+        await p.locator("dialog[open] summary").click();
+        await p.getByText("Gunakan email.").first().waitFor();
+        await p.getByLabel("Cari FAQ").fill("xxxx");
+        await p
+          .getByText(/Tidak ada hasil/)
+          .first()
+          .waitFor();
+        await p.keyboard.press("Escape");
+        if (await p.locator("dialog[open]").count())
+          await p.keyboard.press("Escape");
+        await p.locator("dialog[open]").waitFor({ state: "hidden" });
+        console.log("PASS", role, w);
+        assert.equal(reads, n);
+        await p.close();
+      }
     }
-    assert.equal(reads, n);
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
