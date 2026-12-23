@@ -361,9 +361,9 @@ function reset() {
             </button>
           </div>
           <ul class="divide-y divide-blue-100 rounded-2xl border border-blue-100">
-            <li v-for="row in filteredRows" :key="row.row" class="space-y-2 p-3 text-xs">
+            <li v-for="row in filteredRows" :key="JSON.stringify([row.sheet,row.row])" class="space-y-2 p-3 text-xs">
               <div class="flex flex-wrap items-center gap-2">
-                <strong>Baris {{ row.row }}</strong>
+                <strong><span v-if="row.sheet">{{ row.sheet }} · </span>Baris {{ row.row }}</strong>
                 <span>{{ row.data?.subtest || '—' }} · Level {{ row.data?.difficulty_level || '—' }}</span>
                 <span :class="row.status === 'valid' ? 'bg-success-soft' : 'bg-danger-soft'" class="rounded-full px-2 py-1">{{ row.status === 'valid' ? 'Valid' : 'Error' }}</span>
               </div>
