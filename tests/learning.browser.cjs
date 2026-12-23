@@ -24,7 +24,13 @@ const base = "http://localhost:3000";
     }
 
     const go = async (p, path) => {
+      const started = performance.now();
       await p.goto(base + path, { waitUntil: "networkidle" });
+      console.log(
+        path,
+        Math.round(performance.now() - started),
+        "ms to network idle",
+      );
     };
     const check = async (p) => {
       assert(
@@ -51,6 +57,10 @@ const base = "http://localhost:3000";
     const p = await login("siswa", 390);
     try {
       await p.locator('.focus-panel a[href*="diagnostic"]').first().waitFor();
+      assert.equal(
+        await p.locator('.focus-panel a[href*="full=1"]').count(),
+        0,
+      );
       await check(p);
       await p.locator('.focus-panel a[href*="diagnostic"]').first().click();
       for (let i = 0; i < 7; i++) {

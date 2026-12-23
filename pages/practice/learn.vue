@@ -57,7 +57,7 @@ async function answer(a) {
   });
   if (result) {
     run.value = result;
-    if (result.deck)
+    if (result.deck && !route.query.id)
       await navigateTo(
         { path: "/practice/learn", query: { id: result.id } },
         { replace: true },

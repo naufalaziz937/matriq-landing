@@ -1,6 +1,10 @@
 <script setup>
 import LearningFocus from '~/components/learning/LearningFocus.vue'
-function suggest(activity){openForm();Object.assign(form,activity)}
+function suggest(activity){
+  openForm();
+  const stage = store.recommendations?.roadmap_stage;
+  Object.assign(form,activity,stage ? {source:'roadmap',roadmap_stage:stage} : {});
+}
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import PageHero from '~/components/learning/PageHero.vue';
 import StatGrid from '~/components/learning/StatGrid.vue';

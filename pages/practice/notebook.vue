@@ -55,7 +55,7 @@ const retry = (row) => ({
   query: {
     ...applied.value,
     mode:
-      !row && ["due", "late"].includes(applied.value.filter)
+      ["due", "late"].includes(applied.value.filter)
         ? "review"
         : "mistakes",
     item: row?.item || "",
@@ -170,7 +170,7 @@ onMounted(async () => {
         <p v-for="(o, i) in r.card.options" :key="i">
           {{ o.key ? o.key + ". " + o.text : o }}
         </p>
-        <p class="text-red-800">
+        <p v-if="r.mistakes" class="text-red-800">
           Jawaban terakhir yang salah · {{ r.last_input || "—" }}
         </p>
         <p>

@@ -22,7 +22,7 @@ const days = computed(() =>
 const count = computed(() =>
   Math.min(
     50,
-    Math.max(1, Math.floor(minutes.value / 2)),
+    Math.max(1, Math.floor((minutes.value * 60) / (focus.value?.pace || 120))),
     props.target || data.value?.plan?.target || data.value?.daily || 10,
     focus.value?.due || Infinity,
   ),
@@ -75,7 +75,7 @@ onMounted(load);
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="data">
       <p v-if="data.more">
-        Masih ada riwayat yang belum dihitung. Muat batch berikutnya untuk
+        Masih ada riwayat yang belum dihitung. Muat sesi berikutnya untuk
         melengkapi rekomendasi.
       </p>
       <nav v-for="r in data.open" :key="r.id">
@@ -94,15 +94,14 @@ onMounted(load);
         }}. Akurasi {{ focus.accuracy }}% dari {{ focus.attempted }} jawaban.
       </p>
       <p v-else-if="!topics.length">
-        Mulai dari tes diagnostik atau latihan campuran. Hasilmu akan menentukan
-        materi berikutnya.
+        Mulai dari latihan campuran. Hasilmu akan menentukan materi berikutnya.
       </p>
       <p v-else>
         Semua materi yang sudah dicoba mencapai target. Coba variasi soal lain.
       </p>
       <nav v-if="topics.length">
         <NuxtLink to="/practice/notebook?filter=due"
-          >Review hari ini · {{ total("due") - total("late") }}</NuxtLink
+          >Review hingga hari ini · {{ total("due") }}</NuxtLink
         >
         <NuxtLink to="/practice/notebook?filter=late"
           >Terlambat · {{ total("late") }}</NuxtLink
@@ -123,6 +122,10 @@ onMounted(load);
           />
           menit</label
         >
+        <p v-if="focus?.pace">
+          Perkiraan {{ focus.pace }} detik per soal berdasarkan riwayat materi
+          ini. Kecepatan hanya memengaruhi jumlah soal.
+        </p>
         <p v-if="days >= 0">
           {{ days }} hari menuju UTBK.
           {{
@@ -147,6 +150,19 @@ onMounted(load);
             "
           >
             Jadwalkan · {{ label }}
+          </button>
+          <button
+            v-if="focus"
+            @click="
+              $emit('suggest', {
+                title: 'Quiz Kilat ' + focus.topic,
+                type: 'practice',
+                duration_minutes: 10,
+                subtest: focus.subject,
+              })
+            "
+          >
+            Jadwalkan Quiz Kilat
           </button>
           <button
             @click="
