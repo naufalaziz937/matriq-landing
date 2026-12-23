@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LearningFocus from '~/components/learning/LearningFocus.vue'
 definePageMeta({ layout: "default" });
 
 import { defineAsyncComponent, ref, computed, onMounted, watch } from "vue";
@@ -955,6 +956,7 @@ function adminRoleLabel(role: number | string) {
           aria-label="Memuat identitas"
         />
         <WelcomeBanner v-else :name="dashboardData.user?.name" />
+        <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
 
         <div
           v-if="userDashboardStore.isLoading || !dashboardData"

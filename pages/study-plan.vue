@@ -1,4 +1,6 @@
 <script setup>
+import LearningFocus from '~/components/learning/LearningFocus.vue'
+function suggest(activity){openForm();Object.assign(form,activity)}
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import PageHero from '~/components/learning/PageHero.vue';
 import StatGrid from '~/components/learning/StatGrid.vue';
@@ -123,6 +125,7 @@ onMounted(async () => {
     <PageHero title="Study Plan" :description="readable(today()) + ' · Atur langkah kecil untuk target belajarmu.'" mascot="belajar">
       <template #actions><button class="learning-action" @click="openForm()"><CalendarPlus class="size-4" /> Tambah Jadwal</button></template>
     </PageHero>
+    <LearningFocus v-if="ready" context="plan" @suggest="suggest" />
     <div v-if="store.error" role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-700"><span>{{ store.error }}</span><button class="inline-flex items-center gap-1 font-semibold" @click="refresh()"><RefreshCw class="h-4 w-4" />Coba Lagi</button></div>
     <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
     <template v-else>

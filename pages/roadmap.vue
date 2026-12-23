@@ -1,4 +1,5 @@
 <script setup>
+import LearningFocus from '~/components/learning/LearningFocus.vue'
 import { ArrowRight, Check, Circle, Flag, Lock, Play, Target } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
 import { useStudentPage } from '~/composables/useStudentPage';
@@ -36,6 +37,7 @@ onMounted(async () => { if (await authorize()) await load(); });
       <p>{{ store.error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button>
     </div>
     <template v-else-if="store.roadmap">
+      <LearningFocus context="roadmap" />
       <section class="learning-card">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div><h2 class="font-extrabold">Kesiapan SNBT {{ store.roadmap.snbt_year }}</h2><p class="text-sm text-slate-600">{{ completed }} dari {{ store.stages.length }} tahap selesai</p></div>
