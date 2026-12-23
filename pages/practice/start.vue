@@ -11,7 +11,7 @@ const { $appDialog } = useNuxtApp();
 const count = ref(10);
 const duration = ref(30);
 const choosing = ref(false);
-const configuring = ref(false);
+const configuring = computed(()=>Boolean(route.params.code));
 const configuration = ref(null);
 const checking = ref(false);
 let availabilityRequest = 0;
@@ -30,9 +30,9 @@ const valid = computed(() => !checking.value && Number.isInteger(count.value) &&
 const subject = computed(() => store.subtests.find(row => row.code === store.selectedSubtest));
 
 async function choose(code) {
+  if(!configuring.value)return navigateTo('/practice/configure/'+code);
   if (choosing.value) return;
   choosing.value = true;
-  configuring.value = true;
   try {
     await store.fetchCategories(code);
     await nextTick();
@@ -78,7 +78,8 @@ async function begin() {
 async function load() {
   const data = await store.fetchPracticeOverview();
   if (!data) return;
-  const code = String(route.query.subtest || '').toUpperCase();
+  const code = String(route.params.code || route.query.subtest || '').toUpperCase();
+  if(configuring.value&&!data.subtests.some(row=>row.code===code))return navigateTo('/practice/start',{replace:true});
   if (data.subtests.some(row => row.code === code)) await choose(code);
 }
 onMounted(async () => {
@@ -93,7 +94,8 @@ onMounted(async () => {
 
 <template>
   <div class="learning-page space-y-4">
-    <PageHero title="Pilih subtes latihan" description="Pilih bidang yang ingin kamu latih, lalu atur topik, level, dan durasinya." mascot="thumbs">
+    <NuxtLink v-if="configuring" to="/practice/start" class="learning-action learning-action--quiet"><ArrowLeft class="size-4" /> Pilih subtes lain</NuxtLink>
+    <PageHero v-else title="Pilih subtes latihan" description="Pilih bidang yang ingin kamu latih, lalu atur topik, level, dan durasinya." mascot="thumbs">
       <template #actions><NuxtLink to="/practice" class="learning-action learning-action--quiet"><ArrowLeft class="size-4" /> Practice Analytics</NuxtLink></template>
     </PageHero>
     <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
@@ -101,7 +103,7 @@ onMounted(async () => {
       <p>{{ store.error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button>
     </div>
     <template v-else>
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Pilihan subtes">
+      <div v-if="!configuring" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Pilihan subtes">
         <button v-for="row in store.subtests" :key="row.code" type="button" :disabled="choosing"
           :aria-pressed="store.selectedSubtest === row.code" :class="{ 'ring-2 ring-blue-600': store.selectedSubtest === row.code }"
           class="learning-card flex min-h-36 flex-col items-start gap-2 text-left motion-safe:transition hover:border-blue-400 hover:bg-blue-50"
@@ -115,7 +117,7 @@ onMounted(async () => {
         </button>
       </div>
       <section v-if="configuring && subject" ref="configuration" tabindex="-1" class="learning-card scroll-mt-20 space-y-4" aria-labelledby="practice-configuration">
-        <h2 id="practice-configuration" class="text-lg font-extrabold">Konfigurasi {{ subject.code }}</h2>
+        <h1 id="practice-configuration" class="flex items-center gap-3 text-xl font-extrabold"><component :is="illustrations[subject.code]?.[0] || BookOpen" class="size-9 shrink-0 rounded-xl bg-amber-300 p-1.5"/>{{ subject.name }} · {{subject.code}}</h1>
         <p v-if="store.error" role="alert" class="text-sm text-rose-700">{{ store.error }}</p>
         <form class="space-y-4" @submit.prevent="begin">
           <fieldset class="min-w-0"><legend class="mb-2 text-sm font-bold">Level latihan</legend>

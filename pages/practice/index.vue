@@ -65,7 +65,7 @@ async function load() {
 watch(range, load);
 onMounted(async () => {
   if (!await authorize()) return;
-  if (route.query.subtest) return navigateTo({ path: '/practice/start', query: { subtest: route.query.subtest } }, { replace: true });
+  if (route.query.subtest) return navigateTo('/practice/configure/'+encodeURIComponent(String(route.query.subtest)), { replace: true });
   await load();
 });
 </script>
