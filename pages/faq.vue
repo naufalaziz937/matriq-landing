@@ -301,6 +301,17 @@ footer a,
   border-radius: 12px;
   margin: 14px 0;
 }
+@media (max-width: 960px) {
+  article button {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    padding-inline: 10px 68px;
+  }
+  .answer,
+  footer {
+    padding-right: 68px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .fold,
   article svg {
