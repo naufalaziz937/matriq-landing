@@ -121,6 +121,7 @@ onMounted(async () => {
   store.selectedDate = today(); store.calendarView = 'week'; ready.value = true;
   await Promise.all([refresh(), store.fetchRecommendations()]);
   if (route.query.source === 'roadmap') fromRoadmap();
+  else if(subjectCodes.includes(route.query.review)) suggest({title:'Ulangi materi '+route.query.review+' dari rekap tryout',type:'review',subtest:route.query.review,duration_minutes:30})
 });
 </script>
 
