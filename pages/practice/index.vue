@@ -1,6 +1,7 @@
 <script setup>
 import { ArrowRight, BookOpen, Check, Clock3, Flame, Play, Target, Trophy, X } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
+import NotebookLink from '~/components/learning/NotebookLink.vue';
 import StatGrid from '~/components/learning/StatGrid.vue';
 import LineChart from '~/components/analytics/LineChart.vue';
 import { useStudentPage } from '~/composables/useStudentPage';
@@ -73,7 +74,7 @@ onMounted(async () => {
 <template>
   <div class="learning-page space-y-4">
     <PageHero title="Practice Analytics" description="Lihat perkembanganmu dari setiap sesi dan temukan latihan berikutnya." mascot="tingkat">
-      <template #actions><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
+      <template #right><NotebookLink source="practice"/><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
     </PageHero>
 
     <div class="flex flex-wrap items-center justify-between gap-2">

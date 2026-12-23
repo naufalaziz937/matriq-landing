@@ -6,6 +6,8 @@ import { useUserPracticeStore } from '~/stores/api/userPractice';
 
 const store = useUserPracticeStore();
 const route = useRoute();
+const mode=ref(['adaptive','mistakes','review'].includes(route.query.mode)?route.query.mode:'regular')
+const topic=ref(String(route.query.topic||''))
 const { ready, authorize } = useStudentPage('practice');
 const { $appDialog } = useNuxtApp();
 const count = ref(10);
@@ -54,6 +56,10 @@ watch(() => [store.selectedSubtest, store.selectedCategoryIds.join(','), store.s
   checking.value = false;
 });
 async function begin() {
+  if(mode.value!=='regular'){
+    const params={subject:subject.value.code,topic:topic.value}
+    return navigateTo(mode.value==='adaptive'?{path:'/practice/learn',query:{...params,mode:mode.value,count:count.value}}:{path:'/practice/notebook',query:{...params,filter:mode.value==='review'?'due':'active'}})
+  }
   if (!valid.value || store.isStarting) return;
   const config = {
     subtest: store.selectedSubtest,
@@ -120,6 +126,21 @@ onMounted(async () => {
         <h1 id="practice-configuration" class="flex items-center gap-3 text-xl font-extrabold"><component :is="illustrations[subject.code]?.[0] || BookOpen" class="size-9 shrink-0 rounded-xl bg-amber-300 p-1.5"/>{{ subject.name }} · {{subject.code}}</h1>
         <p v-if="store.error" role="alert" class="text-sm text-rose-700">{{ store.error }}</p>
         <form class="space-y-4" @submit.prevent="begin">
+          <label class="block text-sm font-bold">Mode latihan
+            <select v-model="mode" class="mt-1 block w-full rounded-xl border border-blue-300 p-3">
+              <option value="regular">Latihan Reguler</option><option value="adaptive">Latihan Adaptif</option>
+              <option value="mistakes">Ulangi Kesalahan</option><option value="review">Review Terjadwal</option>
+            </select>
+          </label>
+          <template v-if="mode!=='regular'">
+            <label class="block font-bold">Materi<select v-model="topic" class="mt-1 block w-full rounded-xl border border-blue-300 p-3"><option value="">Semua materi</option><option v-for="c in store.categories" :key="c.id">{{c.name}}</option></select></label>
+            <template v-if="mode==='adaptive'">
+              <p>{{topic?store.categories.find(c=>c.name===topic)?.available_questions||0:subject.available_questions}} soal aktif. Level mengikuti riwayatmu. Tanpa batas waktu.</p>
+              <label class="block">Maksimal soal<input type="number" min="1" max="50" v-model.number="count" required class="ml-2 w-20 border rounded-xl p-2"></label>
+            </template>
+            <button class="learning-action" :disabled="choosing">{{mode==='adaptive'?'Mulai Latihan':'Pilih soal untuk diulang'}}</button>
+          </template>
+          <template v-else>
           <fieldset class="min-w-0"><legend class="mb-2 text-sm font-bold">Level latihan</legend>
             <div class="flex flex-wrap gap-2">
               <label v-for="level in store.levels" :key="level.level" class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-blue-100 px-3 text-sm has-[:checked]:bg-blue-50">
@@ -143,6 +164,7 @@ onMounted(async () => {
           </div>
           <p aria-live="polite" class="text-sm text-slate-600">{{ checking ? 'Memeriksa ketersediaan…' : `${available} soal tersedia sesuai pilihan.` }}</p>
           <button type="submit" class="learning-action" :disabled="!valid || choosing || store.isStarting"><Play class="size-4" /> Tinjau Ringkasan</button>
+          </template>
         </form>
       </section>
     </template>

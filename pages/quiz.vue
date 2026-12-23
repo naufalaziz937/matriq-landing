@@ -1,4 +1,6 @@
 <script setup>
+import NotebookLink from '~/components/learning/NotebookLink.vue'
+const routeQuery=useRoute().query
 const KilatPrompt = defineAsyncComponent(
   () => import("~/components/quiz/KilatPrompt.vue"),
 );
@@ -370,6 +372,12 @@ onMounted(() => {
   window.addEventListener("beforeunload", guard);
   act(async () => {
     await load();
+    const subject=nodes.value.find(n=>!n.parent&&n.name===routeQuery.subject)
+    if(student.value&&subject){
+      filters.category=subject.id
+      filters.topic=nodes.value.find(n=>n.parent===subject.id&&n.name===routeQuery.topic)?.id||0
+      await load()
+    }
     const id = Number(localStorage.getItem(key()));
     if (student.value && id)
       try {
@@ -641,6 +649,7 @@ onBeforeRouteLeave((to) => {
         />
       </header>
       <nav class="actions">
+        <NotebookLink v-if="student" source="quiz"/>
         <button
           v-for="t in ['Paket', 'Analitik']"
           :key="t"
