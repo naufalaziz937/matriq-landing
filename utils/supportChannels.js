@@ -10,7 +10,7 @@ export const platforms = {
   "Custom Link": "#164fd3",
 };
 export function destination({ kind, target, message }) {
-  if (kind === "FAQ") return "#faq";
+  if (kind === "FAQ") return "/faq";
   if (!target || /[\x00-\x1f\\]/.test(target)) return "";
   if (kind === "WhatsApp") {
     const n = target.replace(/\D/g, "").replace(/^0/, "62");

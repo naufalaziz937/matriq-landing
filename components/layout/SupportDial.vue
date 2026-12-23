@@ -25,13 +25,7 @@ const results = computed(() =>
   ),
 );
 const links = computed(() =>
-  props.items.filter(
-    (c) =>
-      c.enabled &&
-      c.label.trim() &&
-      destination(c) &&
-      (c.kind !== "FAQ" || published.value.length),
-  ),
+  props.items.filter((c) => c.enabled && c.label.trim() && destination(c)),
 );
 const ink = (hex) => {
   const [r, g, b] = hex
@@ -60,6 +54,7 @@ function choose(e, c) {
   close();
   if (c.kind === "FAQ") {
     e.preventDefault();
+    if (!props.preview) return navigateTo("/faq");
     query.value = "";
     dialog.value.showModal();
   }
@@ -185,11 +180,8 @@ watch(links, (v, previous) => {
       </a>
     </div>
   </div>
-  <p v-else-if="preview" class="text-sm">
-    Aktifkan kanal dan isi tujuannya. FAQ muncul setelah ada jawaban yang
-    terbit.
-  </p>
-  <Teleport to="body">
+  <p v-else-if="preview" class="text-sm">Aktifkan kanal dan isi tujuannya.</p>
+  <Teleport v-if="preview" to="body">
     <dialog
       ref="dialog"
       class="answers"

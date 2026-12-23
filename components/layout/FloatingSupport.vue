@@ -26,7 +26,7 @@ const items = computed(() =>
         ([2, 3].includes(role) || (role === 0 && items.length))
       "
       :items="items"
-      :faq="store.general.support_faq || []"
+      :faq="[]"
       :name="store.general.support_name"
     />
   </Teleport>

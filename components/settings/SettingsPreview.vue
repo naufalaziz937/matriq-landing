@@ -67,7 +67,8 @@ watch(() => props.configured, data => {
     if (id === 'announcement') continue;
     for (const {key, setting} of fields) {
       const [category, name] = setting.split('.');
-      const value = data[category]?.[name];
+      let value = data[category]?.[name];
+      if (name === 'support_faq' && Array.isArray(value)) value = value.map(item=>({roles:[2,3],...item}));
       if (value === undefined) continue;
       if (!touched.has(id) || JSON.stringify(draft.value[id][key]) === JSON.stringify(baseline.value[id][key])) draft.value[id][key] = clone(value);
       baseline.value[id][key] = clone(value);
@@ -101,6 +102,15 @@ async function apply() {
   const id = tab.value;
   if (saving.value || (!dirty(id) && id !== 'announcement')) return;
   if (id === 'support') {
+    const categories=values.value.categories;
+    if(categories.some(c=>!c.trim()) || new Set(categories.map(c=>c.toLowerCase())).size!==categories.length){
+      error.value='Isi nama yang berbeda untuk setiap kategori.';
+      return;
+    }
+    if(values.value.faq.some(f=>!f.question.trim()||!f.answer.trim()||!f.roles.length||!categories.includes(f.category))){
+      error.value='Lengkapi pertanyaan, jawaban, kategori, dan pembaca FAQ. Periksa juga draf yang tersembunyi oleh filter.';
+      return;
+    }
     const invalid = values.value.channels.findIndex(c => (c.enabled || c.target) && !destination(c));
     if (invalid >= 0) {
       error.value = 'Periksa tujuan kanal nomor ' + (invalid + 1) + '.';
@@ -268,7 +278,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <p class="mt-2 font-bold">{{ values.name }}</p><p class="text-sm">{{ values.tagline }}</p>
           </div>
           <div v-else-if="tab === 'support'" class="mt-3">
-            <SupportDial v-if="values.enabled" preview :items="values.channels" :faq="values.faq" :name="values.name"/>
+            <SupportDial v-if="values.enabled" preview :items="values.channels.filter(c=>c.kind!=='FAQ'||values.faqEnabled)" :faq="values.faq" :name="values.name"/>
             <p v-else>Tombol bantuan dinonaktifkan.</p>
           </div>
           <div v-else-if="tab === 'academic'" class="mt-3 grid gap-2 text-sm">

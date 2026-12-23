@@ -66,6 +66,8 @@ export const sections = [
       {
         "key":"channels","label":"Kanal bantuan WhatsApp Instagram Telegram TikTok Discord Email Website Custom Link","help":"Urutan dan tujuan","type":"editor","value":[],"setting":"general.support_channels"
       },
+      {"key":"faqEnabled","label":"Aktifkan FAQ","help":"Tampilkan halaman FAQ untuk kanal FAQ yang aktif.","type":"boolean","value":true,"setting":"general.faq_enabled"},
+      {"key":"categories","label":"Kategori FAQ","help":"Kelola kategori","type":"editor","value":[],"setting":"general.faq_categories"},
       {"key":"faq","label":"FAQ","help":"Pertanyaan dan jawaban","type":"editor","value":[],"setting":"general.support_faq"}
     ]
   },

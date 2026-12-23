@@ -34,10 +34,6 @@ const base = "http://localhost:3000";
       await page.locator(".support-dial .main").waitFor();
       return page;
     }
-    const empty = await member("siswa", 390);
-    await empty.locator(".support-dial .main").tap();
-    await empty.getByText(/Belum ada kanal bantuan/).waitFor();
-    await empty.close();
     p.on("pageerror", (e) => errors.push(e.message));
     let reads = 0;
     await p.route("**/*", (r) => {
@@ -56,7 +52,10 @@ const base = "http://localhost:3000";
     const btn = (name) => p.getByRole("button", { name, exact: true }).first();
     await btn("CS / Bantuan").click();
     const editor = p.locator(".editor");
-    const removeFaq = editor.locator("section").last().locator("button.remove");
+    const removeFaq = editor
+      .locator("section")
+      .last()
+      .locator("article button.remove");
     while (await removeFaq.count()) await removeFaq.first().click();
     const cards = editor.locator("section").first().locator("article");
     await cards.first().waitFor();
@@ -82,10 +81,28 @@ const base = "http://localhost:3000";
         await c.locator('input[maxlength="500"]').fill("Halo & tes");
       if (kind === "Website") await c.getByLabel("Halaman").fill("/dashboard");
     }
+    await editor.getByText(/Kelola kategori/).click();
+    await editor.getByLabel("Kategori baru").fill("Panduan");
+    await btn("Tambah kategori").click();
+    await editor
+      .getByLabel(/Nama kategori/)
+      .last()
+      .fill("Panduan masuk");
+    await editor
+      .getByLabel(/Nama kategori/)
+      .last()
+      .blur();
+    await btn("Hapus kategori Panduan masuk").click();
     await btn("Tambah FAQ").click();
     await editor.getByLabel("Pertanyaan", { exact: true }).fill("Cara masuk?");
     await editor.getByLabel("Jawaban", { exact: true }).fill("Gunakan email.");
     await editor.getByLabel("Terbitkan").check();
+    await editor.getByText("Pratinjau FAQ").click();
+    await editor.locator("details .answer").waitFor();
+    await editor.getByLabel("Cari konten FAQ").fill("xxxx");
+    await editor.getByText("Belum ada pertanyaan yang cocok.").waitFor();
+    await editor.getByLabel("Cari konten FAQ").fill("");
+    await editor.getByLabel("Filter status").selectOption("published");
     await cards
       .nth(1)
       .locator("header")
@@ -121,11 +138,29 @@ const base = "http://localhost:3000";
     const res = await save;
     assert.equal(res.status(), 200);
     await p.getByText("Pengaturan berhasil disimpan.").first().waitFor();
+    await editor.getByLabel("Filter status").selectOption("");
+    async function persist() {
+      const done = p.waitForResponse(
+        (r) =>
+          r.request().method() === "PUT" && r.url().endsWith("/admin/settings"),
+      );
+      await p.locator("form footer button[type=submit]").click();
+      assert.equal((await done).status(), 200);
+      await p.getByText("Pengaturan berhasil disimpan.").first().waitFor();
+    }
+    await editor.getByLabel("Terbitkan").uncheck();
+    await persist();
+    assert.equal(await editor.getByLabel("Terbitkan").isChecked(), false);
+    await editor.getByLabel("Terbitkan").check();
+    await editor
+      .getByLabel("Pertanyaan", { exact: true })
+      .fill("Bagaimana cara masuk?");
+    await persist();
     assert.equal(await p.locator(".support-dial:not(.sample)").count(), 0);
     await p.goto(base + "/dashboard", { waitUntil: "networkidle" });
     assert.equal(await p.locator(".support-dial").count(), 0);
     for (const role of ["siswa", "tutor"]) {
-      for (const w of [1366, 390, 320]) {
+      for (const w of [1366, 768, 390, 320]) {
         const p = await member(role, w);
         const dial = p.locator(".support-dial");
         const main = dial.locator(".main");
@@ -189,7 +224,7 @@ const base = "http://localhost:3000";
           [
             "https://wa.me/6281234567890?text=Halo%20%26%20tes",
             "https://www.instagram.com/matriq_test/",
-            "#faq",
+            "/faq",
             "mailto:support@example.test?subject=Halo%20%26%20tes",
             ...Object.values(targets).slice(4),
           ],
@@ -226,19 +261,32 @@ const base = "http://localhost:3000";
         await main.click();
         assert.equal(await a.count(), 0);
         await main.click();
+        await p.evaluate(() => (window.faqNavigation = true));
         await a.nth(2).click();
         assert.equal(await a.count(), 0);
-        await p.locator("dialog[open] summary").click();
+        await p.waitForURL("**/faq");
+        assert(await p.evaluate(() => window.faqNavigation));
+        await p.getByLabel("Kategori FAQ").selectOption({ index: 1 });
+        await p.locator(".faq-page article button").first().click();
+        await p.waitForTimeout(300);
+        assert(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth + 1,
+          ),
+        );
+        if (process.env.SUPPORT_SHOTS)
+          await p.screenshot({
+            path: process.env.SUPPORT_SHOTS + "/faq-" + role + "-" + w + ".png",
+          });
         await p.getByText("Gunakan email.").first().waitFor();
         await p.getByLabel("Cari FAQ").fill("xxxx");
         await p
           .getByText(/Tidak ada hasil/)
           .first()
           .waitFor();
-        await p.keyboard.press("Escape");
-        if (await p.locator("dialog[open]").count())
-          await p.keyboard.press("Escape");
-        await p.locator("dialog[open]").waitFor({ state: "hidden" });
+        await p.getByText("Hapus filter").click();
+        await p.locator(".faq-page .back").click();
+        await p.waitForURL("**/dashboard");
         console.log("PASS", role, w);
         assert.equal(reads, n);
         await p.close();

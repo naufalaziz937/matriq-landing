@@ -7,9 +7,46 @@ import {
   Plus,
 } from "lucide-vue-next";
 import { platforms, destination } from "~/utils/supportChannels";
+import FaqAnswer from "../support/FaqAnswer.vue";
 const props = defineProps({ draft: Object, disabled: Boolean });
 const emit = defineEmits(["change"]);
 const dragging = ref(null);
+const search = ref(""),
+  filter = ref(""),
+  status = ref(""),
+  newCategory = ref(""),
+  warning = ref("");
+function matches(c) {
+  return (
+    (!filter.value || c.category === filter.value) &&
+    (!status.value || c.published === (status.value === "published")) &&
+    [c.question, c.answer]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.value.trim().toLowerCase())
+  );
+}
+function category(i, name) {
+  const cats = props.draft.categories,
+    old = cats[i];
+  warning.value = "";
+  if (
+    !name ||
+    cats.some((c, n) => n !== i && c.toLowerCase() === name.toLowerCase())
+  ) {
+    warning.value = "Gunakan nama kategori yang belum dipakai.";
+    return;
+  }
+  if (i < 0) {
+    cats.push(name);
+    newCategory.value = "";
+  } else {
+    cats[i] = name;
+    for (const f of props.draft.faq) if (f.category === old) f.category = name;
+    if (filter.value === old) filter.value = name;
+  }
+  emit("change");
+}
 const labels = {
   WhatsApp: "Nomor WhatsApp",
   Email: "Alamat email",
@@ -27,7 +64,17 @@ function add(key) {
   const item =
     key === "channels"
       ? { ...defaults("Website"), roles: [2, 3], pages: [], enabled: true }
-      : { question: "", answer: "", category: "Umum", published: false };
+      : {
+          question: "",
+          answer: "",
+          category: filter.value || props.draft.categories[0],
+          published: false,
+          roles: [2, 3],
+        };
+  if (key === "faq") {
+    search.value = "";
+    status.value = "";
+  }
   props.draft[key].push(item);
   emit("change");
 }
@@ -59,6 +106,78 @@ function id(c) {
       :key="key"
     >
       <h3>{{ title }}</h3>
+      <template v-if="key === 'faq'">
+        <details>
+          <summary class="cursor-pointer py-3 font-bold">
+            Kelola kategori ({{ draft.categories.length }})
+          </summary>
+          <div v-for="(name, n) in draft.categories" :key="name" class="pair">
+            <input
+              :aria-label="'Nama kategori ' + (n + 1)"
+              maxlength="60"
+              :value="name"
+              @change="
+                category(n, $event.target.value.trim());
+                $event.target.value = draft.categories[n];
+              "
+              @keydown.enter.prevent="$event.target.blur()"
+            />
+            <button
+              type="button"
+              class="remove"
+              :aria-label="'Hapus kategori ' + name"
+              :disabled="draft.faq.some((f) => f.category === name)"
+              @click="
+                draft.categories.splice(n, 1);
+                filter = '';
+                emit('change');
+              "
+            >
+              Hapus
+            </button>
+          </div>
+          <p>
+            Pindahkan pertanyaan ke kategori lain sebelum menghapus kategorinya.
+          </p>
+          <div class="pair">
+            <input
+              aria-label="Kategori baru"
+              placeholder="Nama kategori baru"
+              maxlength="60"
+              v-model.trim="newCategory"
+              @keydown.enter.prevent="category(-1, newCategory)"
+            /><button
+              type="button"
+              class="add"
+              :disabled="!newCategory || draft.categories.length >= 100"
+              @click="category(-1, newCategory)"
+            >
+              Tambah kategori
+            </button>
+          </div>
+          <p role="alert" v-if="warning">{{ warning }}</p>
+        </details>
+        <input
+          type="search"
+          aria-label="Cari konten FAQ"
+          placeholder="Cari pertanyaan atau jawaban"
+          v-model="search"
+        />
+        <div class="pair">
+          <select aria-label="Filter kategori" v-model="filter">
+            <option value="">Semua kategori</option>
+            <option v-for="name in draft.categories" :key="name">
+              {{ name }}
+            </option>
+          </select>
+          <select aria-label="Filter status" v-model="status">
+            <option value="">Semua status</option>
+            <option value="draft">Draf</option>
+            <option value="published">Terbit</option>
+          </select>
+        </div>
+        <p v-if="!draft.faq.some(matches)">Belum ada pertanyaan yang cocok.</p>
+      </template>
       <p>
         {{
           key === "channels"
@@ -68,6 +187,7 @@ function id(c) {
       </p>
       <article
         v-for="(c, i) in draft[key]"
+        v-show="key === 'channels' || matches(c)"
         :key="id(c)"
         @dragover.prevent
         @drop.prevent="drop(key, i)"
@@ -192,29 +312,49 @@ function id(c) {
           <label class="check"
             ><input type="checkbox" v-model="c.published" />Terbitkan</label
           >
+          <div class="roles">
+            <label
+              v-for="(r, n) in { 2: 'Siswa', 3: 'Tutor' }"
+              :key="n"
+              class="check"
+              ><input type="checkbox" v-model="c.roles" :value="Number(n)" />{{
+                r
+              }}</label
+            >
+          </div>
           <label
-            >Kategori<input v-model.trim="c.category" required maxlength="60"
-          /></label>
+            >Kategori<select v-model="c.category">
+              <option v-for="name in draft.categories" :key="name">
+                {{ name }}
+              </option>
+            </select></label
+          >
           <label
-            >Pertanyaan<input
-              v-model.trim="c.question"
-              required
-              maxlength="200"
+            >Pertanyaan<input v-model.trim="c.question" maxlength="200"
           /></label>
           <label
             >Jawaban<textarea
               rows="3"
               v-model.trim="c.answer"
-              required
               maxlength="2000"
             />
           </label>
+          <p>Gunakan **tebal** atau _miring_ untuk menekankan kata.</p>
+          <details>
+            <summary class="cursor-pointer py-2 font-bold">
+              Pratinjau FAQ
+            </summary>
+            <strong>{{ c.question }}</strong><FaqAnswer :text="c.answer" />
+          </details>
         </template>
       </article>
       <button
         type="button"
         class="add"
-        :disabled="draft[key].length >= (key === 'channels' ? 20 : 80)"
+        :disabled="
+          draft[key].length >= (key === 'channels' ? 20 : 80) ||
+          (key === 'faq' && !draft.categories.length)
+        "
         @click="add(key)"
       >
         <Plus :size="16" />Tambah {{ key === "channels" ? "kanal" : "FAQ" }}
