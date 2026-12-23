@@ -1,6 +1,8 @@
 <script setup>
 import { subjectCodes } from '~/utils/curriculum'
 import { useLearning, learningModes } from "~/composables/useLearning";
+import {useUserTryoutRecapStore} from '~/stores/api/userTryoutRecap'
+const recap=useUserTryoutRecapStore()
 import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { RefreshCw } from "lucide-vue-next";
 const props = defineProps({ context: String, target: Number });
@@ -50,7 +52,10 @@ const load = async () => {
   const d = await ask("summary");
   if (d) data.value = d;
 };
-onMounted(load);
+onMounted(()=>{
+  load()
+  if(!recap.isLoading&&!recap.summary) recap.fetchOverview()
+})
 </script>
 <template>
   <section
@@ -192,6 +197,7 @@ onMounted(load);
         >
         <NuxtLink v-if="focus" :to="link(focus, '/quiz')">Quiz Kilat</NuxtLink>
       </nav>
+      <NuxtLink to="/tryout-recap/planning">Pilihan jurusan <span v-if="recap.target?.program">· {{recap.target.program}}</span><span v-if="recap.target?.target_score">· Target {{recap.target.target_score}}</span></NuxtLink>
       <NuxtLink v-if="data.plan" to="/study-plan"
         >Jadwal {{ date(data.plan.start) }} · {{ data.plan.title }}</NuxtLink
       >
