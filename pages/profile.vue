@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectCodes } from '~/utils/curriculum'
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const publicSettings = useSupportSettingsStore();
 const profileEditable = computed(() => publicSettings.users.profile_edit_enabled !== false);
@@ -28,7 +29,7 @@ const password = reactive({ password_lama: '', password_baru: '', konfirmasi_pas
 const targetScore = ref<string | number>('');
 const choices = ref<{ campus_id: string; prodi_code: string }[]>([]);
 const programsByCampus = ref<Record<string, any[]>>({});
-const subtests = ['PU','PPU','PBM','PK','LBI','LBE','PM'];
+const subtests = subjectCodes;
 const filled = (value: any) => value === null || value === undefined || value === '' ? 'Belum diisi' : value;
 const date = (value: string) => value ? new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Belum diisi';
 

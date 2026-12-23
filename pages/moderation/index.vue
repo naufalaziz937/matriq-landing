@@ -1,4 +1,5 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Clock3, CircleCheck, CircleX, UsersRound, Search, Eye, Check, X, RefreshCw, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
@@ -17,7 +18,7 @@ const cards = computed(() => [
   { label:'Rejected',value:store.summary.rejected,icon:CircleX,tone:'bg-danger-soft text-danger-rose' },
   { label:'Total Submission Tutor',value:store.summary.total_tutor_submission,icon:UsersRound,tone:'bg-pale-blue text-primary-container' },
 ]);
-const subtests = ['PU','PPU','PBM','PK','LBI','LBE','PM'];
+const subtests = subjectCodes;
 const diff = { easy:'Mudah',medium:'Sedang',hard:'Sulit' };
 const levelLabel = item => ({ 1:'Fundamental', 2:'Intermediate', 3:'Advanced', 4:'Mastery' })[item.difficulty_level] || diff[item.difficulty] || '—';
 const statusLabel = { review:'Menunggu Review',active:'Aktif',rejected:'Ditolak' };

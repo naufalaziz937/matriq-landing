@@ -1,4 +1,5 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import { useLearning, learningModes } from "~/composables/useLearning";
 import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { RefreshCw } from "lucide-vue-next";
@@ -35,7 +36,7 @@ const label = computed(
     (focus.value?.topic || "campuran"),
 );
 const unseen = computed(() =>
-  ["PU", "PPU", "PBM", "PK", "LBI", "LBE", "PM"].filter(
+  subjectCodes.filter(
     (s) => !topics.value.some((t) => t.subject === s),
   ),
 );

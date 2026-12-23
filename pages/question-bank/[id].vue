@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectNames } from '~/utils/curriculum'
 import { computed, onMounted, ref, watch } from 'vue';
 import { ArrowLeft, Pencil, RefreshCw } from 'lucide-vue-next';
 import QuestionForm from '~/components/question-bank/QuestionForm.vue';
@@ -15,7 +16,7 @@ const loading = ref(false);
 const error = ref('');
 const isEditing = computed(() => route.query.edit === '1');
 const question = computed(() => bank.selectedQuestion);
-const subtests: Record<string, string> = { PU: 'Penalaran Umum', PPU: 'Pengetahuan dan Pemahaman Umum', PBM: 'Pemahaman Bacaan dan Menulis', PK: 'Pengetahuan Kuantitatif', LBI: 'Literasi Bahasa Indonesia', LBE: 'Literasi Bahasa Inggris', PM: 'Penalaran Matematika' };
+const subtests = subjectNames;
 const difficulty: Record<string, string> = { easy: 'Mudah', medium: 'Sedang', hard: 'Sulit', 1: 'Fundamental', 2: 'Intermediate', 3: 'Advanced', 4: 'Mastery' };
 
 async function loadQuestion() {

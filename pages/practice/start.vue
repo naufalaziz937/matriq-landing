@@ -1,4 +1,5 @@
 <script setup>
+import { activeCode, examCount, examMinutes, examSource, selectionYear, officialCount, lipReading } from '~/utils/curriculum'
 import { ArrowLeft, ArrowRight, BookOpen, BookOpenText, Brain, Calculator, Globe2, Lightbulb, Play, Shapes } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
 import { useStudentPage } from '~/composables/useStudentPage';
@@ -22,7 +23,7 @@ const illustrations = {
   PPU: [Lightbulb, 'yellow', 'Pahami makna kata dan hubungan gagasan.'],
   PBM: [BookOpenText, 'orange', 'Asah pemahaman bacaan dan penyuntingan.'],
   PK: [Calculator, 'blue', 'Pecahkan masalah bilangan dan operasi hitung.'],
-  LBI: [BookOpen, 'orange', 'Tafsirkan teks berbahasa Indonesia.'],
+  LIP: [BookOpen, 'orange', 'Tafsirkan bukti dan simpulkan isi bacaan.'],
   LBE: [Globe2, 'yellow', 'Pahami informasi dan ide dalam teks Inggris.'],
   PM: [Shapes, 'blue', 'Terapkan matematika dalam berbagai situasi.'],
 };
@@ -84,7 +85,7 @@ async function begin() {
 async function load() {
   const data = await store.fetchPracticeOverview();
   if (!data) return;
-  const code = String(route.params.code || route.query.subtest || '').toUpperCase();
+  const code = activeCode(String(route.params.code || route.query.subtest || ''));
   if(configuring.value&&!data.subtests.some(row=>row.code===code))return navigateTo('/practice/start',{replace:true});
   if (data.subtests.some(row => row.code === code)) await choose(code);
 }
@@ -101,9 +102,10 @@ onMounted(async () => {
 <template>
   <div class="learning-page space-y-4">
     <NuxtLink v-if="configuring" to="/practice/start" class="learning-action learning-action--quiet"><ArrowLeft class="size-4" /> Pilih subtes lain</NuxtLink>
-    <PageHero v-else title="Pilih subtes latihan" description="Pilih bidang yang ingin kamu latih, lalu atur topik, level, dan durasinya." mascot="thumbs">
+    <PageHero v-else title="Pilih subtes latihan" :description="`UTBK ${selectionYear} terdiri dari ${examCount} soal dalam ${examMinutes} menit. Untuk latihan, kamu bisa mengatur jumlah soal dan durasi sendiri.`" mascot="thumbs">
       <template #actions><NuxtLink to="/practice" class="learning-action learning-action--quiet"><ArrowLeft class="size-4" /> Practice Analytics</NuxtLink></template>
     </PageHero>
+    <a v-if="!configuring" :href="examSource" target="_blank" rel="noopener" class="inline-block font-bold text-blue-800 underline">Komponen UTBK menurut SNPMB</a>
     <p v-if="!ready || store.isLoading" class="learning-card motion-safe:animate-pulse" role="status"><MatriqLoader /></p>
     <div v-else-if="store.error && !store.subtests.length" class="learning-card space-y-2" role="alert">
       <p>{{ store.error }}</p><button class="learning-action learning-action--quiet" @click="load">Coba lagi</button>
@@ -119,11 +121,12 @@ onMounted(async () => {
           </span>
           <span class="text-sm font-extrabold">{{ row.code }} · {{ row.name }}</span>
           <span class="text-xs text-slate-600">{{ illustrations[row.code]?.[2] }}</span>
-          <span class="mt-auto flex w-full items-center justify-between gap-2 text-xs font-bold text-blue-800">{{ row.available_questions }} soal aktif <ArrowRight class="size-4" /></span>
+          <span class="mt-auto flex w-full items-center justify-between gap-2 text-xs font-bold text-blue-800">{{ row.available_questions }} soal aktif · {{officialCount[row.code]}} di UTBK <ArrowRight class="size-4" /></span>
         </button>
       </div>
       <section v-if="configuring && subject" ref="configuration" tabindex="-1" class="learning-card scroll-mt-20 space-y-4" aria-labelledby="practice-configuration">
         <h1 id="practice-configuration" class="flex items-center gap-3 text-xl font-extrabold"><component :is="illustrations[subject.code]?.[0] || BookOpen" class="size-9 shrink-0 rounded-xl bg-amber-300 p-1.5"/>{{ subject.name }} · {{subject.code}}</h1>
+        <p v-if="subject.code==='LIP'" class="text-sm text-slate-700">{{lipReading}}</p>
         <p v-if="store.error" role="alert" class="text-sm text-rose-700">{{ store.error }}</p>
         <form class="space-y-4" @submit.prevent="begin">
           <label class="block text-sm font-bold">Mode latihan

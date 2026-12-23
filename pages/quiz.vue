@@ -1,4 +1,5 @@
 <script setup>
+import { subjectNames, activeCode } from '~/utils/curriculum'
 import NotebookLink from '~/components/learning/NotebookLink.vue'
 const routeQuery=useRoute().query
 const KilatPrompt = defineAsyncComponent(
@@ -35,15 +36,7 @@ const lengths = [
   [20, "Tantangan"],
   [50, "Latihan lengkap"],
 ];
-const subjects = {
-  PU: "Penalaran Umum",
-  PPU: "Pengetahuan dan Pemahaman Umum",
-  PBM: "Pemahaman Bacaan dan Menulis",
-  PK: "Pengetahuan Kuantitatif",
-  LBI: "Literasi Bahasa Indonesia",
-  LBE: "Literasi Bahasa Inggris",
-  PM: "Penalaran Matematika",
-};
+const subjects = subjectNames
 function selectSubject(id) {
   filters.category = id;
   filters.topic = 0;
@@ -372,7 +365,7 @@ onMounted(() => {
   window.addEventListener("beforeunload", guard);
   act(async () => {
     await load();
-    const subject=nodes.value.find(n=>!n.parent&&n.name===routeQuery.subject)
+    const subject=nodes.value.find(n=>!n.parent&&n.name===activeCode(String(routeQuery.subject||'')))
     if(student.value&&subject){
       filters.category=subject.id
       filters.topic=nodes.value.find(n=>n.parent===subject.id&&n.name===routeQuery.topic)?.id||0

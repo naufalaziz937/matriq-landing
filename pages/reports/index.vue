@@ -1,4 +1,5 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { FileDown, FileSpreadsheet, RefreshCw, Search, Users, ClipboardList, BookOpenCheck, ListChecks, GraduationCap, ChartNoAxesCombined, Target, Flag } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
@@ -22,7 +23,7 @@ const input='min-w-0 w-full rounded-2xl border border-outline-variant bg-surface
 const active = computed(() => types.value.find(item => item.id===selected.value));
 const preferredFormat=computed(()=>settingsStore.settings?.system?.default_export_format || 'xlsx');
 const activeFilters = computed(() => Object.fromEntries((active.value?.filters || []).map(key => [key, filters[key]]).filter(([,value]) => value !== '' && value != null && value !== false)));
-const options = { role:[['','Semua role'],['1','Admin'],['2','Siswa'],['3','Tutor']],status:[['','Semua status'],['true','Aktif'],['false','Nonaktif']],subtest:[['','Semua subtes'],...['PU','PPU','PBM','PK','LBI','LBE','PM'].map(x=>[x,x])],difficulty:[['','Semua kesulitan'],['easy','Mudah'],['medium','Sedang'],['hard','Sulit']],statusQuestion:[['','Semua status'],...['draft','review','active','rejected'].map(x=>[x,x])] };
+const options = { role:[['','Semua role'],['1','Admin'],['2','Siswa'],['3','Tutor']],status:[['','Semua status'],['true','Aktif'],['false','Nonaktif']],subtest:[['','Semua subtes'],...subjectCodes.map(x=>[x,x])],difficulty:[['','Semua kesulitan'],['easy','Mudah'],['medium','Sedang'],['hard','Sulit']],statusQuestion:[['','Semua status'],...['draft','review','active','rejected'].map(x=>[x,x])] };
 const filterLabels={ role:'Role',status:'Status',province:'Provinsi',campus_id:'ID kampus',prodi_code:'Kode prodi',platform:'Platform',min_score:'Skor minimum',max_score:'Skor maksimum',subtest:'Subtes',category:'Kategori',difficulty:'Kesulitan',date_from:'Dari tanggal',date_to:'Sampai tanggal',include_answers:'Sertakan jawaban dan pembahasan',search:'Cari di laporan' };
 function request(path, options={}) { return $fetch(path,{baseURL:useRuntimeConfig().public.apiBase,headers:{Authorization:`Bearer ${auth.token}`},...options}); }
 async function loadCampuses() { try { const result=await request('/kampus',{query:{limit:500}}); campuses.value=result.data || []; } catch { campuses.value=[]; } }

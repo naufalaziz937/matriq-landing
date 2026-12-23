@@ -1,11 +1,12 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import { useLearning } from "~/composables/useLearning";
 const props = defineProps({ config: Object });
 const { busy, error, ask } = useLearning();
 const report = ref(),
   page = ref(0);
 const coverage = computed(() =>
-  ["PU", "PPU", "PBM", "PK", "LBI", "LBE", "PM"].map(
+  subjectCodes.map(
     (subject) =>
       report.value?.preview.find((s) => s.subject === subject) || {
         subject,

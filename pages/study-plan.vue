@@ -1,4 +1,5 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import LearningFocus from '~/components/learning/LearningFocus.vue'
 function suggest(activity){
   openForm();
@@ -31,7 +32,7 @@ const typeLabels = { practice: 'Latihan Soal', review: 'Review', tryout_recap: '
 const typeColors = { practice: 'bg-orange-100 text-orange-700', review: 'bg-purple-100 text-purple-700', tryout_recap: 'bg-emerald-100 text-emerald-700', target: 'bg-blue-100 text-blue-700', milestone: 'bg-rose-100 text-rose-700', personal: 'bg-slate-100 text-slate-700' };
 const typeLabel = type => type === 'material' ? 'Belajar Mandiri' : typeLabels[type] || 'Aktivitas';
 const typeTone = type => type === 'material' ? typeColors.personal : typeColors[type] || typeColors.personal;
-const subtests = ['PU', 'PPU', 'PBM', 'PK', 'LBI', 'LBE', 'PM'];
+const subtests = subjectCodes;
 const dateKey = date => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const today = () => dateKey(new Date());
 const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);

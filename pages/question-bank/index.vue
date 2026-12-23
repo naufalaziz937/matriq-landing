@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectOptions } from '~/utils/curriculum'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   AlertCircle, BookOpenCheck, ChevronLeft, ChevronRight, CircleCheck, Clock3,
@@ -31,15 +32,7 @@ const bulkDialog = ref<{ selection: 'ids' | 'filter' | 'all'; count: number } | 
 const confirmationText = ref('');
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-const subtests = [
-  { code: 'PU', label: 'Penalaran Umum' },
-  { code: 'PPU', label: 'Pengetahuan dan Pemahaman Umum' },
-  { code: 'PBM', label: 'Pemahaman Bacaan dan Menulis' },
-  { code: 'PK', label: 'Pengetahuan Kuantitatif' },
-  { code: 'LBI', label: 'Literasi Bahasa Indonesia' },
-  { code: 'LBE', label: 'Literasi Bahasa Inggris' },
-  { code: 'PM', label: 'Penalaran Matematika' },
-];
+const subtests = subjectOptions;
 const summaryCards = computed(() => [
   { label: 'Total Soal', value: bank.summary.total, icon: LibraryBig, tone: 'bg-pale-blue text-primary-container' },
   { label: 'Soal Aktif', value: bank.summary.active, icon: CircleCheck, tone: 'bg-success-soft text-success-emerald' },

@@ -1,4 +1,5 @@
 <script setup>
+import { subjectCodes } from '~/utils/curriculum'
 import { useAuthStore } from '~/stores/api/auth'
 definePageMeta({ layout: 'default' })
 const auth = useAuthStore()
@@ -20,7 +21,7 @@ const remaining = ref(0)
 let deadline = 0
 let timer
 const date = value => new Date(value).toLocaleString('id-ID')
-const codes = ['PU','PPU','PBM','PK','LBI','LBE','PM']
+const codes = subjectCodes
 const api = (path, method='GET', body, query) => $fetch(path, {
   baseURL, method, body, query, retry:0, timeout:15000,
   headers:{ Authorization:'Bearer '+auth.token }

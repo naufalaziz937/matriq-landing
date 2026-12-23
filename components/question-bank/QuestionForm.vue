@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectOptions } from '~/utils/curriculum'
 import { reactive, ref, watch } from 'vue';
 import { useQuestionDependenciesStore } from '~/stores/api/questionDependencies';
 import { useQuestionBankStore } from '~/stores/api/questionBank';
@@ -10,12 +11,7 @@ const error = ref('');
 const dependencies = useQuestionDependenciesStore();
 const bank=useQuestionBankStore();
 const hydrating = ref(false);
-const subtests = [
-  { code: 'PU', label: 'Penalaran Umum' }, { code: 'PPU', label: 'Pengetahuan dan Pemahaman Umum' },
-  { code: 'PBM', label: 'Pemahaman Bacaan dan Menulis' }, { code: 'PK', label: 'Pengetahuan Kuantitatif' },
-  { code: 'LBI', label: 'Literasi Bahasa Indonesia' }, { code: 'LBE', label: 'Literasi Bahasa Inggris' },
-  { code: 'PM', label: 'Penalaran Matematika' },
-];
+const subtests = subjectOptions;
 const keys = ['A', 'B', 'C', 'D', 'E'];
 const form = reactive({
   subtest: '', category_id: '' as string | number, difficulty: 'medium', difficulty_level: 2, question: '',
