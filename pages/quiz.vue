@@ -385,7 +385,8 @@ onBeforeUnmount(() => {
   window.removeEventListener("online", online);
   window.removeEventListener("beforeunload", guard);
 });
-onBeforeRouteLeave(() => {
+onBeforeRouteLeave((to) => {
+  if (auth.loggingOut || to.path === "/faq") return;
   if (free.value) return;
   if (run.value && !run.value.done) {
     paused.value = true;

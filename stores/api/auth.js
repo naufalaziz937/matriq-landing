@@ -5,6 +5,8 @@ export const useAuthStore = defineStore("auth", () => {
   const token = ref(null);
 
   const isLoading = ref(false);
+  const loggingOut = ref(false);
+  const logoutWarning = ref("");
   const error = ref("");
   const isAuthInitialized = ref(false);
 
@@ -41,6 +43,7 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function saveAuth(data) {
+    if (loggingOut.value) return;
     checkedToken = null;
     restoreFailed.value = false;
     token.value = data?.token || null;
@@ -160,6 +163,7 @@ export const useAuthStore = defineStore("auth", () => {
     checkedToken = null;
   }
   function fetchCurrentUser() {
+    if (loggingOut.value) return Promise.resolve(user.value);
     const savedToken = getSavedToken();
     if (!savedToken) return Promise.resolve(null);
     if (checkedToken === savedToken && user.value) return Promise.resolve(user.value);
@@ -370,6 +374,7 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function restoreAuth() {
+    if (loggingOut.value) return false;
     if (!import.meta.client) return false;
     if (isAuthInitialized.value) return isAuthenticated.value;
     if (restorePromise) return restorePromise;
@@ -403,8 +408,12 @@ export const useAuthStore = defineStore("auth", () => {
   // ======================================================
 
   async function logout() {
+    if (loggingOut.value) return;
+    const router = useRouter();
     const baseURL = getApiBase();
-    clearSession();
+    loggingOut.value = true;
+    logoutWarning.value = "";
+    const identity = user.value?.user_id;
     const revoke = () => $fetch('/auth/logout', {
       baseURL, credentials: 'include', method: 'POST', retry: 0, timeout: 6000,
       headers: { 'X-Matriq-CSRF': '1' },
@@ -413,8 +422,25 @@ export const useAuthStore = defineStore("auth", () => {
       if (navigator.locks) await navigator.locks.request('matriq-session', revoke);
       else await revoke();
     } catch {
-      error.value = 'Sesi lokal ditutup. Server tidak dapat dihubungi.';
+      logoutWarning.value = 'Kamu sudah keluar di perangkat ini. Server belum mengonfirmasi penutupan sesi. Masuk kembali dan ulangi logout saat koneksi stabil.';
     }
+    // Keep the mounted profile intact until the login page takes over.
+    localStorage.removeItem("user");
+    localStorage.removeItem("justLoggedIn");
+    localStorage.removeItem("kilat:" + identity);
+    localStorage.removeItem("token");
+    try {
+      await router.replace("/login");
+    } finally {
+      if (router.currentRoute.value.path !== "/login") window.location.replace("/login");
+    }
+  }
+
+  function finishLogout() {
+    if (!loggingOut.value) return;
+    clearSession();
+    isLoading.value = false;
+    loggingOut.value = false;
   }
 
   function clearSession() {
@@ -439,6 +465,9 @@ export const useAuthStore = defineStore("auth", () => {
   return {
     user,
     token,
+    loggingOut,
+    logoutWarning,
+    finishLogout,
     isLoading,
     error,
     isAuthInitialized,

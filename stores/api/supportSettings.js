@@ -17,6 +17,7 @@ export const useSupportSettingsStore = defineStore('supportSettings', {
   actions: {
     async fetchOnce(force = false) {
       const auth = useAuthStore();
+      if (auth.loggingOut) return;
       const token = auth.token || null;
       if (this.isLoading || (!force && this.loaded && this.token === sessionIdentity(token) && Date.now() - this.fetchedAt < 30000)) return;
       if (sessionIdentity(token) !== this.token) this.data = {};

@@ -131,6 +131,7 @@
               type="button"
               class="w-full flex items-center gap-2 p-2 rounded-xl text-red-600 hover:bg-red-50 transition-colors"
               @click="handleLogout"
+              :disabled="authStore.loggingOut"
             >
               <LogOut class="w-4 h-4" /> Logout
             </button>
@@ -155,7 +156,6 @@ import {
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
-import { useNotificationsStore } from "~/stores/api/notifications";
 import { canAccessPage, getRoleLabel, getMenuByRole } from "~/utils/roles";
 import NotificationPopover from "~/components/layout/NotificationPopover.vue";
 
@@ -220,7 +220,6 @@ function openFirstMatch() {
   clearSearch();
 }
 const dashboardStore = useUserDashboardStore();
-const notificationsStore = useNotificationsStore();
 const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0));
 const displayRole = computed(() => getRoleLabel(role.value));
 const displayClass = computed(() => currentUser.value?.profile?.kelas || currentUser.value?.class_level || "");
@@ -237,10 +236,9 @@ function clearSearch() {
 }
 
 async function handleLogout() {
+  if (authStore.loggingOut) return;
   showProfileMenu.value = false;
   await authStore.logout();
-  notificationsStore.reset();
-  await navigateTo("/login");
 }
 
 watch(profilePhoto, () => {
@@ -250,7 +248,7 @@ watch(profilePhoto, () => {
 onMounted(async () => {
   await authStore.restoreAuth();
 
-  if (authStore.isAuthenticated) {
+  if (authStore.isAuthenticated && !authStore.loggingOut) {
     if (role.value === 2 && route.path !== '/dashboard' && !dashboardStore.stats) await dashboardStore.fetchUserDashboard();
   }
 });

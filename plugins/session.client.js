@@ -4,6 +4,19 @@ import { useAuthStore } from '~/stores/api/auth'
 // Nuxt $fetch and binary downloads share the same browser transport.
 export default defineNuxtPlugin((nuxt) => {
   const auth = useAuthStore(nuxt.$pinia)
+  const stores = new Set()
+  nuxt.$pinia.use(({store, options}) => {
+    if (options.state && store.$id !== 'auth') stores.add(store)
+  })
+  let lifetime = new AbortController()
+  watch(() => auth.loggingOut, active => {
+    if (active) {
+      lifetime.abort()
+      return
+    }
+    for (const store of stores) store.$reset()
+    lifetime = new AbortController()
+  }, {flush:'sync'})
   const api = new URL(useRuntimeConfig().public.apiBase, location.origin).href
   const send = window.fetch.bind(window)
   let refreshing
@@ -12,6 +25,7 @@ export default defineNuxtPlugin((nuxt) => {
     : task()
 
   function expire(token) {
+    if (auth.loggingOut) return
     if (localStorage.getItem('token') !== token) return
     auth.clearSession()
     if (!['/login', '/register', '/about'].includes(location.pathname)) {
@@ -47,14 +61,35 @@ export default defineNuxtPlugin((nuxt) => {
     const headers = new Headers(options.headers || (request instanceof Request ? request.headers : undefined))
     const value = headers.get('Authorization')
     if (!value?.startsWith('Bearer ')) return send(request, options)
+    const session = lifetime.signal
+    // Defer cancellation handlers until the protected view has unmounted.
+    const discard = async () => {
+      if (auth.loggingOut) await new Promise(resolve => {
+        const stop = watch(() => auth.loggingOut, active => {
+          if (!active) { stop(); resolve() }
+        }, {flush:'post'})
+      })
+      throw new DOMException('Sesi ditutup', 'AbortError')
+    }
+    if (session.aborted) return discard()
     let token = value.slice(7)
     const decoded = claims(token)
     if (decoded?.sid && decoded.exp * 1000 <= Date.now() + 30000) {
       token = await rotate(token)
+      if (session.aborted) return discard()
       if (!token) throw new Error('Sesi sudah berakhir')
       headers.set('Authorization', 'Bearer ' + token)
     }
-    const response = await send(request, { ...options, headers })
+    const caller = options.signal || (request instanceof Request && request.signal)
+    const signal = caller ? AbortSignal.any([session,caller]) : session
+    let response
+    try {
+      response = await send(request, { ...options, headers, signal })
+    } catch (error) {
+      if (session.aborted) return discard()
+      throw error
+    }
+    if (session.aborted) return discard()
     if (response.status === 401 && decoded?.sid) expire(token)
     return response
   }

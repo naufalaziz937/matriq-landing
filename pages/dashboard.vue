@@ -339,6 +339,7 @@ function handleSkipOnboarding() {
 // ======================================================
 
 onMounted(async () => {
+  if (authStore.loggingOut) return;
   handleLayoutQuery();
 
   if (!authStore.isAuthenticated || !authStore.user) {

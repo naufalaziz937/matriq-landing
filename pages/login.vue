@@ -39,6 +39,12 @@ const formError = ref("");
 const successMessage = ref("");
 
 onMounted(() => {
+  if (authStore.loggingOut) {
+    formError.value = authStore.logoutWarning;
+    authStore.logoutWarning = "";
+    clearNuxtData();
+    authStore.finishLogout();
+  }
   if (route.query.registered === "1") {
     successMessage.value =
       "Akun berhasil dibuat! Silakan masuk dengan email dan kata sandi Anda.";

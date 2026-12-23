@@ -8,6 +8,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return;
 
   const authStore = useAuthStore();
+  if (authStore.loggingOut) {
+    if (to.path !== "/login") return abortNavigation();
+    return;
+  }
   authStore.beginNavigation();
   const authenticated = await authStore.restoreAuth();
 
