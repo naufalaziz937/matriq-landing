@@ -72,6 +72,19 @@ export const sections = [
     ]
   },
   {
+    id: 'intelligence', label: 'Belajar adaptif', icon: 'SlidersHorizontal',
+    fields: [
+      { key:'live', label:'Terbitkan tes diagnostik', setting:'general.learning_live', type:'boolean', value:false, help:'Setiap versi memerlukan kuota penuh di tujuh subtes.' },
+      ...[
+        ['short','Tes singkat',1,1,4,'Soal per subtes'],
+        ['full','Tes lengkap',5,2,12,'Soal per subtes'],
+        ['threshold','Ambang penguasaan',80,65,95,'Persen benar setelah minimal lima soal berbeda'],
+        ['days','Review pertama',1,1,7,'Hari setelah kesalahan'],
+        ['daily','Target harian awal',10,1,50,'Jumlah soal jika siswa belum punya target']
+      ].map(([key,label,value,min,max,hint])=>({key,label,value,min,max,help:hint+' ('+min+'–'+max+').',type:'number',setting:'general.learning_'+key}))
+    ]
+  },
+  {
     "id": "academic",
     "label": "UTBK & Akademik",
     "icon": "CalendarDays",

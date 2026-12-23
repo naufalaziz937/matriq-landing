@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Settings, Headphones, CalendarDays, Wrench, Megaphone, SlidersHorizontal, Server, Search } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
 import { sections } from '~/utils/settingsPreviewFields';
+import LearningReport from '~/components/learning/LearningReport.vue'
 import { useAdminSettingsStore } from '~/stores/api/adminSettings';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 import MediaLibrary from './MediaLibrary.vue';
@@ -281,6 +282,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <SupportDial v-if="values.enabled" preview :items="values.channels.filter(c=>c.kind!=='FAQ'||values.faqEnabled)" :faq="values.faq" :name="values.name"/>
             <p v-else>Tombol bantuan dinonaktifkan.</p>
           </div>
+          <LearningReport v-else-if="tab==='intelligence'" :config="values"/>
           <div v-else-if="tab === 'academic'" class="mt-3 grid gap-2 text-sm">
             <div class="flex flex-wrap gap-2"><button v-for="state in ['Sekarang','Sebelum','Hari ujian','Sesudah']" :key="state" type="button" :class="[button, example === state ? 'ring-2 ring-blue-700' : '']" :aria-pressed="example === state" @click="example = state">{{ state }}</button></div>
             <div v-if="values.enabled" class="rounded-xl bg-white p-3">

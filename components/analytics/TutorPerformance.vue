@@ -1,4 +1,5 @@
 <script setup>
+import LearningReport from '~/components/learning/LearningReport.vue'
 import { computed, ref, watch } from 'vue'
 import LineChart from '~/components/analytics/LineChart.vue'
 import { useTutorInsightsStore } from '~/stores/api/tutorInsights'
@@ -26,6 +27,7 @@ const cards = computed(() => {
 
 <template>
   <section class="mt-5 min-w-0 space-y-4">
+    <LearningReport v-if="!insights"/>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="font-title-md text-title-md">Hasil latihan dan tryout siswa</h2>
       <select v-app-select v-model="period" aria-label="Periode latihan dan tryout" class="rounded-xl border border-soft-blue bg-white p-2 text-sm">
