@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlanningAdmin from '~/components/learning/PlanningAdmin.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
   AlertCircle, Building2, Check, ChevronLeft, ChevronRight, GraduationCap,
@@ -148,6 +149,7 @@ onMounted(async () => {
 
 <template>
   <div v-if="ready" class="mx-auto w-full max-w-[1536px] min-w-0 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pb-10">
+    <PlanningAdmin />
     <header class="mb-5 flex flex-wrap items-center justify-between gap-4"><div><h1 class="font-headline-md text-headline-md text-on-surface">Kampus &amp; Prodi</h1><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Kelola master data kampus PTN dan program studi.</p></div><button v-if="canAccessPage(authStore.user?.role, 'campuses.create')" type="button" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700" @click="openCreateCampus"><Plus class="h-4 w-4" />Tambah Kampus</button></header>
     <AdminMetricGrid :items="cards" :loading="store.isLoading" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan kampus dan prodi" />
     <p v-if="notice" role="status" class="mb-4 flex items-center gap-2 rounded-2xl bg-success-soft px-4 py-3 font-body-sm text-body-sm text-success-emerald"><Check class="h-4 w-4" />{{ notice }}</p><p v-if="actionError && !showCampusForm && !showProgramForm" role="alert" class="mb-4 flex items-center gap-2 rounded-2xl bg-danger-soft px-4 py-3 font-body-sm text-body-sm text-danger-rose"><AlertCircle class="h-4 w-4" />{{ actionError }}</p>
