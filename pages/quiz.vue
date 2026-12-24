@@ -1193,8 +1193,14 @@ onBeforeRouteLeave((to) => {
     grid-column: 1/-1;
   }
   .kilat .shelf .actions {
-    flex-direction: column;
+    grid-column: 1/-1;
+    justify-content: start;
+    padding-right: 42px;
   }
+}
+@media(max-width:1023px){
+ .kilat{padding-bottom:100px}
+ .kilat button{scroll-margin-block:72px 180px}
 }
 .kilat .panel {
   display: grid;

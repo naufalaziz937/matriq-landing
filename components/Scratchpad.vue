@@ -71,6 +71,8 @@ async function toggle(){
 .scratch{position:fixed;z-index:80;background:white;color:#142c51;bottom:0;right:0;width:100%;padding:.6rem .75rem max(.75rem,env(safe-area-inset-bottom));border:var(--ink-line);border-radius:1rem 1rem 0 0;max-height:62dvh;overflow:auto;overscroll-behavior:contain}
 .scratch :is(button,input,select){display:grid;place-items:center;border:1px solid #97a7be;border-radius:.6rem;min-width:44px;height:44px}
 .scratch input[type=range]{width:100px}
+.scratch select{min-width:76px}
+@media(max-width:1099px){body:has(.scratch:not([style*="display: none"])) main.member-ui{padding-bottom:65dvh}}
 .scratch button[aria-pressed=true]{background:#ffda55}
 .scratch button:disabled{opacity:.45}
 .scratch canvas{display:block;width:min(100%,48dvh);margin:.45rem auto 0;touch-action:none;cursor:crosshair;background-size:20px 20px;outline:1px solid #a0b2cc}
