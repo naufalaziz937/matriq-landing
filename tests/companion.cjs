@@ -51,6 +51,7 @@ async function run(){
  await h.locator('button[aria-pressed="false"]').filter({hasText:'Simpan ke koleksi'}).waitFor()
  await btn(h,'Simpan ke koleksi').waitFor()
  await h.getByRole('link',{name:'Koleksi Saya'}).first().click()
+ await btn(h,'Kamus').click()
  await h.getByText('Belum ada hasil.',{exact:false}).waitFor()
  await h.getByRole('link',{name:'Matriq Focus'}).first().click()
  await h.getByRole('timer').waitFor()
@@ -120,6 +121,7 @@ async function run(){
  await btn(h,'Bersihkan').click()
  assert.equal(await img(),blank)
  await btn(h,'Tutup coretan').click()
+ if(await btn(h,'Hapus dari koleksi').isVisible())await btn(h,'Hapus dari koleksi').click()
  await btn(h,'Simpan ke koleksi').click()
  await btn(h,'Hapus dari koleksi').waitFor()
  await page.getByRole('button',{name:/^A\s*4$/}).click()
@@ -169,6 +171,41 @@ async function run(){
  await btn(p,'Unduh template').click()
  assert.match((await download).suggestedFilename(),/xlsx$/)
  await shot(p,role)
+ if(role==='tutor'){
+   await btn(p,'Tambah rumus').click()
+   await p.getByLabel('Kategori').last().selectOption('Bangun datar')
+   for(const [label,value] of Object.entries({'Judul':'Luas persegi uji','Notasi':'L = s²','Penjelasan':'Kuadratkan panjang sisi.','Variabel':'s panjang sisi','Syarat':'Persegi','Kesalahan umum':'Menghitung keliling','Contoh':'Sisi 3 cm','Penyelesaian':'3 × 3 = 9 cm²'})){
+     await p.getByLabel(label,{exact:true}).fill(value)
+   }
+   await btn(p,'Simpan draf').click()
+   await p.getByText('Draf tersimpan.').waitFor()
+   await btn(p,'Buka Luas persegi uji').click()
+   await btn(p,'Ajukan').click()
+   await p.getByText('Perubahan tersimpan.').waitFor()
+ }else{
+   const query=p.waitForResponse(r=>r.url().endsWith('/reference')&&r.request().postData()?.includes('persegi uji'))
+   await p.getByRole('searchbox').last().fill('persegi uji')
+   await query
+   await btn(p,'Buka Luas persegi uji').click()
+   await btn(p,'Terbitkan').click()
+   await p.getByText('Perubahan tersimpan.').waitFor()
+   const excel=p.waitForEvent('download')
+   await p.getByRole('button',{name:/Ekspor XLSX/}).click()
+   const book=await excel
+   await h.goto(base+'/tools?tab=formula')
+   await h.getByRole('searchbox').last().fill('persegi uji')
+   await btn(h,'Buka Luas persegi uji').waitFor()
+   await btn(p,'Buka Luas persegi uji').click()
+   p.on('dialog',d=>d.accept())
+   await btn(p,'Hapus').click()
+   await p.getByText(/Belum ada materi/).waitFor()
+   await p.locator('input[type=file]').setInputFiles({name:'rumus.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:require('node:fs').readFileSync(await book.path())})
+   await btn(p,'Impor 1 draf').click()
+   await p.getByText('Draf tersimpan.').waitFor()
+   await btn(p,'Buka Luas persegi uji').click()
+   await btn(p,'Hapus').click()
+   await p.getByText(/Belum ada materi/).waitFor()
+ }
  }
  assert.deepEqual(errors,[])
  console.log('Study companion browser checks passed')
