@@ -87,8 +87,8 @@ async function change(op,params){
  if(op==='report'){reason.value='';return}
  resetCat();draft.value=null;item.value=null;q.id=0;q.category='';await load()
 }
-function imported(subject){
- Object.assign(q,{subject,search:'',status:'draft',category:'',lip_group:'',level:'',id:0})
+function imported(subject,status='draft'){
+ Object.assign(q,{subject,search:'',status,category:'',lip_group:'',level:'',id:0})
  item.value=null
  resetCat()
  load()

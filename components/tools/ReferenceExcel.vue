@@ -14,6 +14,8 @@ const {call,busy,error}=usePlanning('reference')
 const query=reactive({subject:props.subject,category:'',status:'',kind:props.kind})
 const categories=computed(()=>props.topics.filter(t=>(t.kind==='formula')===(props.kind==='formula')&&(!query.subject||t.subject===query.subject)))
 const total=ref(null),part=ref(0),report=ref(null),saved=ref(0)
+const published=ref(0)
+const activeCount=computed(()=>props.kind==='formula'?report.value?.rows.filter(row=>row.status==='live').length||0:0)
 const size=computed(()=>Math.min(200,Math.max(0,total.value-200*part.value)))
 const blocked=computed(()=>busy.value||report.value&&(!report.value.valid||report.value.errors.length>0))
 async function count(){
@@ -43,7 +45,8 @@ async function process(file){
  const n=await call('import',{kind:props.kind},file)
  if(n){
    saved.value=n
-   emit('imported',report.value.rows[0].subject)
+   published.value=activeCount.value
+   emit('imported',report.value.rows[0].subject,published.value===n?'live':published.value?'':'draft')
    report.value=null
  }
 }
@@ -98,7 +101,10 @@ async function process(file){
     <template #review>
       <div v-if="busy" class="grid min-h-16 place-items-center"><MatriqLoader/></div>
       <p v-if="error" role="alert" class="break-words rounded-xl bg-danger-soft p-3 text-sm text-danger-rose">{{error}}</p>
-      <p v-if="saved" role="status" class="rounded-xl bg-success-soft p-4 font-bold">{{saved}} materi berhasil diimpor sebagai draf.</p>
+      <p v-if="saved" role="status" class="rounded-xl bg-success-soft p-4 font-bold">
+        {{saved}} materi berhasil diimpor. {{published}} terbit dan {{saved-published}} tersimpan sebagai draf.
+      </p>
+      <p v-else-if="kind==='formula'&&!report" class="text-sm">Admin dapat mengisi kolom status dengan active untuk langsung menerbitkan materi. Gunakan draft atau kosongkan untuk menyimpan draf. Tutor perlu mengajukan draf untuk ditinjau.</p>
       <div v-if="report" class="space-y-3 text-sm [overflow-wrap:anywhere]">
         <p role="status" class="rounded-xl bg-pale-blue p-3 font-bold">{{report.valid}} valid · {{report.total-report.valid}} bermasalah · {{report.skipped}} contoh dilewati</p>
         <p v-if="!report.total">Belum ada materi untuk diimpor. Isi baris baru dengan aksi IMPORT.</p>
@@ -106,9 +112,10 @@ async function process(file){
           <strong>Perbaiki file, lalu unggah kembali.</strong>
           <p v-for="(e,i) in report.errors" :key="i">Baris {{e.row}}, kolom {{e.column}} · {{e.message}}</p>
         </div>
+        <p v-else-if="activeCount" class="font-bold">{{activeCount}} materi akan langsung terbit dan {{report.valid-activeCount}} akan disimpan sebagai draf.</p>
         <p v-else-if="report.valid">Semua materi masuk sebagai draf baru. Materi lama tetap tersimpan.</p>
         <details v-for="x in report.rows" :key="x._row" class="border-b border-soft-blue pb-2">
-          <summary class="cursor-pointer font-bold">{{x._row}} · {{x.subject}} · {{x.title}}</summary>
+          <summary class="cursor-pointer font-bold">{{x._row}} · {{x.subject}} · {{x.title}}<span v-if="kind==='formula'"> · {{x.status==='live'?'Terbit':'Draf'}}</span></summary>
           <Entry :row="x"/>
         </details>
       </div>
@@ -119,7 +126,7 @@ async function process(file){
       <BankAction v-else-if="exporting" primary :disabled="busy||!size" @click="download()"><Download class="size-4"/>Ekspor</BankAction>
       <BankAction v-else-if="report&&blocked&&!busy" primary @click="reset">Ganti file</BankAction>
       <BankAction v-else primary :disabled="!file||blocked" @click="process(file)">
-        <Upload v-if="report" class="size-4"/><FileCheck2 v-else class="size-4"/>{{report?'Impor '+report.valid+' draf':'Validasi file'}}
+        <Upload v-if="report" class="size-4"/><FileCheck2 v-else class="size-4"/>{{report?(activeCount?'Impor dan terbitkan '+activeCount+' materi':'Impor '+report.valid+' draf'):'Validasi file'}}
       </BankAction>
     </template>
   </ImportQuestionsModal>

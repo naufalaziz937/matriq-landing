@@ -114,6 +114,32 @@ sys.stdout.buffer.write(out.getvalue())
  await p.getByText('Penjelasan setelah revisi',{exact:true}).waitFor()
  await btn(p,'Kembali ke daftar').click()
  await remove(p,title)
+ if(kind==='formula'){
+   const activeTitle=title+' active'
+   const active=execFileSync('python',['-c',`
+import sys,io,openpyxl
+b=openpyxl.load_workbook(io.BytesIO(sys.stdin.buffer.read()))
+s=b.worksheets[0]
+assert {'PPU','PBM','LIP','LBE'} <= {row[0] for row in b['Kategori'].values}
+s['B2']='LIP'
+s['D2']='SAINTEK · Sains dan Teknologi'
+s['E2']=sys.argv[1]
+s['X2']='active'
+out=io.BytesIO()
+b.save(out)
+sys.stdout.buffer.write(out.getvalue())
+`,activeTitle],{input:buffer})
+   await open()
+   await validate(p,active)
+   if(role==='admin'){
+     await btn(p,'Impor dan terbitkan 1 materi').click()
+     await btn(p,'Selesai').click()
+     await remove(p,activeTitle)
+   }else{
+     await modal.getByText(/kolom status/).waitFor()
+     await btn(p,'Batal').click()
+   }
+ }
  console.log('PASS',role,kind,'templates, preview, edit, count, filters, duplicate, reimport')
  }
  await p.context().close()
