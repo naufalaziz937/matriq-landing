@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialLabel } from '~/utils/lip'
 import { ref, computed } from "vue";
 import {
   X,
@@ -362,7 +363,7 @@ function reset() {
                 <span>{{ row.data?.subtest || '—' }} · Level {{ row.data?.difficulty_level || '—' }}</span>
                 <span :class="row.status === 'valid' ? 'bg-success-soft' : 'bg-danger-soft'" class="rounded-full px-2 py-1">{{ row.status === 'valid' ? 'Valid' : 'Error' }}</span>
               </div>
-              <p>{{ row.data?.category || '—' }}</p>
+              <p>{{ row.data?.category ? materialLabel(row.data.subtest || '', row.data.category) : '—' }}</p>
               <details v-if="row.data?.question"><summary class="cursor-pointer font-semibold text-blue-800">Lihat pertanyaan</summary><p class="mt-1 whitespace-pre-wrap">{{ row.data.question }}</p>
                 <template v-if="row.status==='valid'">
                   <p v-if="row.data.options?.[0]?.labels">{{row.data.options[0].labels.join(' / ')}}</p>

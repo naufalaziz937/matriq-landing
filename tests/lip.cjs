@@ -63,6 +63,13 @@ async function run(){
   assert.equal(await page.locator('form select option').filter({hasText:/^Pendidikan$/}).count(),0)
   await shot(page,'lip-form-'+page.viewportSize().width)
  }
+ const tutor=await login(b,'tutor',390)
+ await tutor.goto(base+'/my-questions')
+ await pick(tutor,'Filter subtes','Literasi Ilmu Pengetahuan')
+ await pick(tutor,'Kelompok LIP','Soshum · Sosial dan Humaniora')
+ await tutor.getByLabel('Cari soal saya').fill('Tinjau bacaan LIP')
+ await tutor.getByText('Tidak ada soal yang cocok').waitFor()
+ await shot(tutor,'lip-tutor-filter')
  const u=await login(b,'siswa',360)
  await u.goto(base+'/practice/configure/LIP')
  await u.getByRole('button',{name:/Soshum 2 soal aktif/}).click()

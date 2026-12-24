@@ -2,7 +2,6 @@
 import LipSelect from '~/components/question-bank/LipSelect.vue'
 
 import { lipGroup, lipTopic } from '~/utils/lip'
-const group = ref('')
 import Answer from '~/components/practice/Answer.vue'
 import RichText from '~/components/practice/RichText.vue'
 import { subjectOptions } from '~/utils/curriculum'
@@ -16,6 +15,7 @@ const emit = defineEmits<{ (e: 'submit', payload: Record<string, any>): void }>(
 const error = ref('');
 const dependencies = useQuestionDependenciesStore();
 const bank=useQuestionBankStore();
+const group = ref('')
 const hydrating = ref(false);
 const subtests = subjectOptions;
 const keys = ['A', 'B', 'C', 'D', 'E'];
@@ -81,9 +81,9 @@ function submit() {
         <select v-app-select v-model="form.subtest" required class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"><option value="" disabled>Pilih subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">{{form.subtest==='LIP'?'Kelompok bacaan':'Kategori/Topik'}}
-        <LipSelect v-if="form.subtest==='LIP'" v-model="group" class="mt-1" @update:model-value="form.category_id=''" />
+        <LipSelect v-if="form.subtest==='LIP'" :review="group==='UNCLASSIFIED'" v-model="group" class="mt-1" @update:model-value="form.category_id=''" />
         <span v-if="form.subtest==='LIP'" class="mt-3 block">Topik materi</span>
-        <select v-app-select v-model="form.category_id" required :disabled="!form.subtest || (form.subtest==='LIP' && !group) || dependencies.isLoadingCategories" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-60"><option value="" disabled>{{ !form.subtest ? 'Pilih subtes terlebih dahulu' : (dependencies.isLoadingCategories || dependencies.categories.length) ? 'Pilih kategori' : 'Belum ada kategori untuk subtes ini.' }}</option><option v-for="item in dependencies.categories.filter(c => form.subtest!=='LIP' || lipGroup(c.name)===group)" :key="item.id" :value="item.id">{{ form.subtest==='LIP'?lipTopic(item.name):item.name }}</option></select><MatriqLoader v-if="dependencies.isLoadingCategories" size="small" label="Memuat kategori" />
+        <select v-app-select v-model="form.category_id" :aria-label="form.subtest==='LIP'?'Topik materi':'Kategori soal'" required :disabled="!form.subtest || (form.subtest==='LIP' && !group) || dependencies.isLoadingCategories" class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-60"><option value="" disabled>{{ !form.subtest ? 'Pilih subtes terlebih dahulu' : (dependencies.isLoadingCategories || dependencies.categories.length) ? 'Pilih kategori' : 'Belum ada kategori untuk subtes ini.' }}</option><option v-for="item in dependencies.categories.filter(c => form.subtest!=='LIP' || lipGroup(c.name)===group)" :key="item.id" :value="item.id">{{ form.subtest==='LIP'?lipTopic(item.name):item.name }}</option></select><MatriqLoader v-if="dependencies.isLoadingCategories" size="small" label="Memuat kategori" />
         <span v-if="dependencies.categoryError" class="mt-1 block text-xs text-danger-rose">{{ dependencies.categoryError }}</span>
       </label>
       <label class="font-label-sm text-label-sm text-on-surface">Tingkat Kesulitan
