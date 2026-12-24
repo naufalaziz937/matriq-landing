@@ -1,4 +1,8 @@
 <script setup>
+import Answer from '~/components/practice/Answer.vue'
+import RichText from '~/components/practice/RichText.vue'
+import {describeAnswer} from '~/utils/response'
+const mixed=ref('')
 import Scratchpad from '~/components/Scratchpad.vue'
 import { useLearning, learningModes } from "~/composables/useLearning";
 import { useStudentPage } from "~/composables/useStudentPage";
@@ -11,6 +15,7 @@ const { ask, error, busy } = useLearning();
 const run = ref(),
   mode = route.query.mode || "adaptive";
 const card = computed(() => run.value?.card);
+watch(()=>run.value?.index,()=>{mixed.value=''})
 const options = computed(() => card.value?.options || []);
 const grouped = computed(() => {
   const groups = new Map();
@@ -91,8 +96,13 @@ onMounted(async () => {
           :value="run.index"
         />
       </div>
+      <section v-if="['short','multi','matrix'].includes(card.type)" class="learning-card">
+<RichText :text="card.question"/><img v-if="card.image" :src="card.image" alt="Gambar soal"/>
+<Answer v-model="mixed" :kind="card.type" :options="card.options" :locked="busy"/>
+<button class="learning-action" :disabled="busy||!mixed" @click="answer(mixed)">Jawab</button>
+</section>
       <KilatCard
-        v-if="
+        v-else-if="
           card.type !== 'multiple_choice' &&
           Array.isArray(card.options) &&
           card.options.every((o) => typeof o === 'string')
@@ -187,7 +197,7 @@ onMounted(async () => {
           {{ q.question }}
         </summary>
         <p>Jawabanmu · {{ run.answers[i].input }}</p>
-        <p>Kunci · {{ q.correct_answer }}</p>
+        <p>Kunci · {{ describeAnswer(q,q.correct_answer) }}</p>
         <p>{{ q.explanation }}</p>
         <img
           v-if="q.explanation_image_url"

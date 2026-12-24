@@ -1,4 +1,5 @@
 <script setup>
+import {describeAnswer} from '~/utils/response'
 import { useStudentPage } from "~/composables/useStudentPage";
 import { useLearning, learningSources } from "~/composables/useLearning";
 import { BookOpen, ArrowLeft } from "lucide-vue-next";
@@ -174,7 +175,7 @@ onMounted(async () => {
           Jawaban terakhir yang salah · {{ r.last_input || "—" }}
         </p>
         <p>
-          <strong>Kunci · {{ r.card.correct_answer }}</strong>
+          <strong>Kunci · {{ describeAnswer(r.card,r.card.correct_answer) }}</strong>
         </p>
         <p>{{ r.card.explanation }}</p>
         <img

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Answer from '~/components/practice/Answer.vue'
+import RichText from '~/components/practice/RichText.vue'
 import { subjectOptions } from '~/utils/curriculum'
 import { reactive, ref, watch } from 'vue';
 import { useQuestionDependenciesStore } from '~/stores/api/questionDependencies';
@@ -13,6 +15,7 @@ const bank=useQuestionBankStore();
 const hydrating = ref(false);
 const subtests = subjectOptions;
 const keys = ['A', 'B', 'C', 'D', 'E'];
+const kind=ref('multiple_choice'),format=ref('text'),labels=ref('Benar|Salah'),rows=ref(3),sample=ref('')
 const form = reactive({
   subtest: '', category_id: '' as string | number, difficulty: 'medium', difficulty_level: 2, question: '',
   options: keys.map((key) => ({ key, text: '' })),
@@ -22,6 +25,10 @@ const form = reactive({
 watch(() => props.initial, async (item) => {
   if (!item) return;
   hydrating.value = true;
+  kind.value=item.question_type||'multiple_choice'
+  labels.value=item.options?.[0]?.labels?.join('|')||'Benar|Salah'
+  format.value=item.options?.[0]?.format||'text'
+  rows.value=kind.value==='matrix'?item.options.length:3
   form.subtest = item.subtest ?? '';
   const initialCategoryId = item.category_id ?? item.category_master?.id ?? '';
   form.difficulty = item.difficulty ?? 'medium';
@@ -46,16 +53,17 @@ watch(() => form.difficulty_level, (level) => { form.difficulty = level === 1 ? 
 const uploading = ref('')
 async function uploadImage(event:Event,key:'question_image_url'|'explanation_image_url'){const input=event.target as HTMLInputElement,file=input.files?.[0];if(!file)return;if(file.size>5*1024*1024){error.value='Ukuran gambar maksimal 5 MB.';input.value='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){error.value='Format gambar harus JPG, PNG, atau WEBP.';input.value='';return;}try{uploading.value=key;const result=await bank.uploadQuestionImage(file);form[key]=result.data.url;error.value='';}catch(e:any){error.value=e?.data?.message||'Gagal mengunggah gambar.';}finally{uploading.value=''}}
 
+const choices=computed(()=>kind.value==='short'?[{format:format.value}]:form.options.slice(0,kind.value==='matrix'?rows.value:5).map((o,i)=>({...o,...(kind.value==='matrix'&&!i?{labels:labels.value.split('|').map(v=>v.trim())}:{})})))
 function submit() {
   error.value = '';
   if (form.question.trim().length < 5) error.value = 'Pertanyaan minimal 5 karakter.';
   else if (!form.category_id) error.value = 'Kategori wajib dipilih.';
-  else if (form.options.some((option) => !option.text.trim())) error.value = 'Semua pilihan A–E wajib diisi.';
+  else if (kind.value!=="short"&&form.options.slice(0,kind.value==="matrix"?rows.value:5).some((option) => !option.text.trim())) error.value = 'Semua pilihan A–E wajib diisi.';
   else if (!form.explanation.trim()) error.value = 'Pembahasan wajib diisi.';
   if (error.value) return;
   emit('submit', {
     subtest: form.subtest, category: dependencies.categories.find((item: any) => Number(item.id) === Number(form.category_id))?.name || '', category_id: Number(form.category_id), difficulty: form.difficulty, difficulty_level: form.difficulty_level,
-    question: form.question.trim(), options: form.options.map((option) => ({ key: option.key, text: option.text.trim() })),
+    question: form.question.trim(), question_type:kind.value,options:choices.value,
     correct_answer: form.correct_answer, explanation: form.explanation.trim(), question_image_url:form.question_image_url||null, explanation_image_url:form.explanation_image_url||null, status: props.tutor && !props.initial ? 'review' : form.status,
   });
 }
@@ -82,10 +90,25 @@ function submit() {
       <textarea v-model="form.question" required minlength="5" maxlength="10000" rows="5" placeholder="Tulis pertanyaan..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>
     <label class="block font-label-sm text-label-sm text-on-surface">Gambar soal (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'question_image_url')"><span v-if="uploading==='question_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.question_image_url" :src="form.question_image_url" alt="Pratinjau gambar soal" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
-    <fieldset class="space-y-3"><legend class="mb-2 font-label-md text-label-md text-on-surface">Pilihan Jawaban</legend>
+    <label class="block font-bold">Bentuk soal<select v-model="kind" class="block w-full rounded-xl border p-3" @change="form.correct_answer=kind==='multiple_choice'?'A':'';sample=''">
+<option value="multiple_choice">Pilihan ganda sederhana</option><option value="multi">Pilihan ganda majemuk</option><option value="matrix">Klasifikasi pernyataan</option><option value="short">Isian singkat</option></select></label>
+<p class="text-sm">Gunakan $…$ untuk rumus LaTeX. Pisahkan bacaan dan pertanyaan dengan baris kosong.</p>
+<fieldset v-if="kind==='multiple_choice'" class="space-y-3"><legend class="mb-2 font-label-md text-label-md text-on-surface">Pilihan Jawaban</legend>
       <label v-for="option in form.options" :key="option.key" class="flex items-center gap-3"><input v-model="form.correct_answer" type="radio" name="correct-answer" :value="option.key" :aria-label="`Jawaban benar ${option.key}`" class="h-4 w-4 accent-primary-container"><span class="w-5 shrink-0 font-label-sm text-label-sm text-on-surface">{{ option.key }}</span><input v-model="option.text" required maxlength="3000" :placeholder="`Pilihan ${option.key}`" class="min-w-0 flex-1 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm"></label>
       <p class="font-caption text-caption text-on-surface-variant">Pilih lingkaran di samping jawaban yang benar.</p>
     </fieldset>
+<div v-else-if="kind==='short'" class="grid gap-3">
+<label>Format isian<select v-model="format" class="w-full rounded-xl border p-3"><option value="integer">Bulat</option><option value="decimal">Desimal</option><option value="fraction">Pecahan atau desimal</option><option value="text">Teks bebas kapitalisasi</option><option value="exact">Teks persis</option></select></label>
+<label>Kunci isian<input v-model="form.correct_answer" class="w-full rounded-xl border p-3" required></label></div>
+<div v-else class="grid gap-3">
+<template v-if="kind==='matrix'">
+<label>Jumlah baris<select v-model.number="rows" @change="form.correct_answer=''"><option v-for="n in [2,3,4,5]" :key="n">{{n}}</option></select></label>
+<label>Label kolom, pisahkan dengan |<input v-model="labels" class="w-full rounded-xl border p-3" required></label></template>
+<label v-for="o in form.options.slice(0,kind==='matrix'?rows:5)" :key="o.key">{{kind==='matrix'?'Pernyataan':'Opsi'}} {{o.key}}<input v-model="o.text" required class="w-full rounded-xl border p-3"></label>
+<strong>Tentukan kunci lengkap</strong>
+<Answer v-model="form.correct_answer" :kind="kind" :options="choices"/>
+</div>
+<details><summary class="cursor-pointer font-bold">Pratinjau soal</summary><RichText :text="form.question"/><Answer v-model="sample" :kind="kind" :options="choices"/></details>
     <label class="block font-label-sm text-label-sm text-on-surface">Pembahasan
       <textarea v-model="form.explanation" required maxlength="10000" rows="5" placeholder="Jelaskan cara mendapatkan jawaban yang benar..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>

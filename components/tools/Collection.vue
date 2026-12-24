@@ -1,4 +1,6 @@
 <script setup>
+import Answer from '~/components/practice/Answer.vue'
+import {describeAnswer} from '~/utils/response'
 import Scratchpad from '~/components/Scratchpad.vue'
 import {usePlanning} from '~/composables/usePlanning'
 import KilatCard from '~/components/quiz/KilatCard.vue'
@@ -43,12 +45,12 @@ onUnmounted(()=>clearTimeout(timer))
 <div class="actions"><button @click="card=null">Kembali ke koleksi</button><strong>{{selected.subject}} · {{selected.category}}</strong></div>
 <template v-if="selected.kind==='practice'">
 <KilatPrompt :text="card.q"/><img v-if="card.media" :src="card.media" alt="Gambar soal" class="max-h-72"/>
-<div class="grid gap-3"><button v-for="o in card.options" :key="o.key" :disabled="busy||!!result" @click="answer(o.key)">{{o.key}}. {{o.text}}<img v-if="o.image_url" :src="o.image_url" alt="Gambar opsi"/></button></div>
+<Answer v-model="input" :options="card.options" :kind="card.question_type" :locked="busy||!!result"/><button v-if="!result" class="primary" :disabled="busy||!input" @click="answer(input)">Periksa jawaban</button>
 </template>
 <KilatCard v-else :key="selected.ref" :card="card" :locked="busy||!!result" @answer="answer" @flip="answer('')"/>
 <div v-if="result" class="space-y-3 rounded-xl bg-blue-50 p-4" role="status">
 <h2>{{result.correct===null?'Balik kartu':result.correct?'Benar':'Coba periksa lagi'}}</h2>
-<p v-if="input">Jawabanmu · {{input}}</p><strong>Kunci · {{result.key}}</strong><p>{{result.why}}</p>
+<p v-if="input">Jawabanmu · {{input}}</p><strong>Kunci · {{describeAnswer(card,result.key)}}</strong><p>{{result.why}}</p>
 <img v-if="result.solution" :src="result.solution" alt="Pembahasan"/>
 <button @click="card=null">Pilih soal lain</button></div>
 </section>

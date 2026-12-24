@@ -104,17 +104,18 @@ function setFile(file: File) {
   preview.value = null;
 }
 
-async function downloadTemplate() {
+const part=ref(1)
+async function downloadTemplate(exporting=false) {
   const { url, token } = bank.getTemplateUrl();
   try {
-    const response = await fetch(url, {
+    const response = await fetch(exporting?url+"?export=1&page="+(part.value-1):url, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error("Gagal mengunduh template");
     const blob = await response.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "template_import_soal_matriq.xlsx";
+    a.download = exporting?"bank-soal.xlsx":"template_import_soal_matriq.xlsx";
     a.click();
     URL.revokeObjectURL(a.href);
   } catch {
@@ -226,7 +227,7 @@ function reset() {
       <div
         class="app-dialog-body space-y-5"
       >
-        <!-- Download template -->
+        <div class="flex flex-wrap items-center gap-3"><label>Bagian (500 soal)<input v-model.number="part" type="number" min="1" class="w-16 rounded-lg border p-2"></label><button class="learning-action" type="button" @click="downloadTemplate(true)">Ekspor soal</button></div>
         <slot name="downloads">
         <div
           class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3"
@@ -243,7 +244,7 @@ function reset() {
           <button
             type="button"
             class="inline-flex items-center gap-2 rounded-2xl border border-primary-container px-4 py-2 font-label-sm text-label-sm text-primary-container hover:bg-pale-blue transition-colors"
-            @click="downloadTemplate"
+            @click="downloadTemplate()"
           >
             <Download class="h-4 w-4" />
             Unduh Template
