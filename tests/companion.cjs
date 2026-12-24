@@ -31,10 +31,12 @@ async function run(){
  const h=await login(b,'siswa',1366)
  h.on('pageerror',e=>console.log(e.message))
  await h.goto(base+'/tools')
+ await btn(h,'PK').click()
  await btn(h,'Buka Perubahan persentase').click()
  assert.equal(await h.locator('output').last().innerText(),'25%')
  await shot(h,'formula')
  await h.getByRole('link',{name:'Kamus UTBK'}).first().click()
+ await btn(h,'PBM').click()
  const found=h.waitForResponse(r=>r.url().endsWith('/reference')&&r.request().postData()?.includes('resiko'))
  await h.getByRole('searchbox').last().fill('resiko')
  await found
@@ -55,6 +57,7 @@ async function run(){
  await h.getByRole('link',{name:'Koleksi Saya'}).first().click()
  await btn(h,'Kamus').click()
  await h.getByText('Belum ada hasil.',{exact:false}).waitFor()
+ if(!process.argv.includes('--reference-only')){
  await h.getByRole('link',{name:'Matriq Focus'}).first().click()
  await h.getByRole('timer').waitFor()
  if(await btn(h,'Reset').isVisible())await btn(h,'Reset').click()
@@ -147,10 +150,12 @@ async function run(){
  await h.goto(base+'/tools?tab=wrapped')
  await h.getByRole('link',{name:'Bank Rumus',exact:true}).waitFor()
  assert.equal(await h.locator('.story, a[href*="wrapped"]').count(),0)
+ }
  for(const role of ['tutor','admin']){
  const p=await login(b,role,820)
  await p.goto(base+'/tools')
- await btn(p,'Tambah rumus').click()
+ await btn(p,'PK').click()
+ await btn(p,'Tambah Rumus').click()
  await p.getByLabel('Judul').fill('Uji rumus')
  await btn(p,'²').click()
  await btn(p,'Batal').click()
@@ -159,13 +164,13 @@ async function run(){
  assert.match((await download).suggestedFilename(),/xlsx$/)
  await shot(p,role)
  if(role==='tutor'){
-   await btn(p,'Tambah rumus').click()
+   await btn(p,'Tambah Rumus').click()
    await p.locator('form').getByRole('combobox',{name:'Kategori',exact:true}).click()
    await p.getByRole('option',{name:'Bangun datar',exact:true}).click()
-   for(const [label,value] of Object.entries({'Judul':'Luas persegi uji','Notasi':'L = s²','Penjelasan':'Kuadratkan panjang sisi.','Variabel':'s panjang sisi','Syarat':'Persegi','Kesalahan umum':'Menghitung keliling','Contoh':'Sisi 3 cm','Penyelesaian':'3 × 3 = 9 cm²'})){
+   for(const [label,value] of Object.entries({'Judul rumus':'Luas persegi uji','Rumus / LaTeX':'L = s²','Penjelasan konsep':'Kuadratkan panjang sisi.','Keterangan variabel':'s panjang sisi','Syarat penggunaan':'Persegi','Kesalahan umum':'Menghitung keliling','Contoh penggunaan':'Sisi 3 cm','Penyelesaian':'3 × 3 = 9 cm²'})){
      await p.getByLabel(label,{exact:true}).fill(value)
    }
-   await btn(p,'Simpan draf').click()
+   await btn(p.getByRole('dialog'),'Simpan').click()
    await p.getByText('Draf tersimpan.').waitFor()
    await btn(p,'Buka Luas persegi uji').click()
    await btn(p,'Ajukan').click()
@@ -181,19 +186,20 @@ async function run(){
    await p.getByRole('button',{name:/Ekspor XLSX/}).click()
    const book=await excel
    await h.goto(base+'/tools?tab=formula')
+   await btn(h,'PK').click()
    await h.getByRole('searchbox').last().fill('persegi uji')
    await btn(h,'Buka Luas persegi uji').waitFor()
    await btn(p,'Buka Luas persegi uji').click()
    await btn(p,'Hapus').click()
    await btn(p,'Ya, hapus').click()
-   await p.getByText(/Belum ada materi/).waitFor()
+   await p.getByText(/Tidak ada hasil yang cocok/).waitFor()
    await p.locator('input[type=file]').setInputFiles({name:'rumus.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:require('node:fs').readFileSync(await book.path())})
    await btn(p,'Impor 1 draf').click()
    await p.getByText('Draf tersimpan.').waitFor()
    await btn(p,'Buka Luas persegi uji').click()
    await btn(p,'Hapus').click()
    await btn(p,'Ya, hapus').click()
-   await p.getByText(/Belum ada materi/).waitFor()
+   await p.getByText(/Tidak ada hasil yang cocok/).waitFor()
  }
  }
  assert.deepEqual(errors,[])
