@@ -1,5 +1,17 @@
 <script setup>
 import {Pencil,Eraser,Undo2,Redo2,X,Trash2} from 'lucide-vue-next'
+const props=defineProps({storageKey:String})
+function save(){
+ if(props.storageKey)try{sessionStorage.setItem(props.storageKey,JSON.stringify(strokes))}catch{}
+}
+function restore(){
+ pointer=null
+ strokes.length=0;undone.length=0
+ if(props.storageKey)try{strokes.push(...JSON.parse(sessionStorage.getItem(props.storageKey)||'[]'))}catch{}
+ redraw()
+}
+onMounted(restore)
+watch(()=>props.storageKey,restore)
 const open=ref(false),paper=ref('grid'),pen=ref('#142c51'),width=ref(4),erase=ref(false)
 const canvas=ref(),launch=ref(),closeBtn=ref(),count=ref(0),future=ref(0)
 const strokes=[],undone=[]
@@ -39,9 +51,9 @@ function action(type){
  if(type==='clear'){strokes.push({clear:true});undone.length=0}
  else if(type==='undo'&&strokes.length)undone.push(strokes.pop())
  else if(type==='redo'&&undone.length)strokes.push(undone.pop())
- redraw()
+ redraw();save()
 }
-function release(e){if(e.pointerId===pointer)pointer=null}
+function release(e){if(e.pointerId===pointer){pointer=null;save()}}
 async function toggle(){
  open.value=!open.value;pointer=null
  await nextTick()

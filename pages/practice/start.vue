@@ -7,6 +7,7 @@ import { useUserPracticeStore } from '~/stores/api/userPractice';
 
 const store = useUserPracticeStore();
 const route = useRoute();
+const aids=ref(true)
 const mode=ref(['adaptive','mistakes','review'].includes(route.query.mode)?route.query.mode:'regular')
 const topic=ref(String(route.query.topic||''))
 const { ready, authorize } = useStudentPage('practice');
@@ -38,6 +39,8 @@ async function choose(code) {
   choosing.value = true;
   try {
     await store.fetchCategories(code);
+    const linked=store.categories.find(c=>c.name===topic.value)
+    if(linked)store.selectedCategoryIds=[linked.id]
     await nextTick();
     configuration.value?.focus();
   } finally {
@@ -67,7 +70,7 @@ async function begin() {
     category_ids: [...store.selectedCategoryIds],
     difficulty_levels: [...store.selectedLevels],
     question_count: count.value,
-    duration_minutes: duration.value,
+    duration_minutes: duration.value,aids:aids.value,
   };
   const names = store.categories.filter(category => config.category_ids.includes(category.id)).map(category => category.name);
   let sessionId;
@@ -166,6 +169,8 @@ onMounted(async () => {
             <label class="min-w-0 text-sm font-semibold">Durasi (menit)<input v-model.number="duration" class="mt-1 w-full rounded-xl border border-blue-100 p-2" type="number" min="1" max="240" required></label>
           </div>
           <p aria-live="polite" class="text-sm text-slate-600"><MatriqLoader v-if="checking" size="small" label="Memeriksa ketersediaan" /><template v-else>{{available}} soal tersedia sesuai pilihan.</template></p>
+          <label class="grid gap-2 font-bold">Alat belajar<select v-model="aids" class="rounded-xl border p-3"><option :value="true">Dengan alat bantu</option><option :value="false">Tanpa alat bantu</option></select></label>
+          <p class="text-sm">Coretan dan kalkulator membantu latihan. Fasilitas ujian resmi bisa berbeda.</p>
           <button type="submit" class="learning-action" :disabled="!valid || choosing || store.isStarting"><Play class="size-4" /> Tinjau Ringkasan</button>
           </template>
         </form>
