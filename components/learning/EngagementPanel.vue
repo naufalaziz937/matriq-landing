@@ -1,4 +1,5 @@
 <script setup>
+import ChallengeMeter from './ChallengeMeter.vue'
 import { Trophy, CheckCircle2 } from "lucide-vue-next"
 import { useEngagement } from "~/composables/useEngagement"
 import MatriqLoader from "~/components/MatriqLoader.vue"
@@ -22,10 +23,10 @@ const goals = computed(()=>[
         <NuxtLink v-if="compact" to="/achievements" class="font-bold text-blue-800">Lihat pencapaian →</NuxtLink>
         <b>Level {{ data.level }} · {{ data.xp }} XP</b>
       </header>
-      <div class="my-3 grid gap-3 sm:grid-cols-2">
+      <div class="mt-5 grid gap-3" :class="{'sm:grid-cols-2':!compact}">
         <div v-for="[title,n,target] in goals" :key="title">
-          <div class="flex items-center gap-1"><b class="mr-auto">{{ title }}</b><CheckCircle2 v-if="n>=target" class="text-green-700" :size="18" />{{ n }} / {{ target }} soal benar</div>
-          <progress class="w-full" :aria-label="title" :value="n" :max="target" />
+          <div class="flex flex-wrap items-center gap-2"><b class="mr-auto">{{ title }}</b><CheckCircle2 v-if="n>=target" class="text-green-700" :size="18" />{{ n }} / {{ target }} soal benar</div>
+          <ChallengeMeter :label="title" :value="n" :max="target"/>
         </div>
       </div>
       <p v-if="data.focus"><NuxtLink class="font-bold text-blue-800" :to="{path:'/practice/learn',query:{mode:'adaptive',subject:data.focus.subject,topic:data.focus.topic,count:5}}">Latih lagi {{ data.focus.topic }} →</NuxtLink> · {{ data.personal }} soal benar hari ini</p>
@@ -70,7 +71,7 @@ const goals = computed(()=>[
   </section>
 </template>
 <style scoped>
-.engagement progress {accent-color:#1756b5;height:14px}
+
 .engagement label{display:block;margin:8px 0;font-weight:700}
 .engagement :is(input:not([type=checkbox]),select){display:block;width:100%;min-width:0;max-width:100%;border:2px solid #172b51;border-radius:10px;padding:8px;background:white}
 .engagement fieldset,.engagement label{min-width:0}

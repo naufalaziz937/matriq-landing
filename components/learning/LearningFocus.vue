@@ -1,4 +1,5 @@
 <script setup>
+import MatriqLoader from '~/components/MatriqLoader.vue'
 import { subjectCodes } from '~/utils/curriculum'
 import { useLearning, learningModes } from "~/composables/useLearning";
 import {useUserTryoutRecapStore} from '~/stores/api/userTryoutRecap'
@@ -59,7 +60,7 @@ onMounted(()=>{
 </script>
 <template>
   <section
-    class="learning-card focus-panel space-y-3"
+    class="learning-card focus-panel space-y-3" :class="'focus-'+context" :aria-busy="busy"
     aria-label="Rekomendasi belajar"
   >
     <header>
@@ -78,8 +79,9 @@ onMounted(()=>{
         }}
       </button>
     </header>
+    <div v-if="!data&&!error" class="flex min-h-32 items-center justify-center rounded-xl bg-blue-50"><MatriqLoader/></div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <template v-if="data">
+    <template v-if="data&&!error">
       <p v-if="data.more">
         Masih ada riwayat yang belum dihitung. Muat sesi berikutnya untuk
         melengkapi rekomendasi.
@@ -262,6 +264,8 @@ onMounted(()=>{
   </section>
 </template>
 <style scoped>
+.focus-dashboard{min-height:230px}.focus-plan{min-height:350px}.focus-roadmap{min-height:290px}
+@media(prefers-reduced-motion:no-preference){.focus-panel[aria-busy=false]>:not(header){animation:reveal-focus .2s ease-out}@keyframes reveal-focus{from{opacity:.3;transform:translateY(3px)}}}
 .focus-panel {
   font-size: 14px;
   overflow-wrap: anywhere;

@@ -1,4 +1,5 @@
 <script setup>
+import ChallengeMeter from './ChallengeMeter.vue'
 import { useEngagement } from "~/composables/useEngagement"
 import MatriqLoader from "~/components/MatriqLoader.vue"
 const { scope, data, busy, message, send } = useEngagement("social")
@@ -63,7 +64,7 @@ function date(value){return new Date(value).toLocaleString("id-ID",{day:"numeric
           <template v-if="g.joined">
             <p>{{ g.members.join(' · ') }}</p>
             <p>{{ g.progress>=g.goal?'Target tercapai':g.ended?'Berakhir':'Sedang berjalan' }} · {{ g.progress }} / {{ g.goal }} soal benar</p>
-            <progress class="w-full accent-blue-700" aria-label="Progres tim" :max="g.goal" :value="g.progress" />
+            <ChallengeMeter label="Progres tim" :max="g.goal" :value="g.progress" />
             <template v-if="g.owner&&!g.ended">
               <p>Bagikan hanya kepada calon anggota <code>{{ g.id }}</code></p>
               <button v-for="f in friends.filter(f=>!g.members.includes(f.code.slice(0,8)))" :key="f.code" @click="send('invite',{code:f.code,group:g.id})">Undang {{ f.code.slice(0,8) }}</button>

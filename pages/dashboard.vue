@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampaignSlot from '~/components/tools/CampaignSlot.vue'
 import EngagementPanel from "~/components/learning/EngagementPanel.vue"
 import LearningFocus from '~/components/learning/LearningFocus.vue'
 definePageMeta({ layout: "default" });
@@ -971,10 +972,10 @@ function adminRoleLabel(role: number | string) {
           @start-practice="navigateTo('/practice/start')"
         />
 
-        <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
+        <LearningFocus context="dashboard" :target="Number(dashboardData?.stats?.target_questions||0)" />
         <NuxtLink class="learning-action" to="/tools?tab=focus">Fokus untuk target hari ini</NuxtLink>
         <NuxtLink class="learning-action learning-action--quiet" to="/tools?tab=wrapped">Matriq Wrapped</NuxtLink>
-        <EngagementPanel v-if="!userDashboardStore.isLoading && dashboardData" compact />
+
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
 
@@ -989,6 +990,8 @@ function adminRoleLabel(role: number | string) {
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-4"
         data-purpose="secondary-insight-column"
       >
+        <CampaignSlot/>
+        <EngagementPanel compact/>
         <div
           v-if="userDashboardStore.isLoading || !dashboardData"
           class="h-28 animate-pulse rounded-3xl bg-slate-200"
