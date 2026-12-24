@@ -3,7 +3,7 @@ import { Download,Share2,X } from 'lucide-vue-next'
 import { ink,paper,pen,motif,gold } from './ink'
 import { worlds,fmt } from './story'
 import {subjectNames} from '~/utils/curriculum'
-const props=defineProps({list:Array,initial:String,name:String,period:String,campaign:Object})
+const props=defineProps({list:Array,initial:String,name:String,period:String})
 const emit=defineEmits(['close'])
 const dialog=ref(),canvas=ref(),name=ref(false),ratio=ref('story'),error=ref(''),ready=ref(false)
 const metrics=props.list.filter(s=>!['guess','hold','intro','end','ranking','tough'].includes(s.key))
@@ -39,10 +39,10 @@ function draw(){
    rows.forEach((r,i)=>{
      const x=rows.length===1||rows.length===3&&i===2?535:325+i%2*420
      const y=H*(rows.length<3?.74:.69+Math.floor(i/2)*.106)
-     type(typeof r.value==='number'?fmt(r.value):r.value,x,y-H*.012,small?42:68,deep,375)
+     type((typeof r.value==='number'?fmt(r.value):r.value)+(r.unit?' '+r.unit:''),x,y-H*.012,small?42:68,deep,375)
      type(r.label,x,y+H*.023,small?24:31,ink,375)
    })
- }else type(s.body,540,H*.72,36,paper,870)
+ }else type(s.key==='reveal'?worlds[s.theme][2]:'Cerita belajarku',540,H*.72,small?42:58,paper,870)
  type(name.value?Array.from(props.name||'').slice(0,38).join(''):'MATRIQ',540,H*.91,small?35:49,accent,840)
 }
 async function save(share){

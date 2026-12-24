@@ -46,7 +46,7 @@ export function scenes(d,config){
    case 'answered': if(d.answered)add(key,'Jawaban tercatat',d.answered,d.runs?'Dari '+fmt(d.runs)+' sesi tuntas. Soal yang kamu ulang di sesi lain ikut dihitung.':'Soal yang kamu ulang di sesi lain ikut dihitung.','count','PK','soal');break
    case 'hits': if(d.answered)add(key,'Jawaban benar',d.hits,fmt(d.wrong)+' jawaban masih bisa kamu tinjau kembali.','ring','PPU');break
    case 'accuracy': if(d.answered)add(key,'Akurasi',percent(d.hits,d.answered),fmt(d.hits)+' tepat dari '+fmt(d.answered)+' jawaban yang dinilai.','ring','PM');break
-   case 'minutes': if(d.minutes)add(key,'Waktu untuk fokus',d.minutes<60?d.minutes:Math.floor(d.minutes/60)+' j '+d.minutes%60+' m','Dari '+fmt(d.sessions)+' sesi Matriq Focus yang kamu tuntaskan. Jeda tidak dihitung.','clock','PBM',d.minutes<60?'menit':'');break
+   case 'minutes': if(d.minutes)add(key,'Waktu untuk fokus',d.minutes<60?d.minutes:Math.floor(d.minutes/60)+' jam '+d.minutes%60+' menit','Dari '+fmt(d.sessions)+' sesi Matriq Focus yang kamu tuntaskan. Jeda tidak dihitung.','clock','PBM',d.minutes<60?'menit':'');break
    case 'sessions': if(d.sessions)add(key,'Sesi fokus',d.sessions,'Kamu bertahan sampai timer berbunyi.','clock','PBM');break
    case 'rhythm': if(d.rhythm)add(key,'Ritme belajarmu',d.rhythm.period,fmt(d.rhythm.n)+' sesi soal selesai pada waktu ini. Ini waktu selesai yang paling sering muncul di zona '+d.zone+'.','sky',d.rhythm.period==='Malam'?'PU':'PBM');break
    case 'streak': if(d.streak)add(key,'Rentetan terpanjang',d.streak,d.streak===1?'Sehari dengan jawaban tercatat. Besok bisa jadi hari kedua.':'Sepanjang rentetan ini, setiap hari ada jawaban yang kamu kirim.','path','PBM','hari');break

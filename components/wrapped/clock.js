@@ -9,7 +9,8 @@ export function useStoryClock(slides,campaign,uid){
    const s=scene.value
    if(['intro','end','guess','hold'].includes(s.key))return 0
    if(['reveal','ranking','personality'].includes(s.key))return 8
-   return Math.max(4,Math.min(7,65/slides.value.length,s.body.length/16+3))
+   // Leave more reading time for comparisons and longer explanations.
+   return Math.min(7,Math.max(4.5,s.body.length/18+1))
  })
  let frame,last,media,gesture
  function go(i){

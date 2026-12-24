@@ -55,7 +55,7 @@ onMounted(()=>{mini.value=innerWidth<600||navigator.hardwareConcurrency<=4})
      <div v-else class="copy">
       <p class="kicker">Matriq Wrapped</p>
       <h1>Jejakmu<em>sejauh ini.</em></h1>
-      <p v-for="m in recap" :key="m.key"><b>{{typeof m.value==='number'?fmt(m.value):m.value}} {{m.unit}}</b> · {{m.label}}</p>
+      <p v-for="m in recap" :key="m.key">{{m.label}} · <b>{{typeof m.value==='number'?fmt(m.value):m.value}}</b></p>
       <p>Bagian mana yang ingin kamu simpan?</p>
       <button class="pill" @click="c.share=true">Buat kartu</button>
      </div>
@@ -73,7 +73,7 @@ onMounted(()=>{mini.value=innerWidth<600||navigator.hardwareConcurrency<=4})
   <button v-else @click="c.go(0)"><RotateCcw/> Putar ulang</button>
   <button aria-label="Berikutnya" :disabled="s.key==='end'" @click="c.next"><ChevronRight/></button>
  </footer>
- <Poster v-if="c.share" :initial="s.key" :list="slides" :name="user.nama" :period="period" :campaign="campaign" @close="c.share=false"/>
+ <Poster v-if="c.share" :initial="s.key" :list="slides" :name="user.nama" :period="period" @close="c.share=false"/>
 </main>
 </template>
 <style>

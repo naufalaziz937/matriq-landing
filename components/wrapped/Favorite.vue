@@ -15,6 +15,7 @@ function theme(k){return {'--card':worlds[k][0],'--tone':worlds[k][1]}}
 </script>
 <template>
 <section v-if="kind==='guess'" class="choice">
+  <div v-if="!clock.reduced&&!clock.paused" class="overture" aria-hidden="true"><span>Tujuh subtes.</span><strong>Satu kartu untukmu.</strong></div>
   <p class="kicker">Coba tebak</p>
   <h1>Subtes mana yang paling sering kamu kerjakan?</h1>
   <div class="fan">
@@ -65,7 +66,7 @@ function theme(k){return {'--card':worlds[k][0],'--tone':worlds[k][1]}}
 .choice h1,.mystery h1{max-width:20ch;font-size:clamp(1.65rem,min(5vw,6dvh),4.5rem)}
 .fan{display:flex;justify-content:center;flex-wrap:wrap;width:min(96%,1180px);padding:4dvh 0 1dvh}
 .fan button,.collect,.sealed{position:relative;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;background:var(--card);color:var(--tone);border:3px solid currentColor;box-shadow:0 0 0 3px #101632,0 8px 0 2px #101632,0 18px 34px #0004;overflow:hidden}
-.fan button{width:14%;aspect-ratio: .68;transform-origin:50% 140%;transform:rotate(calc((var(--i) - 3)*5deg));margin-inline:-.6%;padding:.5rem 0;border-radius:1.2rem;font-size:clamp(1rem,2.4vw,2.5rem);animation:deal .6s cubic-bezier(.2,.8,.2,1.25) calc(var(--i)*.08s + .4s) backwards;transition:translate .22s,scale .22s}
+.fan button{width:14%;aspect-ratio: .68;transform-origin:50% 140%;transform:rotate(calc((var(--i) - 3)*5deg));margin-inline:-.6%;padding:.5rem 0;border-radius:1.2rem;font-size:clamp(1rem,2.4vw,2.5rem);animation:deal .6s cubic-bezier(.2,.8,.2,1.25) calc(var(--i)*.08s + 1.6s) backwards;transition:translate .22s,scale .22s}
 .fan button:is(:hover,:focus-visible){translate:0 -16%;scale:1.12;z-index:2}
 .fan .world{height:64%}
 .sealed,.collect{width:clamp(11rem,min(34vw,44dvh),29rem);aspect-ratio:.705;border-radius:1.6rem;letter-spacing:-.02em}
@@ -87,6 +88,13 @@ function theme(k){return {'--card':worlds[k][0],'--tone':worlds[k][1]}}
 .hero .copy{animation:label .6s .64s backwards}
 .hero h1{font-size:clamp(2rem,min(5.3vw,8dvh),6.5rem)}
 .hero .tie{font-size:.83rem}
+.overture{position:absolute;inset:0;z-index:3;background:#281359;color:#fff;display:grid;place-content:center;font-size:clamp(2rem,7vw,7rem);font-weight:950;line-height:1.05;letter-spacing:-.05em;animation:curtain 1.85s both;pointer-events:none}
+.overture strong{color:#ffda46;animation:letterpress .52s .55s both}
+.overture span{animation:letterpress .4s .15s both}
+.choice:focus-within .overture{display:none}
+:global(.reel.still .overture){display:none}
+@keyframes curtain{0%,76%{clip-path:inset(0)}100%{clip-path:inset(50% 0)}}
+@keyframes letterpress{from{clip-path:inset(100% 0 0);scale:1.4;rotate:-8deg}to{clip-path:inset(-15%)}}
 @keyframes deal{from{opacity:0;transform:translateY(80%) rotate(30deg) scale(.5)}}
 @keyframes flip{0%{transform:rotateY(-190deg) scale(.65);filter:brightness(.1)}45%{filter:brightness(.4)}75%{transform:rotateY(12deg) scale(1.04);filter:brightness(1.4)}}
 @keyframes reverseFlip{from{transform:rotateY(120deg)}}
