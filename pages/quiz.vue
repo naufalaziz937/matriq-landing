@@ -1,4 +1,5 @@
 <script setup>
+import SaveItem from '~/components/SaveItem.vue'
 import { subjectNames, activeCode } from '~/utils/curriculum'
 import NotebookLink from '~/components/learning/NotebookLink.vue'
 const routeQuery=useRoute().query
@@ -471,6 +472,7 @@ onBeforeRouteLeave((to) => {
           class="explain"
           :class="{ miss: a.correct === false }"
         >
+          <SaveItem v-if="!free && run.id" kind="quiz" :item="run.id+':'+j"/>
           <strong
             >{{
               a.correct === null

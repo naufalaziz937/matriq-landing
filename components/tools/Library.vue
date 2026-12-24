@@ -1,4 +1,5 @@
 <script setup>
+import SaveItem from '~/components/SaveItem.vue'
 import {useAuthStore} from '~/stores/api/auth'
 import {usePlanning} from '~/composables/usePlanning'
 import Editor from './Editor.vue'
@@ -65,6 +66,7 @@ onUnmounted(()=>clearTimeout(timer))
 <article v-else-if="item" class="learning-card space-y-4">
 <button @click="q.id=0;item=null;load(q.page)">Kembali ke daftar</button>
 <Entry :row="item"/>
+<SaveItem v-if="student" :kind="tab" :item="item.id"/>
 <div class="actions">
 <button v-if="item.related" @click="find(item.related)">Terkait · {{item.related}}</button>
 <template v-if="student">

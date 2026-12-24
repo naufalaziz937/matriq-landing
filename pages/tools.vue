@@ -1,11 +1,12 @@
 <script setup>
+import Collection from '~/components/tools/Collection.vue'
 import {useAuthStore} from '~/stores/api/auth'
 import PageHero from '~/components/learning/PageHero.vue'
 import Library from '~/components/tools/Library.vue'
 definePageMeta({layout:'default'})
 const auth=useAuthStore(),route=useRoute()
 const student=computed(()=>Number(auth.user?.role)===2)
-const tabs=computed(()=>({formula:'Bank Rumus',word:'Kamus UTBK'}))
+const tabs=computed(()=>({formula:'Bank Rumus',word:'Kamus UTBK',...(student.value?{saved:'Koleksi Saya'}:{})}))
 const tab=computed(()=>Object.hasOwn(tabs.value,String(route.query.tab))?String(route.query.tab):'formula')
 </script>
 <template>
@@ -14,6 +15,7 @@ const tab=computed(()=>Object.hasOwn(tabs.value,String(route.query.tab))?String(
 <template #actions><NuxtLink v-for="(label,k) in tabs" :key="k" :aria-current="k===tab?'page':undefined" :to="{path:'/tools',query:{tab:k}}">{{label}}</NuxtLink></template>
 </PageHero>
 <Library v-if="['formula','word'].includes(tab)" :key="route.fullPath" :tab="tab" />
+<Collection v-if="tab==='saved'"/>
 </div>
 </template>
 <style>
