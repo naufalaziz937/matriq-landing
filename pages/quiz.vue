@@ -745,7 +745,7 @@ onBeforeRouteLeave((to) => {
             {{ filters.az ? "A–Z" : "Terbaru" }} ⇅</button
           ><button class="primary">Cari</button>
         </form>
-        <p v-if="busy" role="status">Memuat…</p>
+        <MatriqLoader v-if="busy" label="Memuat paket quiz" />
         <p v-else-if="!rows.length">
           {{
             filters.search ||

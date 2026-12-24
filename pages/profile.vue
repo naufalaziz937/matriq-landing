@@ -116,7 +116,7 @@ const adminStats = computed(() => [
     <div v-else-if="store.error && !store.profileData" role="alert" class="rounded-2xl border border-red-200 bg-white p-5 text-red-700">{{ store.error }} <button class="ml-2 font-bold underline" @click="load">Coba Lagi</button></div>
     <div v-else-if="!user || ![1,2,3].includes(role)" role="alert" class="rounded-2xl border border-red-200 bg-white p-5 text-red-700">Profil tidak tersedia untuk role ini.</div>
     <template v-else>
-      <p v-if="role !== 1 && store.isUploadingPhoto" role="status" class="text-sm text-blue-700">Mengunggah foto…</p>
+      <MatriqLoader v-if="role !== 1 && store.isUploadingPhoto" label="Mengunggah foto" />
       <p v-else-if="success" role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ success }}</p>
       <p v-if="formError" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ formError }}</p>
       <section class="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">

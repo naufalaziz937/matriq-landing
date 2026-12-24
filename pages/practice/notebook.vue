@@ -141,7 +141,7 @@ onMounted(async () => {
       <button class="learning-action" :disabled="busy">Terapkan filter</button>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-else-if="busy" role="status">Memuat buku…</p>
+    <MatriqLoader v-else-if="busy" label="Memuat buku kesalahan" />
     <p v-else-if="loaded && !rows.length" class="learning-card">
       Tidak ada soal untuk pilihan ini. Coba ubah filter atau lanjutkan latihan.
     </p>

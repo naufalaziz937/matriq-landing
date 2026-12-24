@@ -34,7 +34,7 @@ onMounted(() => load(0));
     <p v-if="error" role="alert">
       {{ error }} <button type="button" @click="load(page)">Coba lagi</button>
     </p>
-    <p v-if="busy">Memuat analisis…</p>
+    <MatriqLoader v-if="busy" label="Memuat analisis"/>
     <template v-if="report && config">
       <p>
         Soal pilihan ganda aktif. Setiap subtes mendapat kuota sama dengan

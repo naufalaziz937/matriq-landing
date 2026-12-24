@@ -37,7 +37,8 @@ function choose(files) {
       class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold text-blue-700 hover:bg-blue-50"
       :class="[dragging ? 'border-blue-600 bg-blue-50' : 'border-blue-100 bg-white', compact ? 'size-11 shadow-sm' : 'w-full border-dashed px-3 py-3']">
       <component :is="photo ? Camera : Upload" class="size-4 shrink-0" aria-hidden="true" />
-      <span v-if="!compact">{{ busy ? 'Mengunggah…' : label }}</span>
+      <MatriqLoader v-if="busy" size="small" label="Mengunggah" />
+      <span v-else-if="!compact">{{ label }}</span>
     </button>
     <div v-if="!compact" class="mt-1">
       <p v-if="error" role="alert" class="break-words p-2 text-xs text-rose-700">{{ error }}</p>

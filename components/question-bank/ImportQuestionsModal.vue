@@ -459,7 +459,7 @@ function reset() {
         >
           <MatriqLoader size="small" v-if="validating" />
           <Upload v-else class="h-4 w-4" />
-          {{ validating ? "Memvalidasi..." : "Parse & Validasi" }}
+          <span v-if="!validating">Parse &amp; Validasi</span>
         </button>
         <button
           v-else-if="preview"
@@ -470,7 +470,7 @@ function reset() {
         >
           <MatriqLoader size="small" v-if="importing" />
           <Upload v-else class="h-4 w-4" />
-          {{ importing ? "Mengimpor..." : `Import ${preview.valid} Soal` }}
+          <span v-if="!importing">Import {{preview.valid}} Soal</span>
         </button>
         <button
           v-else

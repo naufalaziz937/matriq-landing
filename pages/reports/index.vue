@@ -121,7 +121,7 @@ onMounted(async () => {
                 </ul>
                 <p v-if="exportError" role="alert" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{{ exportError }}</p>
               </div>
-              <footer><button type="button" class="learning-action learning-action--quiet" :disabled="downloading" @click="closeExport">Batal</button><button class="learning-action" type="submit" :disabled="downloading"><FileDown class="size-4"/>{{ downloading ? 'Menyiapkan file…' : 'Unduh laporan' }}</button></footer>
+              <footer><button type="button" class="learning-action learning-action--quiet" :disabled="downloading" @click="closeExport">Batal</button><button class="learning-action" type="submit" :disabled="downloading"><MatriqLoader v-if="downloading" size="small" label="Menyiapkan laporan"/><template v-else><FileDown class="size-4"/>Unduh laporan</template></button></footer>
             </form>
           </div>
         </Transition>

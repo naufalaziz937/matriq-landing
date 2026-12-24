@@ -165,7 +165,7 @@ onMounted(async () => {
             <label class="min-w-0 text-sm font-semibold">Jumlah soal<input v-model.number="count" class="mt-1 w-full rounded-xl border border-blue-100 p-2" type="number" min="1" max="100" required></label>
             <label class="min-w-0 text-sm font-semibold">Durasi (menit)<input v-model.number="duration" class="mt-1 w-full rounded-xl border border-blue-100 p-2" type="number" min="1" max="240" required></label>
           </div>
-          <p aria-live="polite" class="text-sm text-slate-600">{{ checking ? 'Memeriksa ketersediaan…' : `${available} soal tersedia sesuai pilihan.` }}</p>
+          <p aria-live="polite" class="text-sm text-slate-600"><MatriqLoader v-if="checking" size="small" label="Memeriksa ketersediaan" /><template v-else>{{available}} soal tersedia sesuai pilihan.</template></p>
           <button type="submit" class="learning-action" :disabled="!valid || choosing || store.isStarting"><Play class="size-4" /> Tinjau Ringkasan</button>
           </template>
         </form>

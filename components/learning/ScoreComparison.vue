@@ -195,7 +195,8 @@ function download() {
     <summary class="cursor-pointer font-black">
       Bandingkan skor dan ekspor rekap
     </summary>
-    <p v-if="error || loading">{{ error || "Memuat riwayat…" }}</p>
+    <p v-if="error" role="alert">{{error}}</p>
+    <MatriqLoader v-else-if="loading" label="Memuat riwayat"/>
     <template v-else>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label>Cari rekap<input type="search" v-model.trim="query" /></label>

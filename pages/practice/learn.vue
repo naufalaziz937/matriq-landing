@@ -78,7 +78,7 @@ onMounted(async () => {
       {{ error }}
       <button class="learning-action" @click="load">Muat ulang</button>
     </div>
-    <p v-if="busy && !run" role="status">Menyiapkan sesi…</p>
+    <MatriqLoader v-if="busy && !run" size="large" label="Menyiapkan sesi" />
     <template v-if="card">
       <div>
         <strong>{{ card.subject }} · {{ card.category }}</strong> ·
