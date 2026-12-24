@@ -80,7 +80,9 @@ async function handleLogin() {
     if (import.meta.client) {
       localStorage.setItem("justLoggedIn", "1");
     }
-    await navigateTo("/dashboard");
+    if (Number(authStore.user?.role) === 2 && /^[a-f0-9]{10}$/i.test(String(route.query.room))) {
+      await navigateTo({path:"/play",query:{room:route.query.room}});
+    } else await navigateTo("/dashboard");
   } else {
     formError.value =
       result.message || "Periksa kembali email dan kata sandimu.";

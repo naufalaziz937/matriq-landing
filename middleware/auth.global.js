@@ -28,6 +28,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!publicRoutes.has(to.path) && !authenticated) {
+    if (to.path === "/play" && /^[a-f0-9]{10}$/i.test(String(to.query.room))) {
+      return navigateTo({path:"/login",query:{room:to.query.room}},{replace:true})
+    }
     return navigateTo("/login", { replace: true });
   }
 });

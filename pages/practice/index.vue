@@ -74,7 +74,7 @@ onMounted(async () => {
 <template>
   <div class="learning-page space-y-4">
     <PageHero title="Practice Analytics" description="Lihat perkembanganmu dari setiap sesi dan temukan latihan berikutnya." mascot="tingkat">
-      <template #right><NotebookLink source="practice"/><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
+      <template #right><NotebookLink source="practice"/><NuxtLink class="learning-action" to="/play?mode=practice">Main bersama</NuxtLink><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
     </PageHero>
 
     <div class="flex flex-wrap items-center justify-between gap-2">

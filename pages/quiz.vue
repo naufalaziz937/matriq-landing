@@ -643,6 +643,7 @@ onBeforeRouteLeave((to) => {
       </header>
       <nav class="actions">
         <NotebookLink v-if="student" source="quiz"/>
+        <NuxtLink v-if="student" class="learning-action" to="/play?mode=quiz">Main bersama</NuxtLink>
         <button
           v-for="t in ['Paket', 'Analitik']"
           :key="t"
