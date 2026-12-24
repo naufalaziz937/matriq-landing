@@ -1,23 +1,25 @@
 <script setup>
+const Wrapped=defineAsyncComponent(()=>import('~/components/tools/Wrapped.vue'))
 import Focus from '~/components/tools/Focus.vue'
-import Collection from '~/components/tools/Collection.vue'
+const Collection=defineAsyncComponent(()=>import('~/components/tools/Collection.vue'))
 import {useAuthStore} from '~/stores/api/auth'
 import PageHero from '~/components/learning/PageHero.vue'
 import Library from '~/components/tools/Library.vue'
 definePageMeta({layout:'default'})
 const auth=useAuthStore(),route=useRoute()
 const student=computed(()=>Number(auth.user?.role)===2)
-const tabs=computed(()=>({formula:'Bank Rumus',word:'Kamus UTBK',...(student.value?{saved:'Koleksi Saya',focus:'Matriq Focus'}:{})}))
+const tabs=computed(()=>({formula:'Bank Rumus',word:'Kamus UTBK',...(student.value?{saved:'Koleksi Saya',focus:'Matriq Focus',wrapped:'Matriq Wrapped'}:{})}))
 const tab=computed(()=>Object.hasOwn(tabs.value,String(route.query.tab))?String(route.query.tab):'formula')
 </script>
 <template>
 <div v-if="auth.user" class="learning-page study-tools">
-<PageHero :title="tabs[tab]" :description="tab==='focus'?'Pilih kegiatan dan sisihkan waktu untuk satu sesi.':tab==='saved'?'Buka lagi materi dan soal yang kamu simpan.':student?'Cari materi, lihat contoh, lalu coba satu soal.':'Periksa contoh dan sumber sebelum mengajukan materi.'">
+<PageHero :title="tabs[tab]" :description="tab==='wrapped'?'Lihat perjalanan belajarmu dan pilih bagian yang ingin dibagikan.':tab==='focus'?'Pilih kegiatan dan sisihkan waktu untuk satu sesi.':tab==='saved'?'Buka lagi materi dan soal yang kamu simpan.':student?'Cari materi, lihat contoh, lalu coba satu soal.':'Periksa contoh dan sumber sebelum mengajukan materi.'">
 </PageHero>
 <nav aria-label="Alat belajar" class="grid grid-cols-2 gap-2 md:flex"><NuxtLink v-for="(label,k) in tabs" :key="k" :aria-current="k===tab?'page':undefined" :to="{path:'/tools',query:{tab:k}}">{{label}}</NuxtLink></nav>
 <Library v-if="['formula','word'].includes(tab)" :key="route.fullPath" :tab="tab" />
 <Collection v-if="tab==='saved'"/>
 <Focus v-if="tab==='focus'"/>
+<Wrapped v-if="tab==='wrapped'"/>
 </div>
 </template>
 <style>
@@ -34,4 +36,14 @@ const tab=computed(()=>Object.hasOwn(tabs.value,String(route.query.tab))?String(
 .study-tools h2{font-size:1.3rem;font-weight:850}
 .study-tools :is(article,section){min-width:0}
 .study-tools summary{cursor:pointer;padding:.7rem 0;font-weight:800}
+.study-tools nav>a:last-child:nth-child(odd){grid-column:1/-1}
+.study-tools input[type=checkbox]{width:1.25rem;height:1.25rem}
+.study-tools .learning-hero img{min-width:4rem}
+.study-tools .learning-hero p{line-height:1.5}
+.study-tools .story h2{color:inherit}
+.study-tools .story p{color:inherit}
+@media(max-width:1023px){
+ .study-tools{padding-bottom:90px}
+ .study-tools :is(input,button,a,select){scroll-margin-block:72px 180px}
+}
 </style>
