@@ -1,3 +1,4 @@
+const tools = { name: "tools", path: "/tools", label: "Alat Belajar", icon: "BookOpen", permission: "dashboard" };
 export const ROLES = Object.freeze({ ADMIN: 1, USER: 2, TUTOR: 3 });
 
 export const ROLE_LABELS = Object.freeze({
@@ -69,6 +70,7 @@ export const ROLE_MENUS = Object.freeze({
       permission: "dashboard",
     },
     quiz,
+    tools,
     {
       name: "users",
       path: "/users",
@@ -139,6 +141,7 @@ export const ROLE_MENUS = Object.freeze({
     roadmap,
     studyPlan,
     practice,
+    tools,
     tryout,
     analytics,
     userAchievements,
@@ -152,6 +155,7 @@ export const ROLE_MENUS = Object.freeze({
       permission: "dashboard",
     },
     quiz,
+    tools,
     { name: "tutor-content", type: "divider", label: "Content" },
     {
       name: "my-questions",

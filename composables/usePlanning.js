@@ -1,5 +1,5 @@
 import { useAuthStore } from "~/stores/api/auth";
-export function usePlanning() {
+export function usePlanning(endpoint = "planning") {
   const auth = useAuthStore(),
     baseURL = useRuntimeConfig().public.apiBase;
   const busy = ref(false),
@@ -17,7 +17,7 @@ export function usePlanning() {
         body.append("file", file);
       }
       const res = await $fetch(
-        "/" + (Number(auth.user.role) === 1 ? "admin" : "user") + "/planning",
+        "/" + ["","admin","user","tutor"][Number(auth.user.role)] + "/" + endpoint,
         {
           baseURL,
           method: "POST",
@@ -28,7 +28,7 @@ export function usePlanning() {
         },
       );
       if (download) {
-        savePlanningFile(res, "matriq-" + op + ".xlsx");
+        savePlanningFile(res, "matriq-" + endpoint + "-" + op + ".xlsx");
         return true;
       }
       return res.data;
