@@ -689,6 +689,7 @@ onBeforeRouteLeave((to) => {
           <label
             >Topik<select v-app-select
               v-model="filters.topic"
+              :disabled="busy"
               aria-label="Topik"
               @change="browse()"
             >
@@ -701,6 +702,7 @@ onBeforeRouteLeave((to) => {
           <label
             >Tingkat<select v-app-select
               v-model="filters.level"
+              :disabled="busy"
               aria-label="Level"
               @change="browse()"
             >
@@ -713,6 +715,7 @@ onBeforeRouteLeave((to) => {
           <label
             >Status<select v-app-select
               v-model="filters.filter"
+              :disabled="busy"
               aria-label="Status"
               @change="browse()"
             >

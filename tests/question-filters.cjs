@@ -118,6 +118,15 @@ async function check(b,role){
  await verify('LIP')
  assert(!requests.some(r=>r.subtest!=='LIP'&&'lip_group' in r))
  console.log('PASS',role,'cascade, reload, category scopes, pagination, combined filters, reset, delayed response')
+ await p.goto(base+'/quiz')
+ await btn(p,'Buat Quiz').click()
+ await choose('Subtes','LIP')
+ await choose('Kelompok LIP',/Saintek/)
+ await choose('Subtes','PU')
+ assert.equal(await combo('Kelompok LIP').count(),0)
+ await choose('Subtes','LIP')
+ assert.equal(await combo('Kelompok LIP').innerText(),'Belum Dikategorikan')
+ console.log('PASS',role,'quiz group cleared after switching subjects')
  await p.context().close()
 }
 async function run(){

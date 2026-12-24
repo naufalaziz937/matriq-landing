@@ -149,9 +149,10 @@ const subject = computed(
   () => topics.value.find((t) => t.id === edit.value.topic)?.parent,
 );
 function selectSubject(event) {
-  edit.value.topic = topics.value.find(
-    (t) => t.parent === Number(event.target.value),
-  )?.id;
+  const next = Number(event.target.value);
+  if (next === subject.value) return;
+  for (const card of spec.value.cards) delete card.lip_group;
+  edit.value.topic = topics.value.find((t) => t.parent === next)?.id;
 }
 function demo() {
   flipped.value = false;
