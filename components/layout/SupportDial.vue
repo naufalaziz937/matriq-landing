@@ -13,7 +13,6 @@ const open = ref(props.preview),
   trigger = ref(),
   dialog = ref(),
   query = ref(""),
-  lift = ref(0),
   hidden = ref(false);
 const published = computed(() => props.faq.filter((f) => f.published));
 const results = computed(() =>
@@ -74,41 +73,16 @@ function position() {
   if (props.preview || frame) return;
   frame = requestAnimationFrame(() => {
     frame = 0;
-    if (!root.value) return;
-    const r = root.value.getBoundingClientRect();
-    const y = r.bottom + lift.value;
-    let move = 0;
-    for (let step = 0; step < 4; step++) {
-      const before = move;
-      for (const dx of [4, 26, 48])
-        for (const dy of [4, 26, 48]) {
-          for (const el of document.elementsFromPoint(
-            r.right - dx,
-            y - before - dy,
-          )) {
-            const action = el.closest(
-              "button, input, textarea, select, a, [role=button], nav, [contenteditable=true]",
-            );
-            if (action && !root.value.contains(action)) {
-              const next = y - action.getBoundingClientRect().top + 10;
-              if (next <= Math.min(220, y - 150)) move = Math.max(move, next);
-            }
-          }
-        }
-      if (before === move) break;
-    }
     hidden.value = !!document.querySelector(
       "[data-sheet-backdrop], [aria-modal=true]:not([hidden]), dialog[open]",
     );
-    lift.value = move;
+    if(hidden.value) open.value=false;
   });
 }
 onMounted(() => {
   document.addEventListener("pointerdown", outside);
   document.addEventListener("keydown", escape);
   if (props.preview) return;
-  for (const key of ["resize", "scroll", "focusin", "focusout"])
-    window.addEventListener(key, position, true);
   observer = new MutationObserver((records) => {
     if (records.some((record) => !root.value?.contains(record.target)))
       position();
@@ -124,8 +98,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", outside);
   document.removeEventListener("keydown", escape);
-  for (const key of ["resize", "scroll", "focusin", "focusout"])
-    window.removeEventListener(key, position, true);
   observer?.disconnect();
   cancelAnimationFrame(frame);
 });
@@ -141,7 +113,6 @@ watch(links, (v, previous) => {
     class="support-dial"
     :class="{ sample: preview }"
     :style="{
-      '--lift': lift + 'px',
       visibility: hidden && !preview ? 'hidden' : 'visible',
     }"
     @focusout="
@@ -221,15 +192,15 @@ watch(links, (v, previous) => {
 .support-dial {
   position: fixed;
   z-index: 39;
-  right: 18px;
-  bottom: calc(92px + env(safe-area-inset-bottom) + var(--lift));
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(92px + env(safe-area-inset-bottom));
   width: 52px;
   color: #102454;
   --space: 172px;
 }
 @media (min-width: 1024px) {
   .support-dial {
-    bottom: calc(24px + var(--lift));
+    bottom: calc(24px + env(safe-area-inset-bottom));
     --space: 106px;
   }
 }
@@ -275,7 +246,7 @@ i {
   align-items: flex-end;
   gap: 12px;
   padding: 8px 9px 13px;
-  max-height: calc(100dvh - var(--space) - var(--lift));
+  max-height: calc(100dvh - var(--space) - env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
