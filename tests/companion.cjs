@@ -183,7 +183,7 @@ async function run(){
  await shot(p,role)
  if(role==='tutor'){
    await btn(p,'Tambah rumus').click()
-   await p.getByLabel('Kategori').last().selectOption('Bangun datar')
+   await p.locator('form select').filter({has:p.locator('option[value="Bangun datar"]')}).first().selectOption('Bangun datar')
    for(const [label,value] of Object.entries({'Judul':'Luas persegi uji','Notasi':'L = s²','Penjelasan':'Kuadratkan panjang sisi.','Variabel':'s panjang sisi','Syarat':'Persegi','Kesalahan umum':'Menghitung keliling','Contoh':'Sisi 3 cm','Penyelesaian':'3 × 3 = 9 cm²'})){
      await p.getByLabel(label,{exact:true}).fill(value)
    }

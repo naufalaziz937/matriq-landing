@@ -1,17 +1,19 @@
 <script setup>
+import RichText from '~/components/practice/RichText.vue'
+import MediaGallery from './MediaGallery.vue'
 const props=defineProps({row:{type:Object,required:true}})
 const a=ref(80), b=ref(100)
-const labels={variables:'Variabel',conditions:'Syarat',standard:'Baku',nonstandard:'Tidak baku',synonym:'Sinonim',antonym:'Antonim',translation:'Terjemahan',example:'Contoh',usage:'Penggunaan',mistake:'Kesalahan umum',tip:'Cara mengingat'}
+const labels={topic:'Topik',level:'Level',variables:'Variabel',conditions:'Syarat',standard:'Baku',nonstandard:'Tidak baku',synonym:'Sinonim',antonym:'Antonim',translation:'Terjemahan',example:'Contoh',usage:'Penggunaan',problem:'Contoh soal',solution:'Pembahasan',mistake:'Kesalahan umum',tip:'Cara mengingat'}
 </script>
 <template>
 <div class="space-y-3">
 <small>{{row.subject}} · {{row.category}} {{row.class}}</small>
 <h2>{{row.title}}</h2>
-<p v-if="row.notation" class="rounded-xl bg-amber-100 p-4 font-serif text-2xl">{{row.notation}}</p>
-<p>{{row.meaning}}</p>
-<img v-if="row.diagram?.startsWith('https://res.cloudinary.com/')" :src="row.diagram" :alt="'Diagram '+row.title" class="max-h-64" />
+<p v-if="row.notation" class="rounded-xl bg-amber-100 p-4 font-serif text-2xl"><RichText :text="row.notation" math/></p>
+<p><RichText :text="row.meaning"/></p>
+<MediaGallery :row="row"/>
 <dl><template v-for="(label,k) in labels" :key="k"><template v-if="row[k]">
-<dt class="mt-3 font-bold" :class="k==='mistake'?'text-orange-800':'text-blue-800'">{{k==='usage'&&row.notation?'Penyelesaian':label}}</dt><dd class="whitespace-pre-line">{{row[k]}}</dd>
+<dt class="mt-3 font-bold" :class="k==='mistake'?'text-orange-800':'text-blue-800'">{{k==='usage'&&row.notation?'Penyelesaian':label}}</dt><dd class="whitespace-pre-line"><RichText :text="row[k]"/></dd>
 </template></template></dl>
 <div v-if="props.row.title==='Perubahan persentase'" class="grid grid-cols-2 gap-3 rounded-xl bg-blue-50 p-4">
 <label>Nilai awal<input v-model.number="a" min="1" type="number"></label>
