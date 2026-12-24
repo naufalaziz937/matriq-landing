@@ -3,7 +3,11 @@ import Answer from '~/components/practice/Answer.vue'
 import RichText from '~/components/practice/RichText.vue'
 import {describeAnswer} from '~/utils/response'
 const mixed=ref('')
-import Scratchpad from '~/components/Scratchpad.vue'
+import Aids from '~/components/practice/Aids.vue'
+import ResultNav from '~/components/practice/ResultNav.vue'
+import { usePracticeExit } from '~/composables/usePracticeExit'
+import { useAuthStore } from '~/stores/api/auth'
+const auth=useAuthStore()
 import { useLearning, learningModes } from "~/composables/useLearning";
 import { useStudentPage } from "~/composables/useStudentPage";
 import KilatCard from "~/components/quiz/KilatCard.vue";
@@ -15,6 +19,7 @@ const { ask, error, busy } = useLearning();
 const run = ref(),
   mode = route.query.mode || "adaptive";
 const card = computed(() => run.value?.card);
+usePracticeExit(()=>!!card.value)
 watch(()=>run.value?.index,()=>{mixed.value=''})
 const options = computed(() => card.value?.options || []);
 const grouped = computed(() => {
@@ -76,7 +81,8 @@ onMounted(async () => {
 </script>
 <template>
   <div class="learning-page session space-y-4">
-    <NuxtLink class="inline-flex gap-2 items-center font-bold" to="/practice"
+    <ResultNav v-if="run?.deck&&!card"/>
+    <NuxtLink v-else class="inline-flex gap-2 items-center font-bold" to="/practice"
       ><ArrowLeft :size="18" />Latihan Soal</NuxtLink
     >
     <h1>{{ learningModes[run?.mode || mode] }}</h1>
@@ -86,7 +92,7 @@ onMounted(async () => {
     </div>
     <MatriqLoader v-if="busy && !run" size="large" label="Menyiapkan sesi" />
     <template v-if="card">
-      <Scratchpad :key="run.id"/>
+      <div class="flex flex-wrap gap-2"><Aids :subject="card.subject||card.subtest" :storage-key="'learn:'+auth.user.user_id+':'+run.id+':'+run.index"/></div>
       <div>
         <strong>{{ card.subject }} · {{ card.category }}</strong> ·
         {{ run.index + 1 }} / {{ run.total }}
@@ -190,7 +196,7 @@ onMounted(async () => {
         ><NuxtLink to="/study-plan">Atur Study Plan</NuxtLink
         ><NuxtLink to="/practice/notebook">Buku Kesalahan</NuxtLink>
       </nav>
-      <h2>Pembahasan</h2>
+      <h2 id="review" tabindex="-1" class="scroll-mt-24">Pembahasan</h2>
       <details v-for="(q, i) in run.deck" :key="i" class="learning-card">
         <summary>
           {{ i + 1 }} · {{ run.answers[i].correct ? "Benar" : "Salah" }} ·

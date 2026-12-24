@@ -6,8 +6,8 @@ import SaveItem from '~/components/SaveItem.vue'
 import {useUserPracticeStore} from '~/stores/api/userPractice'
 import {useAuthStore} from '~/stores/api/auth'
 import {subjectNames} from '~/utils/curriculum'
-const Scratchpad=defineAsyncComponent(()=>import('~/components/Scratchpad.vue'))
-const Calculator=defineAsyncComponent(()=>import('./Calculator.vue'))
+import Aids from './Aids.vue'
+import { usePracticeExit } from '~/composables/usePracticeExit'
 import {useMediaQuery} from '@vueuse/core'
 const wide=useMediaQuery('(min-width:1000px)')
 const props=defineProps({time:String})
@@ -19,7 +19,7 @@ const idx=computed(()=>store.currentQuestionIndex),q=computed(()=>questions[idx.
 const panel=ref(),size=ref(17),flags=ref({}),pending=ref({}),drafts=ref({}),saving=ref(false),problem=ref(''),heading=ref()
 const total=computed(()=>questions.filter(v=>v.answered).length)
 const waiting=computed(()=>Object.keys(pending.value).length)
-const numeric=computed(()=>['PK','PM'].includes(session.subtest)||session.subtest==='PU'&&/kuantitatif|hitung|angka|bilangan|[0-9]/i.test(q.value.category+' '+q.value.question))
+usePracticeExit(()=>session.status==='in_progress'&&!store.sessionResult,sync)
 const current=computed(()=>drafts.value[q.value.question_id]??q.value.selected_answer??'')
 let timer,disposed=false
 function persist(){
@@ -63,7 +63,7 @@ async function finish(){
  if(saving.value)return
  await sync()
  if(waiting.value||problem.value)return
- if(Object.values(drafts.value).some(v=>v.includes('-'))){problem.value='Lengkapi baris matriks yang masih kosong atau hapus jawaban sementara.';return}
+ if(questions.some(item=>item.question_type==='matrix'&&drafts.value[item.question_id]?.includes('-'))){problem.value='Lengkapi baris matriks yang masih kosong atau hapus jawaban sementara.';return}
  panel.value?.close?.()
  emit('finish')
 }
@@ -85,7 +85,7 @@ onBeforeUnmount(()=>{
 <template>
 <div class="desk">
 <header>
-<NuxtLink to="/practice" @click="sync">← Keluar</NuxtLink>
+<NuxtLink to="/practice">← Keluar</NuxtLink>
 <b class="title">{{subjectNames[session.subtest]||session.subtest}}</b>
 <strong class="clock"><Clock3 :size="18"/>{{time}}</strong>
 <b>{{idx+1}} / {{questions.length}}</b>
@@ -105,7 +105,7 @@ onBeforeUnmount(()=>{
 <button v-if="!wide" class="mobile" @click="panel.showModal()"><LayoutGrid :size="18"/>Daftar soal</button>
 <button :aria-pressed="!!flags[q.question_id]" @click="flags[q.question_id]=!flags[q.question_id];persist()"><Flag :size="17"/>{{flags[q.question_id]?'Ditandai':'Tandai'}}</button>
 <SaveItem kind="practice" :item="q.question_id"/>
-<template v-if="session.aids!==false"><Calculator v-if="numeric"/><Scratchpad :storage-key="key+':pad:'+q.question_id"/></template>
+<Aids v-if="session.aids!==false" :subject="session.subtest||q.subtest" :storage-key="key+':pad:'+q.question_id"/>
 </div>
 <h2 ref="heading" tabindex="-1">Soal {{idx+1}} · {{q.category||session.subtest}}</h2>
 <RichText :text="q.question"/>
@@ -113,7 +113,7 @@ onBeforeUnmount(()=>{
 <Answer :key="q.question_id" :model-value="current" :options="q.options" :kind="q.question_type" @update:model-value="update"/>
 <p v-if="['matrix','multi'].includes(q.question_type)" class="text-sm">Nilai benar jika seluruh jawaban tepat.</p>
 <button v-if="current" class="text-sm" @click="update('')">Hapus jawaban</button>
-<p role="status" class="my-3 min-h-6 text-sm font-bold text-blue-800">{{problem|| (saving||waiting?'Menunggu sinkronisasi':current?.includes('-')&&q.question_type==='matrix'?'Lengkapi pernyataan':q.answered?'Jawaban tersimpan':'')}}</p>
+<p role="status" class="my-3 min-h-6 text-sm font-bold text-blue-800">{{problem|| (saving||waiting?'Menunggu sinkronisasi':q.question_type==='matrix' && current?.includes('-')?'Lengkapi pernyataan':q.answered?'Jawaban tersimpan':'')}}</p>
 <button v-if="problem" @click="sync">Coba lagi</button>
 <footer><button :disabled="idx===0" @click="jump(idx-1)">Sebelumnya</button>
 <button v-if="idx+1<questions.length" class="next" @click="jump(idx+1)">Berikutnya →</button>
