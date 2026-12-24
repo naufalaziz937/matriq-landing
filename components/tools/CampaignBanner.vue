@@ -8,11 +8,17 @@ const ink=computed(()=>{
 })
 </script>
 <template>
-<section class="campaign-banner" :style="{background:item.color,color:ink}">
+<component :is="preview?'section':NuxtLink" :to="preview?undefined:'/wrapped?campaign='+item.id" class="campaign-banner" :style="{background:item.color,color:ink}">
 <picture><source v-if="item.mobile" media="(max-width:640px)" :srcset="item.mobile"><img :src="item.desktop||'/mascot/senang.svg'" loading="lazy" alt="" class="max-h-44 w-full object-contain"/></picture>
 <h2 class="text-2xl font-black !text-inherit">{{item.title}}</h2>
 <p class="text-sm">{{item.description}}</p>
-<component :is="preview?'span':NuxtLink" :to="'/tools?tab=wrapped&campaign='+item.id" class="inline-flex min-h-11 items-center rounded-xl border-2 border-blue-950 bg-white px-4 font-bold !text-blue-950">{{item.cta}}</component>
-</section>
+<span class="inline-flex min-h-11 items-center rounded-xl border-2 border-blue-950 bg-white px-4 font-bold !text-blue-950">{{item.cta}}</span>
+</component>
 </template>
-<style scoped>.campaign-banner{display:grid;justify-items:start;gap:.8rem;padding:1.25rem;border:var(--ink-line);box-shadow:var(--press-shadow);border-radius:1rem;overflow-wrap:anywhere}.campaign-banner picture{width:100%}</style>
+<style scoped>.campaign-banner{display:grid;justify-items:start;gap:.8rem;padding:1.25rem;border:var(--ink-line);box-shadow:var(--press-shadow);border-radius:1rem;overflow-wrap:anywhere}.campaign-banner picture{width:100%}
+a.campaign-banner{transition:transform .16s ease,box-shadow .16s ease;text-decoration:none}
+a.campaign-banner:focus-visible{outline:3px solid #1746ba;outline-offset:4px}
+@media(hover:hover){a.campaign-banner:hover{transform:translateY(-2px)}}
+a.campaign-banner:active{transform:translateY(2px);box-shadow:none}
+@media(prefers-reduced-motion:reduce){a.campaign-banner{transition:none;transform:none!important}}
+</style>

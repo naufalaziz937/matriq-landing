@@ -4,8 +4,7 @@ import {useAuthStore} from '~/stores/api/auth'
 import {Download,Share2} from 'lucide-vue-next'
 const {call,busy,error}=usePlanning('wrapped')
 const auth=useAuthStore()
-const periods={week:'Minggu ini',month:'Bulan ini',year:'Tahun ini',all:'Sejak awal'}
-const period=ref('month'),data=ref(),index=ref(0),share=ref(false),canvas=ref(),theme=ref('Biru')
+const data=ref(),index=ref(0),share=ref(false),canvas=ref(),theme=ref('Biru')
 const chosen=ref([]),name=ref(false),problem=ref(''),supported=ref(false),mascot=shallowRef()
 const themes={Biru:['#1746ba','#ffda55'],Kuning:['#ffda55','#163363'],Jingga:['#ff924a','#122b56']}
 const campaign=ref(),{call:campaigns}=usePlanning('campaign'),id=Number(useRoute().query.campaign)
@@ -62,18 +61,19 @@ const metrics=computed(()=>{
  ['campus','Target kampus',d.campus,'Pilihan pertamamu saat ini.']
  ].filter(m=>m[2]&&(!campaign.value||campaign.value.scenes.includes(m[0]))).sort((a,b)=>campaign.value?campaign.value.scenes.indexOf(a[0])-campaign.value.scenes.indexOf(b[0]):0)
 })
-const slides=computed(()=>[['intro','Matriq Wrapped',campaign.value?.title||periods[period.value],campaign.value?.description||'Begini perjalanan belajarmu.'],...metrics.value,['end','Sampai di sini','Satu langkah lagi','Pilih bagian perjalanan yang ingin kamu simpan.']])
+const slides=computed(()=>[['intro','Matriq Wrapped',campaign.value?.title||'Matriq Wrapped',campaign.value?.description||'Begini perjalanan belajarmu.'],...metrics.value,['end','Sampai di sini','Satu langkah lagi','Pilih bagian perjalanan yang ingin kamu simpan.']])
 const slide=computed(()=>slides.value[index.value]||slides.value[0])
 watch([slide,paused],animate)
 const picked=computed(()=>metrics.value.filter(x=>chosen.value.includes(x[0])))
 async function load(){
  index.value=0;data.value=null;share.value=false;name.value=false;problem.value=''
- if(id){
+ if(!Number.isSafeInteger(id)||id<1)return navigateTo('/dashboard',{replace:true})
+ {
  const res=await campaigns('active')
  campaign.value=res?.rows.find(c=>c.id===id)
  if(!campaign.value){error.value='Kampanye sudah berakhir atau belum tayang.';return}
  }
- const d=await call('summary',{period:period.value,campaign:id||undefined})
+ const d=await call('summary',{period:'month',campaign:id})
  data.value=d
  chosen.value=metrics.value.filter(m=>!['score','campus','delta'].includes(m[0])).slice(0,4).map(m=>m[0])
 }
@@ -88,7 +88,7 @@ function draw(){
  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,H)
  text('Matriq',65,compact?86:150,compact?62:84)
  text('Wrapped',60,compact?190:330,compact?105:170)
- text(campaign.value?.title||periods[period.value],70,compact?260:438,compact?44:58,ink,650)
+ text(campaign.value?.title||'Matriq Wrapped',70,compact?260:438,compact?44:58,ink,650)
  if(name.value)text(auth.user.nama,70,compact?320:545,compact?40:52,ink,600)
  if(mascot.value)ctx.drawImage(mascot.value,compact?738:655,compact?41:345,compact?300:330,compact?300:330)
  const y0=compact?360:674,box=H-y0-(compact?130:301)
@@ -131,18 +131,18 @@ onMounted(()=>{
 <template>
 <section class="learning-card space-y-4" :class="{fullscreen:full,still:paused}">
 <div class="actions" v-if="!share">
+<NuxtLink to="/dashboard">Kembali ke dashboard</NuxtLink>
 <button @click="full=!full">{{full?'Keluar layar penuh':'Layar penuh'}}</button>
 <button @click="paused=!paused">{{paused?'Lanjutkan animasi':'Jeda animasi'}}</button>
 <button :disabled="!metrics.length" @click="index=index===slides.length-1?0:slides.length-1">{{index===slides.length-1?'Putar ulang':'Lewati'}}</button></div>
 <div class="actions justify-between">
-<label v-if="!id">Periode (WIB)<select v-model="period" :disabled="busy" @change="load"><option v-for="(v,k) in periods" :key="k" :value="k">{{v}}</option></select></label>
 <button v-if="metrics.length&&!data.pending" class="sun" @click="share=!share">{{share?'Kembali ke cerita':'Buat kartu'}}</button>
 </div>
 <MatriqLoader v-if="busy"/>
 <p v-else-if="error||data?.pending" role="status">{{error||'Masih ada riwayat yang perlu disinkronkan.'}} <button @click="load">Lanjutkan</button></p>
 <div v-else-if="!metrics.length" class="space-y-3">
 <h2>Belum ada aktivitas pada periode ini</h2>
-<p>Coba periode lain atau selesaikan latihan pertamamu.</p>
+<p>Belum ada statistik yang bisa ditampilkan untuk kampanye ini.</p>
 <NuxtLink to="/practice">Buka latihan</NuxtLink>
 </div>
 <template v-else-if="!share">

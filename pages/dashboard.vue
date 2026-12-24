@@ -974,7 +974,6 @@ function adminRoleLabel(role: number | string) {
 
         <LearningFocus context="dashboard" :target="Number(dashboardData?.stats?.target_questions||0)" />
         <NuxtLink class="learning-action" to="/tools?tab=focus">Fokus untuk target hari ini</NuxtLink>
-        <NuxtLink class="learning-action learning-action--quiet" to="/tools?tab=wrapped">Matriq Wrapped</NuxtLink>
 
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
