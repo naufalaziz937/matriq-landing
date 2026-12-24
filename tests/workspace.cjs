@@ -41,12 +41,14 @@ async function run(){
  const answers={matrix:'AB',multi:'AC',short:'1/2',multiple_choice:'A'}
  for(const [kind,key] of Object.entries(answers)){
  const options=kind==='short'?[{format:'fraction'}]:Array.from(kind==='matrix'?'AB':'ABCDE',key=>({key,text:'Opsi '+key,labels:['Ya','Tidak']}))
- await request('/admin/questions',{subtest:'PK',category:cat.name,difficulty:'hard',difficulty_level:4,question:'Uji '+kind+' $\\frac{1}{2}$',explanation:'Penjelasan uji',question_type:kind,options,correct_answer:key,status:'active'},admin)
+ await request('/admin/questions',{subtest:'PK',category:cat.name,difficulty:'hard',difficulty_level:4,question:'Uji '+kind+' $\\frac{1}{2}$\n|Hari|Jumlah|\n|Senin|3|\n|Selasa|5|',explanation:'Penjelasan uji',question_type:kind,options,correct_answer:key,status:'active'},admin)
  }
  const config={subtest:'PK',category_ids:[cat.id],difficulty_levels:[4],question_count:4,duration_minutes:15}
  const s=await request('/user/practice/session',config)
  await h.goto(base+'/practice/session/'+s.session_id)
  await h.locator('math').first().waitFor()
+ await h.getByRole('cell',{name:'Selasa'}).first().waitFor()
+ await shot(h,'table')
  await btn(h,'Tandai').click()
  await h.context().setOffline(true)
  for(let i=0;i<4;i++){
