@@ -14,7 +14,7 @@ export const useQuestionDependenciesStore = defineStore('questionDependencies', 
     async fetchCategories(subtest) {
       const current = ++this.categoryRequestId;
       this.categories = []; this.categoryError = '';
-      if (!subtest) return;
+      if (!subtest) { this.isLoadingCategories = false; return; }
       this.isLoadingCategories = true;
       try {
         const response = await this.request('/question-materials/categories', { subtests: Array.isArray(subtest) ? subtest.join(',') : subtest });

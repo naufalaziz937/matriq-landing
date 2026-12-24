@@ -1,8 +1,9 @@
+import { emptyQuestionFilters, questionQuery } from '~/utils/questionFilters'
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useTutorQuestionsStore = defineStore('tutorQuestions', {
-  state: () => ({ items: [], filters:{search:'',subtest:'',lip_group:''}, requestId:0, selectedItem: null, summary: { total: null, review: null, active: null, rejected: null }, pagination: { page: 1, limit: 10, total: 0, total_pages: 1 }, loading: false, saving: false, error: '' }),
+  state: () => ({ items: [], filters:emptyQuestionFilters(), requestId:0, selectedItem: null, summary: { total: null, review: null, active: null, rejected: null }, pagination: { page: 1, limit: 10, total: 0, total_pages: 1 }, loading: false, saving: false, error: '' }),
   actions: {
     request(path, options = {}) {
       const auth = useAuthStore();
@@ -13,7 +14,7 @@ export const useTutorQuestionsStore = defineStore('tutorQuestions', {
     async fetchItems() {
       const requestId=++this.requestId;
       this.loading = true; this.error = '';
-      try { const response = await this.request('/tutor/questions', { query: { ...this.filters, page: this.pagination.page, limit: this.pagination.limit } });
+      try { const response = await this.request('/tutor/questions', { query: { ...questionQuery(this.filters), page: this.pagination.page, limit: this.pagination.limit } });
         if(requestId!==this.requestId)return;
         this.items = response.data || []; this.pagination = response.pagination || this.pagination;
       } catch (error) { if(requestId!==this.requestId)return; this.error = error?.data?.message || 'Gagal memuat soal.'; this.items = []; }

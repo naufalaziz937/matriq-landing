@@ -1,3 +1,4 @@
+import { emptyQuestionFilters, questionQuery } from '~/utils/questionFilters'
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
@@ -7,7 +8,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     selectedQuestion: /** @type {import('../../types/api').Question | null} */ (null),
     summary: { total: null, active: null, draft: null, review: null },
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
-    filters: { lip_group:'', question_type: '', search: '', subtest: '', difficulty: '', status: '', category: '' },
+    filters: emptyQuestionFilters(),
     categories: /** @type {import('../../types/api').Category[]} */ ([]),
     categoryManagement: /** @type {import('../../types/api').Category[]} */ ([]),
     isLoading: false,
@@ -35,7 +36,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
           query: {
             page: this.pagination.page,
             limit: this.pagination.limit,
-            ...Object.fromEntries(Object.entries(this.filters).filter(([, value]) => String(value).trim())),
+            ...questionQuery(this.filters),
           },
         });
         if (currentRequest !== this.requestId) return;

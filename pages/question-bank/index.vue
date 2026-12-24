@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useQuestionScope } from '~/composables/useQuestionScope'
+import QuestionFilters from '~/components/question-bank/QuestionFilters.vue'
+import { questionQuery, questionForms as forms } from '~/utils/questionFilters'
 import LipSelect from '~/components/question-bank/LipSelect.vue'
 
 import { lipTopic, lipGroup, materialLabel } from '~/utils/lip'
@@ -73,7 +76,6 @@ async function openCategories(){categoryDialog.value=true;categoryError.value=''
 const newGroup = ref('')
 const destination = ref('')
 const lipTopics = computed(() => bank.categories.filter(c => c.subtest==='LIP' && lipGroup(c.name)!=='UNCLASSIFIED'))
-const categories = computed(() => bank.categories.filter(c => (!bank.filters.subtest || c.subtest===bank.filters.subtest) && (!bank.filters.lip_group || lipGroup(c.name)===bank.filters.lip_group)))
 function newCategory(){newGroup.value='';categoryForm.value={id:null,subtest:'PU',name:''};categoryError.value='';}
 async function saveCategory(){categoryBusy.value=true;categoryError.value='';try{const name = categoryForm.value.subtest==='LIP' && newGroup.value && newGroup.value!=='UNCLASSIFIED' ? newGroup.value+' · '+categoryForm.value.name.trim():categoryForm.value.name;if(categoryForm.value.id)await bank.updateCategory(categoryForm.value.id,{name});else await bank.createCategory({...categoryForm.value,name});await bank.fetchManagedCategories();await bank.fetchQuestions();newCategory();}catch(e:any){categoryError.value=e?.data?.message||'Gagal menyimpan kategori.';}finally{categoryBusy.value=false;}}
 async function archiveCategory(id:number){categoryError.value='';await $appDialog.confirm({title:'Arsipkan Kategori',message:'Kategori lama tetap terhubung dengan soal dan riwayat. Kategori tidak lagi tersedia untuk soal baru.',confirmText:'Arsipkan'},async()=>{try{await bank.archiveCategory(id);await bank.fetchManagedCategories();await bank.fetchQuestions();}catch(e:any){categoryError.value=e?.data?.message||'Gagal mengarsipkan kategori.';throw new Error(categoryError.value);}});}
@@ -106,10 +108,7 @@ function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
   actionError.value = '';
   bulkDialog.value = { selection: resolved, count };
 }
-const forms: Record<string,string> = {
-  multiple_choice: 'Pilihan Ganda Sederhana', multi: 'Pilihan Ganda Majemuk',
-  matrix: 'Klasifikasi Pernyataan', short: 'Isian Singkat',
-};
+const scopeFilter = useQuestionScope(bank.filters, applyFilter)
 const searching = ref(false);
 const busy = computed(() => searching.value || bank.isLoading || actionBusy.value);
 type StatusReport = {changed:number; unchanged:number; skipped:{id:number;reason:string}[]};
@@ -123,7 +122,7 @@ async function changeStatus(status:'active'|'draft'|'classify') {
   const action = status==='classify'?'Kelompokkan':status === 'active' ? 'Aktifkan' : 'Nonaktifkan';
   const scope = selectionScope.value;
   const selection = scope === 'page' ? { selection:'ids', ids:[...selectedIds.value] }
-    : scope === 'filter' ? { selection:scope, filters:{...bank.filters} }
+    : scope === 'filter' ? { selection:scope, filters:questionQuery(bank.filters) }
     : { selection:scope, confirmation:'STATUS' };
   const context = scope === 'filter' ? filterSummary() : scope === 'all' ? 'Seluruh Bank Soal' : 'Soal yang dicentang';
   const note = status==='classify'?`Topik baru ${target?.name}. Status soal tetap.`: status === 'active' ? 'Soal yang belum valid atau masih perlu persetujuan akan dilewati.'
@@ -154,7 +153,7 @@ async function confirmBulkDelete() {
   if (bulkDialog.value.selection === 'all' && confirmationText.value !== 'HAPUS') return;
   actionBusy.value = true; actionError.value = '';
   try {
-    const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: { ...bank.filters } } : { selection: 'all', confirmation: confirmationText.value };
+    const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: questionQuery(bank.filters) } : { selection: 'all', confirmation: confirmationText.value };
     const response = await bank.bulkDelete(body) as { data?: { deleted?: number } } | undefined;
     const deleted = Number(response?.data?.deleted || bulkDialog.value.count);
     bulkDialog.value = null; clearSelection();
@@ -195,13 +194,14 @@ watch(() => bank.filters.search, () => {
   clearSelection(); searching.value = true;
   clearTimeout(searchTimer);
   searchTimer = setTimeout(applyFilter, 350);
-});
+}, { flush: 'sync' });
 onBeforeUnmount(() => clearTimeout(searchTimer));
 onMounted(async () => {
   authStore.initializeAuth();
   if (!authStore.token) return navigateTo('/login');
   const user = await authStore.fetchCurrentUser();
   if (Number(user?.role) !== ROLES.ADMIN || !canAccessPage(user?.role, 'question-bank')) return navigateTo('/dashboard');
+  if (scopeFilter.restore()) bank.pagination.page = 1;
   ready.value = true;
   await refresh();
 });
@@ -221,14 +221,9 @@ onMounted(async () => {
     <AdminMetricGrid :items="summaryCards" :loading="bank.isLoading" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Bank Soal" />
 
     <section class="min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6">
-      <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] 2xl:grid-cols-[1.5fr_repeat(5,minmax(0,1fr))_auto]">
-        <label class="relative min-w-0 sm:col-span-2 xl:col-span-full 2xl:col-span-1"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
-        <select v-app-select v-model="bank.filters.subtest" aria-label="Filter subtes" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="bank.filters.category='';bank.filters.lip_group='';applyFilter()"><option value="">Semua Subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
-        <LipSelect v-if="bank.filters.subtest==='LIP'" filter v-model="bank.filters.lip_group" @update:model-value="bank.filters.category='';applyFilter()" />
-        <select v-app-select v-model="bank.filters.category" aria-label="Filter kategori" :disabled="!bank.categories.length" class="min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-50" @change="applyFilter"><option value="">{{ bank.categories.length ? 'Semua Kategori' : 'Kategori belum tersedia' }}</option><option v-for="category in categories" :key="category.id ?? category.name" :value="category.id ?? category.name">{{ category.name ?? category.nama }}</option></select>
-        <select v-app-select v-model="bank.filters.difficulty" aria-label="Filter kesulitan" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Tingkat</option><option value="1">Fundamental</option><option value="2">Intermediate</option><option value="3">Advanced</option><option value="4">Mastery</option></select>
-        <select v-app-select v-model="bank.filters.question_type" aria-label="Filter bentuk soal" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Bentuk</option><option v-for="(label, form) in forms" :key="form" :value="form">{{ label }}</option></select>
-        <select v-app-select v-model="bank.filters.status" aria-label="Filter status" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Status</option><option value="active">Aktif</option><option value="draft">Draft</option><option value="review">Review</option><option value="rejected">Ditolak</option></select>
+      <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+        <label class="relative min-w-0 col-span-full"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
+        <QuestionFilters :filters="bank.filters" :topics="bank.categories" @change="scopeFilter.apply" />
         <button type="button" aria-label="Muat ulang Bank Soal" class="inline-flex items-center justify-center rounded-2xl border border-outline-variant px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-low" :disabled="bank.isLoading" @click="refresh"><RefreshCw class="h-4 w-4" :class="bank.isLoading ? 'animate-spin' : ''" /></button>
       </div>
 

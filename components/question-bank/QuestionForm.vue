@@ -43,10 +43,14 @@ watch(() => props.initial, async (item) => {
   form.explanation = item.explanation ?? '';
   form.question_image_url=item.question_image_url||'';form.explanation_image_url=item.explanation_image_url||'';
   form.status = ['active', 'draft', 'review'].includes(item.status) ? item.status : 'draft';
-  await dependencies.fetchCategories(form.subtest);
+  const pending = dependencies.fetchCategories(form.subtest);
+  const requestId = dependencies.categoryRequestId;
+  await nextTick();
+  hydrating.value = false;
+  await pending;
+  if (requestId !== dependencies.categoryRequestId || form.subtest !== item.subtest) return;
   group.value = item.subtest === 'LIP' ? lipGroup(item.category) : '';
   form.category_id = initialCategoryId || dependencies.categories.find((entry: any) => entry.subtest === form.subtest && entry.name === item.category)?.id || '';
-  hydrating.value = false;
 }, { immediate: true });
 watch(() => props.defaultStatus, value => { if (!props.initial && ['draft','active'].includes(value || '')) form.status=value || 'draft'; }, { immediate:true });
 watch(() => form.subtest, async (code, previous) => {

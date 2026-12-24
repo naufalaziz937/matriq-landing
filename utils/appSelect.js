@@ -213,7 +213,9 @@ export const appSelect = {
       close();
       observer.disconnect();
       lifetime.abort();
-      wrapper.remove();
+      // Vue may still need this next sibling as the insertion anchor for v-if.
+      // Remove it after the synchronous patch, before the next paint.
+      queueMicrotask(() => wrapper.remove());
       select.classList.remove('app-select-native');
       if (previousTabIndex == null) select.removeAttribute('tabindex'); else select.setAttribute('tabindex', previousTabIndex);
       if (previousAriaHidden == null) select.removeAttribute('aria-hidden'); else select.setAttribute('aria-hidden', previousAriaHidden);
