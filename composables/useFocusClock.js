@@ -6,7 +6,7 @@ export function useFocusClock(){
  const {call,busy,error}=usePlanning('focus')
  const uid=computed(()=>Number(auth.user?.role)===2?auth.user.user_id:null)
  const key=()=> 'matriq.focus.'+uid.value
- const defaults=()=>({minutes:25,goal:4,activity:'Latihan Soal',auto:false,rest:0})
+ const defaults=()=>({minutes:25,goal:4,activity:'Latihan Soal',auto:false,rest:0,short:5,long:15,strict:false,pauseOnLeave:true,notify:false})
  const prefs=reactive(defaults())
  const data=ref(null),now=ref(Date.now()),hidden=ref(false),done=ref(false),page=ref(0)
  const current=computed(()=>data.value?.current)
@@ -36,7 +36,10 @@ export function useFocusClock(){
  if(res.current||op==='reset'){prefs.rest=0;done.value=false}
  if(prior&&!res.current&&res.history?.[0]?.id===prior.id){
  done.value=true
- if(prefs.auto&&res.sessions<prefs.goal)rest(res.sessions%4?5:15)
+ if(prefs.notify&&'Notification' in window&&Notification.permission==='granted'){
+ try{new Notification('Sesi fokus selesai',{body:'Saatnya istirahat.',tag:'matriq-'+prior.id,silent:false})}catch{}
+ }
+ if(prefs.auto&&res.sessions<prefs.goal)rest(res.sessions%4?prefs.short:prefs.long)
  }
  if(op!=='summary'){hidden.value=false;channel?.postMessage(user)}
  }
@@ -46,11 +49,11 @@ export function useFocusClock(){
  hidden.value=false;done.value=false;persist()
  }
  function tick(){
- if(!uid.value||document.hidden||!active.value)return
+ if(!uid.value||!active.value)return
  now.value=Date.now()+offset
- if(prefs.rest&&remaining.value===0){
+ if(prefs.rest&&remaining.value===0&&!document.hidden){
  rest(0)
- if(prefs.auto&&data.value?.sessions<prefs.goal)send('start')
+ if(!document.hidden&&prefs.auto&&data.value?.sessions<prefs.goal)send('start')
  }else if(current.value&&!remaining.value&&!busy.value&&Date.now()-last>3000)send()
  }
  function visible(){if(!document.hidden&&uid.value){tick();if(active.value&&Date.now()-last>30000)send()}}
