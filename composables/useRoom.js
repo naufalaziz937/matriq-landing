@@ -33,6 +33,9 @@ export function useRoom(){
       tick()
     }
     if(reconnect.value)error.value=""
+    if(next.phase==="play" && !next.cards && old?.round===next.round && old.cards){
+      next.cards=old.cards
+    }
     room.value=next
     reconnect.value=false
   }
@@ -53,7 +56,7 @@ export function useRoom(){
   function failed(e){
     const status=e.response?.status
     const msg=e.data?.message || "Koneksi terputus. Periksa kembali status ruang."
-    if(room.value&&[403,404,410].includes(status))reset(msg)
+    if(room.value&&([404,410].includes(status)||status===403&&e.data?.message?.includes('anggota')))reset(msg)
     else error.value=msg
     return status
   }
@@ -64,7 +67,7 @@ export function useRoom(){
     let backoff=700
     while(room.value&&!signal.aborted&&!disposed){
       try{
-        const next=await send("watch",{revision:room.value.revision,compact:true,countdown:room.value.phase==="play"&&!room.value.cards},signal)
+        const next=await send("watch",{revision:room.value.revision,compact:true,deckRound:room.value.cards?room.value.round:undefined,countdown:room.value.phase==="play"&&!room.value.cards},signal)
         if(signal.aborted)return
         if(next.unchanged){
           if(room.value?.revision===next.revision)apply({...room.value,server:next.server})
@@ -72,7 +75,7 @@ export function useRoom(){
         backoff=700
       }catch(e){
         if(signal.aborted||disposed)return
-        if([401,403,404,410].includes(e.response?.status)){failed(e);return}
+        if([401,403,404,410].includes(e.response?.status)){reset(e.data?.message||'Sesi ruang berakhir.');return}
         reconnect.value=true
         await new Promise(resolve=>{retryTimer={id:setTimeout(resolve,backoff),resolve}})
         backoff=Math.min(7000,backoff*2)
@@ -104,7 +107,7 @@ export function useRoom(){
     }catch(e){
       if(disposed)return
       const status=failed(e)
-      if(room.value&&(!status||status===409)){
+      if(room.value&&(!status||status===409||status===403)){
         try{apply(await send("view"))}catch{reconnect.value=true}
       }
     }finally{busy.value=false}

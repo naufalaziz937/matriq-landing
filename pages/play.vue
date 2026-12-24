@@ -1,5 +1,7 @@
 <script setup>
-import Scratchpad from '~/components/Scratchpad.vue'
+import Answer from '~/components/practice/Answer.vue'
+import RichText from '~/components/practice/RichText.vue'
+import Aids from '~/components/practice/Aids.vue'
 import {Copy,Share2,Users,Clock3,Check,Settings2} from 'lucide-vue-next'
 import {useRoom} from '~/composables/useRoom'
 import RoomSetup from '~/components/rooms/RoomSetup.vue'
@@ -9,9 +11,29 @@ import KilatPrompt from '~/components/quiz/KilatPrompt.vue'
 import MatriqLoader from '~/components/MatriqLoader.vue'
 definePageMeta({layout:'default'})
 const {room,catalog,code,clock,mine,host,phase,busy,error,notice,reconnect,act,load}=useRoom()
-const editing=ref(false), index=ref(0), selected=ref(''), fallback=ref(''), confirm=ref('')
+const editing=ref(false), index=ref(0), drafts=ref({}), fallback=ref(''), confirm=ref('')
 const quiz=computed(()=>room.value?.config.mode==='quiz')
 const card=computed(()=>room.value?.cards?.[index.value])
+const previous=shallowRef()
+const draftKey=computed(()=>room.value&&'match:'+room.value.me+':'+room.value.code+':'+room.value.round)
+const selected=computed({
+ get:()=>drafts.value[index.value]||'',
+ set:value=>{
+   drafts.value[index.value]=value
+   try{sessionStorage.setItem(draftKey.value,JSON.stringify(drafts.value))}catch{}
+ }
+})
+const valid=computed(()=>selected.value.trim() && !(card.value?.question_type==='matrix'&&selected.value.includes('-')))
+watch(draftKey,key=>{
+ index.value=0
+ drafts.value={}
+ if(key)try{drafts.value=JSON.parse(sessionStorage.getItem(key)||'{}')}catch{}
+})
+watch(room,(next,old)=>{
+ if(!next){previous.value=null;return}
+ if(old?.phase==='done'&&next.phase==='lobby')previous.value=old
+ if(next.phase==='done')try{sessionStorage.removeItem(draftKey.value)}catch{}
+})
 const countdown=computed(()=>Math.max(0,Math.ceil((room.value?.start-clock.value)/1000)))
 const remaining=computed(()=>Math.max(0,Math.ceil((room.value?.end-clock.value)/1000)))
 const format=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
@@ -21,12 +43,10 @@ const ranking="Jawaban benar terbanyak menang. Jika sama, waktu lebih singkat la
 watch(()=>[room.value?.round,phase.value,room.value?.host].join('/'),()=>{
  editing.value=false;confirm.value='';fallback.value=''
 })
-watch(()=>room.value?.round,()=>{index.value=0;selected.value=''})
-watch(()=>room.value?.inputs?.join('|'),()=>{
+watch(()=>JSON.stringify(room.value?.inputs),()=>{
  const next=room.value?.inputs?.indexOf(null)
  if(next>=0 && (quiz.value||room.value.inputs[index.value]!=null)) index.value=next
 })
-watch(index,()=>{selected.value=''})
 async function invite(share){
  const value=share?link.value:room.value.code
  fallback.value=''
@@ -80,6 +100,7 @@ async function proceed(){
     </div>
     <section v-if="catalog.history.length" class="learning-card">
      <h2>Pertandingan terakhir</h2>
+     <p v-if="catalog.stats" class="mb-3 text-sm">{{catalog.stats.played}} pertandingan · {{catalog.stats.wins}} kali peringkat pertama dengan jawaban benar · {{catalog.stats.perfect}} kali sempurna</p>
      <p v-for="r in catalog.history" :key="r.code+r.round" class="border-b py-2">
        <b>#{{r.place}} · {{r.title}}</b> · {{r.hits}}/{{r.total}} benar · {{new Date(r.ended).toLocaleDateString('id-ID')}}
      </p>
@@ -100,6 +121,7 @@ async function proceed(){
         <RoomSetup v-if="editing&&catalog" :config="room.config" :materials="catalog.materials" :busy="busy" @close="editing=false" @save="config=>act('configure',{config})"/>
       </section>
       <section class="learning-card">
+        <details v-if="previous" class="mb-4"><summary>Hasil babak sebelumnya</summary><RoomResults :room="previous"/></details>
         <h2>Pemain {{room.players.length===5?'· Ruang penuh':''}}</h2>
         <TransitionGroup name="roster" tag="ul">
          <li v-for="p in room.players" :key="p.id" class="flex flex-wrap items-center gap-2 border-b py-3">
@@ -123,7 +145,7 @@ async function proceed(){
       </section>
       <template v-else>
        <div class="score-strip flex flex-wrap justify-between items-center gap-2">
-        <Scratchpad :key="room.round"/>
+        <Aids v-if="!quiz&&!mine.finished" :subject="room.subject" :storage-key="draftKey+':pad:'+index"/>
         <b>{{mine.answered}}/{{room.config.count}} terjawab</b>
         <strong class="inline-flex items-center gap-2 tabular-nums"><Clock3 :size="18"/>{{format(remaining)}}</strong>
         <details class="w-full text-sm"><summary>{{room.players.filter(p=>p.finished).length}} pemain selesai</summary>
@@ -141,12 +163,11 @@ async function proceed(){
            <button v-for="(input,i) in room.inputs" :key="i" :disabled="busy" :aria-pressed="index===i" @click="index=i">{{i+1}}<Check v-if="input" :size="14"/></button>
           </nav>
           <img v-if="card.media" :src="card.media" alt="Gambar soal" class="max-h-96 object-contain"/>
-          <KilatPrompt :text="card.q"/>
-          <button v-for="o in card.options" :key="o.key" class="option" :aria-pressed="(room.inputs[index]||selected)===o.key" :disabled="blocked||!!room.inputs[index]" @click="selected=o.key">
-            <b>{{o.key}}</b><span class="whitespace-pre-wrap">{{o.text}}</span>
-            <img v-if="o.image_url" :src="o.image_url" alt="Gambar pilihan"/>
-          </button>
-          <button v-if="!room.inputs[index]" class="main-action w-full" :disabled="blocked||!selected" @click="answer(selected)">Kunci jawaban</button>
+          <KilatPrompt v-if="card.q.split('\n')[1]?.split(' / ').length===3" :text="card.q"/>
+          <RichText v-else :text="card.q"/>
+          <Answer :key="index" :kind="card.question_type||'multiple_choice'" :options="card.options" :locked="blocked||!!room.inputs[index]" :model-value="room.inputs[index]||selected" @update:model-value="selected=$event"/>
+          <p v-if="['matrix','multi'].includes(card.question_type)" class="text-sm">Seluruh pilihan harus tepat untuk mendapat satu jawaban benar.</p>
+          <button v-if="!room.inputs[index]" class="main-action w-full" :disabled="blocked||!valid" @click="answer(selected)">Kunci jawaban</button>
           <p v-else>Jawaban sudah terkunci.</p>
         </section>
         <button class="finish-room" :disabled="blocked" @click="confirm='finish'">Selesaikan sekarang</button>
@@ -184,12 +205,17 @@ async function proceed(){
 .room-page :deep(.main-action){background:#ffcf3d;color:#16315b}
 .room-page :deep(button:disabled){opacity:.6;box-shadow:none}
 .room-page :deep(:focus-visible){outline:3px solid #ea7015;outline-offset:3px}
-.room-page .option{justify-content:start;text-align:left;width:100%;gap:12px;padding:14px;font-weight:600}
+.room-page :deep(.ut-answer label){display:flex;font-weight:500}
+.room-page :deep(.ut-answer label:has(input[type=text])){display:grid}
+.room-page :deep(.ut-answer input:not([type=text])){width:1.2rem;min-height:0;padding:0}
+.room-page :deep(.ut-answer img){max-width:40%}
+.room-page :deep(.app-select-trigger){justify-content:space-between}
+.room-page :deep(.app-select-option){display:flex;justify-content:space-between;border:none;box-shadow:none;width:100%}
+.room-page :deep(.app-select-option[data-active]){background:#e5efff}
 .room-page .finish-room{align-self:flex-start;max-width:calc(100% - 64px)}
 .room-page :deep(.deck){width:100%}
 .room-page :deep(.stimulus){overflow-x:auto}
 .room-page :deep(.learning-card h2),.room-page :deep(.deck h2){white-space:pre-wrap}
-.room-page :deep(.option img){max-width:45%}
 .initial{background:#daecff;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-weight:900}
 .room-page code{color:#134db0;font-size:clamp(19px,4vw,30px);letter-spacing:.08em;font-weight:900;user-select:all}
 .score-strip{border-block:2px solid #18305a;padding:12px 0}

@@ -1,10 +1,12 @@
 <script setup>
 import { Trophy } from "lucide-vue-next"
 import KilatPrompt from "~/components/quiz/KilatPrompt.vue"
+import RichText from '~/components/practice/RichText.vue'
+import { describeAnswer } from '~/utils/response'
 const props=defineProps({room:Object})
 const order=computed(()=>[...props.room.players].sort((a,b)=>a.place-b.place))
 const own=computed(()=>order.value.find(x=>x.id===props.room.me))
-const text=(q,v)=>q.options?.find(o=>o.key===v)?.text || v?.split('|').join(' · ') || 'Dilewati'
+const text=(q,v)=>v&&q.question_type&&q.question_type!=="multiple_choice"?describeAnswer(q,v):q.options?.find(o=>o.key===v)?.text || v?.split('|').join(' · ') || 'Dilewati'
 </script>
 <template>
   <section class="learning-card">
@@ -16,6 +18,7 @@ const text=(q,v)=>q.options?.find(o=>o.key===v)?.text || v?.split('|').join(' ·
       </div>
     </div>
     <p>Peringkatmu {{own.place}} dari {{order.length}}. {{own.hits===room.config.count?'Semua jawabanmu tepat.':'Periksa lagi '+(own.wrong+own.blank)+' soal di '+room.title+'.'}}</p>
+    <p class="mt-2 font-bold text-blue-900">{{own.hits}} benar · {{own.wrong}} salah · {{own.blank}} kosong · {{own.accuracy}}% · {{(own.ms/1000).toFixed(3)}} detik</p>
     <div class="mt-4 divide-y">
       <article v-for="p in order" :key="p.id" class="py-3" :class="{'bg-blue-50':p.id===room.me}">
         <div class="flex items-center gap-2"><strong>#{{p.place}}</strong>
@@ -34,10 +37,11 @@ const text=(q,v)=>q.options?.find(o=>o.key===v)?.text || v?.split('|').join(' ·
     <details v-for="(q,i) in room.cards" :key="i" class="border-b py-2">
       <summary class="cursor-pointer py-2 font-bold" :class="q.correct?'text-green-800':'text-orange-900'">Soal {{i+1}} · {{q.correct?'Benar':q.correct===false?'Salah':'Dilewati'}}</summary>
       <img v-if="q.media" :src="q.media" alt="Gambar soal"/>
-      <KilatPrompt :text="q.q" review/>
-      <p>Jawabanmu · {{text(q,room.inputs[i])}}</p>
-      <p class="font-bold">Kunci · {{text(q,q.key)}}</p>
-      <p class="whitespace-pre-wrap">{{q.why}}</p>
+      <RichText v-if="q.type==='practice'&&q.q.split('\n')[1]?.split(' / ').length!==3" :text="q.q"/>
+      <KilatPrompt v-else :text="q.q" review/>
+      <p>Jawabanmu · <RichText :text="text(q,room.inputs[i])"/></p>
+      <p class="font-bold">Kunci · <RichText :text="text(q,q.key)"/></p>
+      <p class="whitespace-pre-wrap"><RichText :text="q.why"/></p>
       <img v-if="q.solution" :src="q.solution" alt="Pembahasan"/>
     </details>
   </section>
