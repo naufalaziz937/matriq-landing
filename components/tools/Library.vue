@@ -16,7 +16,7 @@ const props=defineProps({tab:String})
 const auth=useAuthStore(),student=Number(auth.user.role)===2,admin=Number(auth.user.role)===1
 const {call,busy,error}=usePlanning('reference')
 const list=usePlanning('reference')
-const q=reactive({kind:props.tab,category:'',level:'',subject:'PU',lip_group:'',search:'',status:'',page:0,id:Number(useRoute().query.id)||0})
+const q=reactive({sort:'',limit:12,category_id:0,kind:props.tab,category:'',level:'',subject:'PU',lip_group:'',search:'',status:'',page:0,id:Number(useRoute().query.id)||0})
 const data=ref(),item=ref(),draft=ref(),message=ref(''),reason=ref(''),recent=ref([])
 const clearHistory=()=>{recent.value=[];localStorage.removeItem(historyKey())}
 const historyKey=()=> 'matriq.terms.'+auth.user.user_id+'.'+q.subject
@@ -24,6 +24,25 @@ const word=props.tab==='word',states={draft:'Draf',pending:'Dalam tinjauan',live
 const topicKind=computed(()=>word?(q.subject==='LBE'?'en':'id'):'formula')
 const categories=computed(()=>data.value?.topics.filter(t=>t.kind===topicKind.value&&t.subject===q.subject&&(!q.lip_group||lipGroup(t.name)===q.lip_group))||[])
 const filtered=computed(()=>Boolean(q.search||q.level||q.category||q.status))
+const bulk=ref()
+const scope=computed(()=>({kind:q.kind,subject:q.subject,category_id:q.category_id,lip_group:q.lip_group,level:q.level,status:q.status,search:q.search}))
+const sorts={'':'Urutan standar',newest:'Terbaru',oldest:'Terlama',name_asc:'Nama A–Z',name_desc:'Nama Z–A',updated_desc:'Baru diperbarui',updated_asc:'Paling lama diperbarui',...(!word?{difficulty_asc:'Level terendah',difficulty_desc:'Level tertinggi'}:{})}
+const params=useListQuery({
+ subject:listSubject('PU'),group:listGroup,category:listId,difficulty:listChoice(word?[]:['1','2','3','4']),status:listChoice(student?[]:['active','pending','draft']),
+ search:listText,sort:listChoice(Object.keys(sorts)),page:listNumber(),limit:listChoice(['12','24','48'],'12'),id:listId
+},()=>({subject:q.subject,group:q.lip_group,category:q.category_id||'',difficulty:q.level,status:q.status==='live'?'active':q.status,search:q.search,sort:q.sort,page:q.page+1,limit:q.limit,id:q.id||''}),s=>{restore(s);load(q.page,true)}, {keep:['tab']})
+function restore(s){
+ clearTimeout(timer)
+ Object.assign(q,{subject:s.subject,lip_group:s.group,category_id:Number(s.category),level:s.difficulty,status:s.status==='active'?'live':s.status,search:s.search,sort:s.sort,page:s.page-1,limit:Number(s.limit),id:Number(s.id)})
+ q.category=categories.value.find(t=>t.id===q.category_id)?.name||''
+ resetCat();item.value=null;draft.value=null
+}
+function resetFilters(){restore(params.decode({}));load()}
+async function batch(op,p){
+ const result=await call(op,p)
+ if(result==null){const msg=error.value;error.value='';throw new Error(msg)}
+ return result
+}
 const waiting=ref(true)
 function create(){
  error.value='';message.value=''
@@ -42,9 +61,10 @@ const cat=ref({})
 function resetCat(t){cat.value=t?{...t,group:lipGroup(t.name),name:t.name.replace(/^(SAINTEK|SOSHUM) · /,'')}:{group:q.lip_group,kind:topicKind.value,subject:q.subject,name:'',quiz:''}}
 resetCat()
 let timer,queued=false,revision=0
-async function load(page=0){
+async function load(page=0,replace=false){
  clearTimeout(timer)
  q.page=page
+ params.write(replace)
  if(list.busy.value){queued=true;return}
  waiting.value=true
  const version=++revision
@@ -55,15 +75,18 @@ async function load(page=0){
  waiting.value=false
  if(!res)return
  data.value=res
+ if(res.invalid_category){q.category_id=0; q.page=0;params.write(true)}
+ q.category=categories.value.find(t=>t.id===q.category_id)?.name||''
  item.value=q.id?res.rows[0]:null
  if(item.value){q.subject=item.value.subject;resetCat()}
  if(q.id&&!item.value)error.value='Materi ini sudah tidak tersedia.'
 }
 function search(immediate=false){
+ q.category_id=categories.value.find(t=>t.name===q.category)?.id||0
  revision++;waiting.value=true;q.page=0;
  if(data.value)data.value.rows=[]
  q.id=0;item.value=null;message.value='';error.value=''
- clearTimeout(timer);if(immediate===true)load();else timer=setTimeout(()=>load(),250)
+ clearTimeout(timer);if(immediate===true)load();else timer=setTimeout(()=>load(0,true),300)
 }
 function find(s){q.level='';q.search=s;q.kind=props.tab;q.category='';search()}
 function open(x){
@@ -85,10 +108,10 @@ async function change(op,params){
  }
  message.value=op==='report'?'Laporan terkirim.':op==='save'?(params.publication==='pending'?'Materi diajukan untuk ditinjau.':'Draf tersimpan.'):'Perubahan tersimpan.'
  if(op==='report'){reason.value='';return}
- resetCat();draft.value=null;item.value=null;q.id=0;q.category='';await load()
+ resetCat();draft.value=null;item.value=null;q.id=0;q.category='';q.category_id=0;await load()
 }
 function imported(subject,status='draft'){
- Object.assign(q,{subject,search:'',status,category:'',lip_group:'',level:'',id:0})
+ Object.assign(q,{subject,search:'',status,category_id:0,category:'',lip_group:'',level:'',id:0})
  item.value=null
  resetCat()
  load()
@@ -102,7 +125,7 @@ defineExpose({
  create,
  openSheet(mode){spreadsheet.value=mode;message.value=''}
 })
-onMounted(()=>load())
+onMounted(()=>{restore(params.init());load(q.page,true)})
 onUnmounted(()=>clearTimeout(timer))
 </script>
 <template>
@@ -148,10 +171,14 @@ onUnmounted(()=>clearTimeout(timer))
 </div>
 <div :class="['grid gap-3 sm:grid-cols-2',student?(word?'lg:grid-cols-[2fr_1fr]':'lg:grid-cols-[2fr_1fr_1fr]'):(word?'lg:grid-cols-3':'xl:grid-cols-4')]">
 <label class="flex-1"><span class="flex gap-2"><Search :size="18"/>Cari {{word?'kata atau arti':'rumus atau simbol'}}</span><input v-model.trim="q.search" type="search" maxlength="120" @input="search" @keydown.enter="load()"></label>
-<template v-if="!word"><label>Level<select v-app-select v-model="q.level" @change="search"><option value="">Semua</option><option v-for="n in 4" :key="n">{{n}}</option></select></label></template>
-<label v-if="categories.length">Kategori<select v-app-select v-model="q.category" @change="search"><option value="">Semua kategori</option><option v-for="t in categories" :key="t.id">{{t.name}}</option></select></label>
-<label v-if="!student">Status<select v-app-select v-model="q.status" @change="search"><option value="">Semua</option><option v-for="(label,k) in states" :key="k" :value="k">{{label}}</option></select></label>
+<template v-if="!word"><label>Level<select v-app-select v-model="q.level" @change="search(true)"><option value="">Semua</option><option v-for="n in 4" :key="n">{{n}}</option></select></label></template>
+<label v-if="categories.length">Kategori<select v-app-select v-model="q.category" @change="search(true)"><option value="">Semua kategori</option><option v-for="t in categories" :key="t.id">{{t.name}}</option></select></label>
+<label v-if="!student">Status<select v-app-select v-model="q.status" @change="search(true)"><option value="">Semua</option><option v-for="(label,k) in states" :key="k" :value="k">{{label}}</option></select></label>
+<label>Urutan<select v-app-select v-model="q.sort" @change="search(true)"><option v-for="(v,k) in sorts" :key="k" :value="k">{{v}}</option></select></label>
+<label>Per halaman<select v-app-select v-model="q.limit" @change="search(true)"><option v-for="n in [12,24,48]" :value="n" :key="n">{{n}}</option></select></label>
+<button type="button" @click="resetFilters">Reset filter</button>
 </div>
+<BulkTools v-if="!student&&data" ref="bulk" :rows="data.rows" :scope="scope" :admin="admin" :loading="waiting||busy" :resource="word?'istilah':'rumus'" :request="batch" @done="n=>{message=n+' materi diperbarui.';load()}"/>
 <div v-if="student&&word&&!q.search&&recent.length" class="actions">Terakhir dibuka
 <button v-for="s in recent" :key="s" @click="find(s)">{{s}}</button><button @click="clearHistory()">Hapus riwayat</button></div>
 <template v-if="!student">
@@ -174,6 +201,7 @@ onUnmounted(()=>clearTimeout(timer))
 </div>
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 <article v-for="row in data.rows" :key="row.id" class="learning-card flex flex-col items-start gap-2">
+<input v-if="!student" type="checkbox" class="size-5 accent-blue-800" :aria-label="'Pilih '+row.title" :checked="bulk?.has(row.id)" @change="bulk.toggle(row,$event.target.checked)">
 <small class="font-bold text-blue-800">{{row.subject}} · {{row.category}} {{student?'':' · '+states[row.status]}} {{row.reports?' · Ada laporan':''}}</small>
 <h2>{{row.title}}</h2>
 <p v-if="row.notation" class="rounded-lg bg-amber-100 px-3 py-2 font-serif text-xl"><RichText :text="row.notation" math/></p>

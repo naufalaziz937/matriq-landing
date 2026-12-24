@@ -35,7 +35,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
         const response = await this.request('/admin/questions', {
           query: {
             page: this.pagination.page,
-            limit: this.pagination.limit,
+            limit: this.pagination.limit, sort:this.pagination.sort,
             ...questionQuery(this.filters),
           },
         });

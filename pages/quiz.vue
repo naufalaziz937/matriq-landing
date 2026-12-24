@@ -82,8 +82,31 @@ const filters = reactive({
   level: "",
   search: "",
   filter: "",
-  az: false,
+  az: false, sort:'',limit:12,
 });
+const bulk=ref()
+const scope=computed(()=>({category:filters.category,topic:filters.topic,level:filters.level,search:filters.search,filter:filters.filter}))
+let serial=0,searchTimer
+const query=useListQuery({
+ subject:listSubject(),category:listId,difficulty:listChoice(['Dasar','Menengah','Lanjut']),
+ status:listChoice(student.value?['active','new','wrong']:['draft','pending','published','rejected','archived']),
+ search:listText,sort:listChoice(['newest','oldest','name_asc','name_desc'],'newest'),limit:listChoice(['12','24','48'],'12'),page:listNumber(),
+ tab:listChoice(['analytics'])
+},()=>({subject:node(filters.category).name,category:filters.topic||'',difficulty:filters.level,status:filters.filter,search:filters.search,sort:filters.sort,page:page.value,limit:filters.limit,tab:tab.value==='Analitik'?'analytics':''}),restoreCatalog)
+async function restoreCatalog(state){
+ clearTimeout(searchTimer)
+ tab.value=state.tab?'Analitik':'Paket'
+ const cat=nodes.value.find(n=>!n.parent&&n.name===state.subject)?.id||0
+ const topic=nodes.value.find(n=>n.parent&&(!cat||n.parent===cat)&&n.id===Number(state.category))
+ Object.assign(filters,{category:cat,topic:topic?.id||0,level:state.difficulty,filter:state.status,sort:state.sort,az:false,search:state.search,limit:Number(state.limit)})
+ editor.value=null
+ try{await load(state.page,true)}catch(e){error.value=e.data?.message||'Paket belum tersedia.'}
+}
+function typeSearch(){
+ clearTimeout(searchTimer)
+ searchTimer=setTimeout(()=>load(1,true).catch(e=>error.value=e.message),350)
+}
+function clearCatalog(){Object.assign(filters,{category:0,topic:0,level:'',filter:'',search:'',sort:'newest',az:false,limit:12});browse()}
 const topics = computed(() =>
   nodes.value.filter(
     (n) => n.parent && (!filters.category || n.parent === filters.category),
@@ -156,13 +179,17 @@ async function act(fn) {
     busy.value = false;
   }
 }
-async function load(n = 1) {
+async function load(n = 1,replace=false) {
+  clearTimeout(searchTimer)
+  const stamp=++serial
   page.value = n;
+  query.write(replace)
   if (tab.value === "Paket") {
     const v = await api("catalog", { ...filters, page: n });
+    if(stamp!==serial)return
     rows.value = v.rows;
     nodes.value = v.nodes;
-  } else stats.value = await api("stats", { page: n });
+  } else {const next=await api("stats",{page:n});if(stamp===serial)stats.value=next}
 }
 function studio(id) {
   act(async () => {
@@ -366,13 +393,13 @@ onMounted(() => {
   window.addEventListener("online", online);
   window.addEventListener("beforeunload", guard);
   act(async () => {
-    await load();
-    const subject=nodes.value.find(n=>!n.parent&&n.name===activeCode(String(routeQuery.subject||'')))
-    if(student.value&&subject){
-      filters.category=subject.id
-      filters.topic=nodes.value.find(n=>n.parent===subject.id&&n.name===routeQuery.topic)?.id||0
-      await load()
-    }
+    const state=query.init()
+    const initial=await api('catalog',{page:state.page,limit:Number(state.limit),search:state.search,filter:state.status,level:state.difficulty,sort:state.sort})
+    nodes.value=initial.nodes
+    const target=nodes.value.find(n=>!n.parent&&n.name===state.subject)
+    if(target&&routeQuery.topic&&!state.category)state.category=String(nodes.value.find(n=>n.parent===target.id&&n.name===routeQuery.topic)?.id||'')
+    if(state.subject||state.category||state.tab)await restoreCatalog(state)
+    else {Object.assign(filters,{search:state.search,filter:state.status,level:state.difficulty,sort:state.sort,limit:Number(state.limit)});page.value=state.page;rows.value=initial.rows}
     const id = Number(localStorage.getItem(key()));
     if (student.value && id)
       try {
@@ -384,6 +411,7 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => {
+  clearTimeout(searchTimer);serial++
   clearInterval(tick);
   window.removeEventListener("online", online);
   window.removeEventListener("beforeunload", guard);
@@ -682,7 +710,7 @@ onBeforeRouteLeave((to) => {
         <form class="filters" @submit.prevent="browse()">
           <label
             >Pencarian<input
-              v-model="filters.search"
+              v-model="filters.search" maxlength="120" @input="typeSearch"
               aria-label="Cari paket"
               placeholder="Cari topik atau paket"
           /></label>
@@ -743,16 +771,11 @@ onBeforeRouteLeave((to) => {
               </option>
             </select></label
           >
-          <button
-            type="button"
-            @click="
-              filters.az = !filters.az;
-              browse();
-            "
-          >
-            {{ filters.az ? "A–Z" : "Terbaru" }} ⇅</button
-          ><button class="primary">Cari</button>
+          <label>Urutan<select v-app-select v-model="filters.sort" @change="browse()"><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="name_asc">Nama A–Z</option><option value="name_desc">Nama Z–A</option></select></label>
+          <label>Per halaman<select v-app-select v-model="filters.limit" @change="browse()"><option v-for="n in [12,24,48]" :key="n" :value="n">{{n}}</option></select></label>
+          <button type="button" @click="clearCatalog">Reset filter</button><button class="primary">Cari</button>
         </form>
+        <BulkTools v-if="!student" ref="bulk" :admin="Number(auth.user.role)===1" resource="paket" :scope="scope" :rows="rows" :loading="busy" :request="api" @done="browse()"/>
         <MatriqLoader v-if="busy" label="Memuat paket quiz" />
         <p v-else-if="!rows.length">
           {{
@@ -769,6 +792,7 @@ onBeforeRouteLeave((to) => {
         </p>
         <div class="shelf" :class="{ staff: !student }">
           <article v-for="p in rows" :key="p.id" class="panel">
+            <input v-if="!student" type="checkbox" class="size-5 accent-blue-800" :aria-label="'Pilih '+p.title" :checked="bulk?.has(p.id)" @change="bulk.toggle(p,$event.target.checked)">
             <b class="subject">{{ code(p) }}</b>
             <div>
               <h2>{{ p.title }}</h2>
@@ -869,7 +893,7 @@ onBeforeRouteLeave((to) => {
         <button :disabled="page === 1" @click="browse(tab, page - 1)">
           Sebelumnya</button
         >{{ page
-        }}<button :disabled="page * 12 >= total" @click="browse(tab, page + 1)">
+        }}<button :disabled="page * (tab==='Paket'?filters.limit:12) >= total" @click="browse(tab, page + 1)">
           Berikutnya
         </button>
       </div>

@@ -1,23 +1,34 @@
-import { subjectCodes } from '~/utils/curriculum'
-
-// Only persist the subject in the URL. Never put search text in browser history.
-export function useQuestionScope(filters, reload) {
-  const route = useRoute()
-  const router = useRouter()
-  function restore() {
-    const code = subjectCodes.includes(route.query.subtest) ? route.query.subtest : ''
-    if (filters.subtest === code) return false
-    Object.assign(filters, { subtest: code, lip_group: '', category: '' })
-    return true
+import {questionForms,emptyQuestionFilters} from '~/utils/questionFilters'
+export function useQuestionScope(filters,pagination,reload,clear=()=>{}){
+  const route=useRoute()
+  let timer,restoring=false
+  const schema={subject:listSubject(),group:listGroup,category:listId,difficulty:listChoice(['1','2','3','4']),type:listChoice(Object.keys(questionForms)),status:listChoice(['active','review','draft','rejected']),sort:listChoice(['newest','oldest','difficulty_asc','difficulty_desc'],'newest'),search:listText,page:listNumber(),limit:listChoice(['10','20','50'],'10')}
+  const link=useListQuery(schema,()=>({...filters,subject:filters.subtest,group:filters.lip_group,type:filters.question_type,...pagination}),s=>{set(s);reload()})
+  function set(s){
+    clearTimeout(timer);clear();restoring=true
+    Object.assign(filters,emptyQuestionFilters(),{subtest:s.subject,lip_group:s.group,category:s.category,difficulty:s.difficulty,question_type:s.type,status:s.status,search:s.search})
+    Object.assign(pagination,{page:s.page,limit:Number(s.limit),sort:s.sort})
+    restoring=false
   }
-  watch(() => route.query.subtest, () => {
-    if (restore()) reload()
-  })
-  function apply() {
-    if ((route.query.subtest || '') !== filters.subtest) {
-      router.replace({ query: { ...route.query, subtest: filters.subtest || undefined } })
-    }
+  function restore(){
+    const legacy=route.query.subtest
+    const s=link.init()
+    if(!s.subject&&legacy)s.subject=listSubject()[1](String(legacy))
+    set(s)
+    if(legacy)link.write(true)
+  }
+  function apply(replace=false){
+    clearTimeout(timer);clear()
+    pagination.page=1
+    link.write(replace===true)
     reload()
   }
-  return { restore, apply }
+  function move(n){clearTimeout(timer);pagination.page=n;link.write();reload()}
+  function reset(){set(link.decode({}));apply()}
+  watch(()=>filters.search,()=>{
+    if(restoring)return
+    clear();clearTimeout(timer);timer=setTimeout(()=>apply(true),350)
+  },{flush:'sync'})
+  onBeforeUnmount(()=>clearTimeout(timer))
+  return {restore,apply,move,reset}
 }

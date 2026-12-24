@@ -14,9 +14,9 @@ export const useTutorQuestionsStore = defineStore('tutorQuestions', {
     async fetchItems() {
       const requestId=++this.requestId;
       this.loading = true; this.error = '';
-      try { const response = await this.request('/tutor/questions', { query: { ...questionQuery(this.filters), page: this.pagination.page, limit: this.pagination.limit } });
+      try { const response = await this.request('/tutor/questions', { query: { ...questionQuery(this.filters), page: this.pagination.page, sort:this.pagination.sort, limit: this.pagination.limit } });
         if(requestId!==this.requestId)return;
-        this.items = response.data || []; this.pagination = response.pagination || this.pagination;
+        this.items = response.data || []; Object.assign(this.pagination,response.pagination||{});
       } catch (error) { if(requestId!==this.requestId)return; this.error = error?.data?.message || 'Gagal memuat soal.'; this.items = []; }
       finally { if(requestId===this.requestId)this.loading = false; }
     },

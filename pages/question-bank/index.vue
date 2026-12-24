@@ -36,7 +36,6 @@ const selectedIds = ref<Set<number>>(new Set());
 const selectionScope = ref<'page' | 'filter' | 'all'>('page');
 const bulkDialog = ref<{ selection: 'ids' | 'filter' | 'all'; count: number } | null>(null);
 const confirmationText = ref('');
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 const subtests = subjectOptions;
 const summaryCards = computed(() => [
@@ -91,11 +90,9 @@ function detailsPath(item: any, edit = false) {
 }
 async function refresh() { clearSelection(); await Promise.all([bank.fetchQuestions(), bank.fetchSummary()]); }
 function clearSelection() { destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
-function applyFilter() { clearTimeout(searchTimer); searching.value = false; clearSelection(); bank.pagination.page = 1; bank.fetchQuestions(); }
 function changePage(next: number) {
   if (next < 1 || next > bank.pagination.totalPages) return;
-  bank.pagination.page = next;
-  bank.fetchQuestions();
+  scopeFilter.move(next);
 }
 function toggleOne(id: number, checked: boolean) { const next = new Set(selectedIds.value); checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
 function togglePage(checked: boolean) { const next = new Set(selectedIds.value); for (const id of pageIds.value) checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
@@ -108,7 +105,7 @@ function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
   actionError.value = '';
   bulkDialog.value = { selection: resolved, count };
 }
-const scopeFilter = useQuestionScope(bank.filters, applyFilter)
+const scopeFilter = useQuestionScope(bank.filters,bank.pagination,()=>{searching.value=false;bank.fetchQuestions()},clearSelection)
 const searching = ref(false);
 const busy = computed(() => searching.value || bank.isLoading || actionBusy.value);
 type StatusReport = {changed:number; unchanged:number; skipped:{id:number;reason:string}[]};
@@ -190,18 +187,13 @@ async function confirmDelete() {
   }
 }
 
-watch(() => bank.filters.search, () => {
-  clearSelection(); searching.value = true;
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(applyFilter, 350);
-}, { flush: 'sync' });
-onBeforeUnmount(() => clearTimeout(searchTimer));
+watch(()=>bank.filters.search,()=>{searching.value=true},{flush:'sync'})
 onMounted(async () => {
   authStore.initializeAuth();
   if (!authStore.token) return navigateTo('/login');
   const user = await authStore.fetchCurrentUser();
   if (Number(user?.role) !== ROLES.ADMIN || !canAccessPage(user?.role, 'question-bank')) return navigateTo('/dashboard');
-  if (scopeFilter.restore()) bank.pagination.page = 1;
+  scopeFilter.restore();searching.value=false;
   ready.value = true;
   await refresh();
 });
@@ -223,7 +215,7 @@ onMounted(async () => {
     <section class="min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6">
       <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
         <label class="relative min-w-0 col-span-full"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
-        <QuestionFilters :filters="bank.filters" :topics="bank.categories" @change="scopeFilter.apply" />
+        <QuestionFilters :filters="bank.filters" :topics="bank.categories" @change="scopeFilter.apply" :pagination="bank.pagination" @reset="scopeFilter.reset" />
         <button type="button" aria-label="Muat ulang Bank Soal" class="inline-flex items-center justify-center rounded-2xl border border-outline-variant px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-low" :disabled="bank.isLoading" @click="refresh"><RefreshCw class="h-4 w-4" :class="bank.isLoading ? 'animate-spin' : ''" /></button>
       </div>
 

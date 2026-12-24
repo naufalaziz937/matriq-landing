@@ -54,18 +54,18 @@ async function check(b,role){
  }
  const topics=await p.request.get('http://localhost:8001/api/question-materials/categories?subtests=PU,PK,LIP,PBM,PM',{headers:{Authorization:auth}})
  const {data}=await topics.json()
- async function verify(code,scope=''){
+ async function verify(code,scope='',categoryId=undefined){
    const filter=requests.at(-1)
    assert.equal(filter.subtest,code)
    assert.equal(filter.page,'1')
    assert.equal(filter.lip_group,scope||undefined)
-   assert(!filter.category)
+   assert.equal(filter.category,categoryId)
    assert.equal(await combo('Kelompok LIP').count(),code==='LIP'?1:0)
    if(code==='LIP'&&!scope)assert.match(await combo('Kelompok LIP').innerText(),/Semua kelompok/)
    const expected=data.filter(c=>c.subtest===code&&(!scope||c.name.startsWith(scope+' · '))).map(c=>c.name)
    if(expected.length){
      await combo(category).click()
-     assert.deepEqual((await p.getByRole('option').allInnerTexts()).slice(1),expected)
+     assert.deepEqual((await p.getByRole('option').allInnerTexts()).slice(1).map(x=>x.replace(/\s*✓$/,'')),expected)
      await p.keyboard.press('Escape')
    }
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
@@ -75,9 +75,11 @@ async function check(b,role){
    await verify(code)
    if(code==='LIP')await set(category,'SAINTEK · Biologi')
  }
+ const categoryId=requests.at(-1).category
+ assert(categoryId)
  await list(()=>p.reload())
  await combo('Kelompok LIP').waitFor()
- await verify('LIP')
+ await verify('LIP','',categoryId)
  await group(/Saintek/)
  await verify('LIP','SAINTEK')
  await set(category,'SAINTEK · Biologi')
@@ -101,7 +103,8 @@ async function check(b,role){
  await subject('PU')
  await verify('PU')
  await list(()=>btn(p,'Reset filter').click())
- assert.deepEqual(Object.keys(requests.at(-1)).sort(),['limit','page'])
+ assert.deepEqual(Object.keys(requests.at(-1)).sort(),['limit','page','sort'])
+ assert.equal(requests.at(-1).sort,'newest')
  let release
  const gate=new Promise(resolve=>{release=resolve})
  await p.route(endpoint+'?**',async r=>{
