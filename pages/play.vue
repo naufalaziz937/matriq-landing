@@ -1,4 +1,5 @@
 <script setup>
+import Scratchpad from '~/components/Scratchpad.vue'
 import {Copy,Share2,Users,Clock3,Check,Settings2} from 'lucide-vue-next'
 import {useRoom} from '~/composables/useRoom'
 import RoomSetup from '~/components/rooms/RoomSetup.vue'
@@ -122,6 +123,7 @@ async function proceed(){
       </section>
       <template v-else>
        <div class="score-strip flex flex-wrap justify-between items-center gap-2">
+        <Scratchpad :key="room.round"/>
         <b>{{mine.answered}}/{{room.config.count}} terjawab</b>
         <strong class="inline-flex items-center gap-2 tabular-nums"><Clock3 :size="18"/>{{format(remaining)}}</strong>
         <details class="w-full text-sm"><summary>{{room.players.filter(p=>p.finished).length}} pemain selesai</summary>

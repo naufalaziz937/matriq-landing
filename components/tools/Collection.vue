@@ -1,4 +1,5 @@
 <script setup>
+import Scratchpad from '~/components/Scratchpad.vue'
 import {usePlanning} from '~/composables/usePlanning'
 import KilatCard from '~/components/quiz/KilatCard.vue'
 import KilatPrompt from '~/components/quiz/KilatPrompt.vue'
@@ -38,6 +39,7 @@ onUnmounted(()=>clearTimeout(timer))
 <MatriqLoader v-if="busy"/>
 <p v-if="error" role="alert">{{error}} <button @click="card=null;load()">Kembali ke koleksi</button></p>
 <section v-if="card" class="learning-card space-y-4">
+<Scratchpad/>
 <div class="actions"><button @click="card=null">Kembali ke koleksi</button><strong>{{selected.subject}} · {{selected.category}}</strong></div>
 <template v-if="selected.kind==='practice'">
 <KilatPrompt :text="card.q"/><img v-if="card.media" :src="card.media" alt="Gambar soal" class="max-h-72"/>

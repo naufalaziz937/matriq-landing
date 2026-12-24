@@ -1,4 +1,5 @@
 <script setup>
+import Scratchpad from '~/components/Scratchpad.vue'
 import SaveItem from '~/components/SaveItem.vue'
 import { subjectNames, activeCode } from '~/utils/curriculum'
 import NotebookLink from '~/components/learning/NotebookLink.vue'
@@ -537,6 +538,7 @@ onBeforeRouteLeave((to) => {
             >
           </p>
         </template>
+        <Scratchpad :key="run.id"/>
         <div v-if="paused" class="panel">
           <h2>Keluar dari kuis?</h2>
           <p>

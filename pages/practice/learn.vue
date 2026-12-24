@@ -1,4 +1,5 @@
 <script setup>
+import Scratchpad from '~/components/Scratchpad.vue'
 import { useLearning, learningModes } from "~/composables/useLearning";
 import { useStudentPage } from "~/composables/useStudentPage";
 import KilatCard from "~/components/quiz/KilatCard.vue";
@@ -80,6 +81,7 @@ onMounted(async () => {
     </div>
     <MatriqLoader v-if="busy && !run" size="large" label="Menyiapkan sesi" />
     <template v-if="card">
+      <Scratchpad :key="run.id"/>
       <div>
         <strong>{{ card.subject }} · {{ card.category }}</strong> ·
         {{ run.index + 1 }} / {{ run.total }}
