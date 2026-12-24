@@ -7,7 +7,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     selectedQuestion: /** @type {import('../../types/api').Question | null} */ (null),
     summary: { total: null, active: null, draft: null, review: null },
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
-    filters: { search: '', subtest: '', difficulty: '', status: '', category: '' },
+    filters: { question_type: '', search: '', subtest: '', difficulty: '', status: '', category: '' },
     categories: /** @type {import('../../types/api').Category[]} */ ([]),
     categoryManagement: /** @type {import('../../types/api').Category[]} */ ([]),
     isLoading: false,
@@ -99,6 +99,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     updateCategory(id,payload) { return this.submit('PUT',`/admin/content-categories/${encodeURIComponent(id)}`,payload); },
     archiveCategory(id) { return this.submit('POST',`/admin/content-categories/${encodeURIComponent(id)}/archive`,{}); },
     deleteCategory(id) { return this.submit('DELETE',`/admin/content-categories/${encodeURIComponent(id)}`); },
+    bulkStatus(payload) { return this.submit('PUT', '/admin/questions/bulk', payload); },
     bulkDelete(payload) { return this.submit('DELETE', '/admin/questions/bulk', payload); },
     getImportBase() {
       return Number(useAuthStore().user?.role) === 3 ? '/tutor/questions' : '/admin/questions';
