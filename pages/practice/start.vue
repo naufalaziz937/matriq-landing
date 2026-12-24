@@ -1,6 +1,7 @@
 <script setup>
 import { activeCode, examCount, examMinutes, examSource, selectionYear, officialCount, lipReading } from '~/utils/curriculum'
-import { ArrowLeft, ArrowRight, BookOpen, BookOpenText, Brain, Calculator, Globe2, Lightbulb, Play, Shapes } from 'lucide-vue-next';
+import { lipGroup, lipGroups, lipTopic } from '~/utils/lip'
+import { Microscope, ArrowLeft, ArrowRight, BookOpen, BookOpenText, Brain, Calculator, Globe2, Lightbulb, Play, Shapes } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
 import { useStudentPage } from '~/composables/useStudentPage';
 import { useUserPracticeStore } from '~/stores/api/userPractice';
@@ -33,6 +34,16 @@ const valid = computed(() => !checking.value && Number.isInteger(count.value) &&
   && Number.isInteger(duration.value) && duration.value >= 1 && duration.value <= 240);
 const subject = computed(() => store.subtests.find(row => row.code === store.selectedSubtest));
 
+const group = ref('')
+const groups = [{code:'', name:'Semua Materi'}, ...lipGroups]
+const topicsFor = code => store.categories.filter(c => !code || lipGroup(c.name) === code)
+const visibleTopics = computed(() => topicsFor(group.value))
+const totalFor = code => topicsFor(code).reduce((n,c) => n + Number(c.available_questions || 0), 0)
+function chooseGroup(code) {
+  group.value = code
+  topic.value = ''
+  store.selectedCategoryIds = visibleTopics.value.map(c => c.id)
+}
 async function choose(code) {
   if(!configuring.value)return navigateTo('/practice/configure/'+code);
   if (choosing.value) return;
@@ -41,6 +52,7 @@ async function choose(code) {
     await store.fetchCategories(code);
     const linked=store.categories.find(c=>c.name===topic.value)
     if(linked)store.selectedCategoryIds=[linked.id]
+    else if(code==='LIP')chooseGroup('')
     await nextTick();
     configuration.value?.focus();
   } finally {
@@ -61,7 +73,7 @@ watch(() => [store.selectedSubtest, store.selectedCategoryIds.join(','), store.s
 });
 async function begin() {
   if(mode.value!=='regular'){
-    const params={subject:subject.value.code,topic:topic.value}
+    const params={subject:subject.value.code,topic:topic.value||group.value}
     return navigateTo(mode.value==='adaptive'?{path:'/practice/learn',query:{...params,mode:mode.value,count:count.value}}:{path:'/practice/notebook',query:{...params,filter:mode.value==='review'?'due':'active'}})
   }
   if (!valid.value || store.isStarting) return;
@@ -130,6 +142,16 @@ onMounted(async () => {
       <section v-if="configuring && subject" ref="configuration" tabindex="-1" class="learning-card scroll-mt-20 space-y-4" aria-labelledby="practice-configuration">
         <h1 id="practice-configuration" class="flex items-center gap-3 text-xl font-extrabold"><component :is="illustrations[subject.code]?.[0] || BookOpen" class="size-9 shrink-0 rounded-xl bg-amber-300 p-1.5"/>{{ subject.name }} · {{subject.code}}</h1>
         <p v-if="subject.code==='LIP'" class="text-sm text-slate-700">{{lipReading}}</p>
+        <fieldset v-if="subject.code==='LIP'" class="grid grid-cols-3 gap-2" :disabled="choosing">
+          <legend class="mb-2 text-sm font-bold">Kelompok bacaan</legend>
+          <button v-for="g in groups" :key="g.code" type="button" :aria-pressed="group===g.code"
+            class="flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 p-2 text-sm font-bold"
+            :class="group===g.code?'border-blue-950 bg-amber-300 text-blue-950 shadow-[2px_2px_0_#172554]':'border-blue-100 bg-white text-blue-900'"
+            @click="chooseGroup(g.code)">
+            <component :is="g.code==='SAINTEK'?Microscope:g.code==='SOSHUM'?Globe2:BookOpenText" class="size-5"/>
+            {{g.name}}<span class="text-xs font-medium">{{totalFor(g.code)}} soal aktif</span>
+          </button>
+        </fieldset>
         <p v-if="store.error" role="alert" class="text-sm text-rose-700">{{ store.error }}</p>
         <form class="space-y-4" @submit.prevent="begin">
           <label class="block text-sm font-bold">Mode latihan
@@ -139,9 +161,9 @@ onMounted(async () => {
             </select>
           </label>
           <template v-if="mode!=='regular'">
-            <label class="block font-bold">Materi<select v-app-select v-model="topic" class="mt-1 block w-full rounded-xl border border-blue-300 p-3"><option value="">Semua materi</option><option v-for="c in store.categories" :key="c.id">{{c.name}}</option></select></label>
+            <label class="block font-bold">Materi<select v-app-select v-model="topic" class="mt-1 block w-full rounded-xl border border-blue-300 p-3"><option value="">Semua materi</option><option v-for="c in visibleTopics" :key="c.id">{{c.name}}</option></select></label>
             <template v-if="mode==='adaptive'">
-              <p>{{topic?store.categories.find(c=>c.name===topic)?.available_questions||0:subject.available_questions}} soal aktif. Level mengikuti riwayatmu. Tanpa batas waktu.</p>
+              <p>{{topic?store.categories.find(c=>c.name===topic)?.available_questions||0:totalFor(group)}} soal aktif. Level mengikuti riwayatmu. Tanpa batas waktu.</p>
               <label class="block">Maksimal soal<input type="number" min="1" max="50" v-model.number="count" required class="ml-2 w-20 border rounded-xl p-2"></label>
             </template>
             <button class="learning-action" :disabled="choosing">{{mode==='adaptive'?'Mulai Latihan':'Pilih soal untuk diulang'}}</button>
@@ -156,11 +178,11 @@ onMounted(async () => {
           </fieldset>
           <fieldset class="min-w-0" :disabled="choosing"><legend class="mb-2 text-sm font-bold">Kategori soal</legend>
             <p v-if="choosing" role="status" class="text-sm text-slate-600"><MatriqLoader /></p>
-            <p v-else-if="!store.categories.length" class="text-sm text-slate-600">Belum ada kategori yang tersedia.</p>
+            <p v-else-if="!visibleTopics.length" class="text-sm text-slate-600">Belum ada kategori yang tersedia.</p>
             <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <label v-for="category in store.categories" :key="category.id" class="flex min-w-0 items-center gap-2 rounded-xl border border-blue-100 p-3 text-sm has-[:checked]:bg-blue-50">
+              <label v-for="category in visibleTopics" :key="category.id" class="flex min-w-0 items-center gap-2 rounded-xl border border-blue-100 p-3 text-sm has-[:checked]:bg-blue-50">
                 <input type="checkbox" :checked="store.selectedCategoryIds.includes(category.id)" @change="toggle('selectedCategoryIds', category.id)">
-                <span class="min-w-0 flex-1 break-words">{{ category.name }}</span><span class="text-xs text-slate-600">{{ category.available_questions }}</span>
+                <span class="min-w-0 flex-1 break-words">{{ group ? lipTopic(category.name) : category.name }}</span><span class="text-xs text-slate-600">{{ category.available_questions }}</span>
               </label>
             </div>
           </fieldset>

@@ -112,6 +112,9 @@ onMounted(async () => {
         </option>
       </select>
       <select v-app-select aria-label="Materi" v-model="filter.topic">
+        <template v-if="filter.subject==='LIP'">
+          <option value="SAINTEK">Saintek</option><option value="SOSHUM">Soshum</option>
+        </template>
         <option value="">Semua materi</option>
         <option
           v-for="s in [
