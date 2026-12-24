@@ -99,7 +99,7 @@ function setFile(file: File) {
     return;
   }
   if (props.limitBytes && !file.size) {
-    localError.value = "File kosong. Pilih file Excel yang berisi soal.";
+    localError.value = "File kosong. Pilih file Excel yang berisi data.";
     return;
   }
   selectedFile.value = file;
@@ -230,7 +230,7 @@ function reset() {
       <div
         class="app-dialog-body space-y-5"
       >
-        <div class="flex flex-wrap items-center gap-3"><label>Bagian (500 soal)<input v-model.number="part" type="number" min="1" class="w-16 rounded-lg border p-2"></label><button class="learning-action" type="button" @click="downloadTemplate(true)">Ekspor soal</button></div>
+        <div v-if="!$slots.downloads" class="flex flex-wrap items-center gap-3"><label>Bagian (500 soal)<input v-model.number="part" type="number" min="1" class="w-16 rounded-lg border p-2"></label><button class="learning-action" type="button" @click="downloadTemplate(true)">Ekspor soal</button></div>
         <slot name="downloads">
           <section class="space-y-3 rounded-2xl border border-soft-blue bg-surface-container-low p-4">
             <h3 class="font-bold text-on-surface">Unduh template Excel</h3>

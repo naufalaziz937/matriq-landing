@@ -1,7 +1,7 @@
 .study-tools{display:grid;gap:1rem;min-width:0;overflow-wrap:anywhere;color:var(--learn-ink)}
-.study-tools :is(button,a:not(.plain)){display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.45rem .85rem;border:var(--ink-line);border-radius:.75rem;background:white;font-size:.9rem;font-weight:750;box-shadow:0 2px var(--learn-ink);transition:transform .15s}
-.study-tools :is(button,a):active{transform:translateY(2px)}
-.study-tools :is(button,a):hover{background:#ffedd5}
+.study-tools :is(button:where(:not(.bank-action)),a:not(.plain)){display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.45rem .85rem;border:var(--ink-line);border-radius:.75rem;background:white;font-size:.9rem;font-weight:750;box-shadow:0 2px var(--learn-ink);transition:transform .15s}
+.study-tools :is(button:where(:not(.bank-action)),a):active{transform:translateY(2px)}
+.study-tools :is(button:where(:not(.bank-action)),a):hover{background:#ffedd5}
 .study-tools a[aria-current],.study-tools button.sun{background:var(--action-yellow)}
 .study-tools button.primary{background:var(--learn-primary);color:white}
 .study-tools button:disabled{opacity:.55}

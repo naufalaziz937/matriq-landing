@@ -4,7 +4,7 @@ export function usePlanning(endpoint = "planning") {
     baseURL = useRuntimeConfig().public.apiBase;
   const busy = ref(false),
     error = ref("");
-  async function call(op, params = {}, file) {
+  async function call(op, params = {}, file, filename) {
     if (busy.value) return;
     busy.value = true;
     error.value = "";
@@ -14,6 +14,7 @@ export function usePlanning(endpoint = "planning") {
       if (file) {
         body = new FormData();
         body.append("op", op);
+        if (endpoint === "reference" && params.kind) body.append("kind", params.kind);
         body.append("file", file);
       }
       const res = await $fetch(
@@ -28,12 +29,13 @@ export function usePlanning(endpoint = "planning") {
         },
       );
       if (download) {
-        savePlanningFile(res, "matriq-" + endpoint + "-" + op + ".xlsx");
+        savePlanningFile(res, filename || "matriq-" + endpoint + "-" + op + ".xlsx");
         return true;
       }
       return res.data;
     } catch (e) {
-      error.value = e?.data?.message || "Data belum dimuat. Coba lagi.";
+      const detail = e?.data instanceof Blob ? await e.data.text().then(JSON.parse).catch(() => null) : e?.data;
+      error.value = detail?.message || "Data belum dimuat. Coba lagi.";
     } finally {
       busy.value = false;
     }

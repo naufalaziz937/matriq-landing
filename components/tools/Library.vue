@@ -7,15 +7,17 @@ import {usePlanning} from '~/composables/usePlanning'
 import ReferenceTabs from './ReferenceTabs.vue'
 import {subjectNames} from '~/utils/curriculum'
 import {lipGroups,lipGroup} from '~/utils/lip'
+const ReferenceExcel=defineAsyncComponent(()=>import('./ReferenceExcel.vue'))
+const spreadsheet=ref('')
 const Editor=defineAsyncComponent(()=>import('./Editor.vue'))
 import Entry from './Entry.vue'
-import {Search,Plus} from 'lucide-vue-next'
+import {Search} from 'lucide-vue-next'
 const props=defineProps({tab:String})
 const auth=useAuthStore(),student=Number(auth.user.role)===2,admin=Number(auth.user.role)===1
 const {call,busy,error}=usePlanning('reference')
 const list=usePlanning('reference')
 const q=reactive({kind:props.tab,category:'',level:'',subject:'PU',lip_group:'',search:'',status:'',page:0,id:Number(useRoute().query.id)||0})
-const data=ref(),item=ref(),draft=ref(),preview=ref([]),message=ref(''),reason=ref(''),recent=ref([])
+const data=ref(),item=ref(),draft=ref(),message=ref(''),reason=ref(''),recent=ref([])
 const clearHistory=()=>{recent.value=[];localStorage.removeItem(historyKey())}
 const historyKey=()=> 'matriq.terms.'+auth.user.user_id+'.'+q.subject
 const word=props.tab==='word',states={draft:'Draf',pending:'Dalam tinjauan',live:'Terbit'}
@@ -29,7 +31,7 @@ function create(){
 }
 function selectSubject(code){
  if(q.subject===code)return
- q.subject=code;q.lip_group='';q.category='';q.level='';preview.value=[]
+ q.subject=code;q.lip_group='';q.category='';q.level=''
  resetCat();search(true)
 }
 watch(()=>q.subject,()=>{
@@ -83,16 +85,29 @@ async function change(op,params){
  }
  message.value=op==='report'?'Laporan terkirim.':op==='save'?(params.publication==='pending'?'Materi diajukan untuk ditinjau.':'Draf tersimpan.'):'Perubahan tersimpan.'
  if(op==='report'){reason.value='';return}
- resetCat();draft.value=null;item.value=null;preview.value=[];q.id=0;q.category='';await load()
+ resetCat();draft.value=null;item.value=null;q.id=0;q.category='';await load()
 }
-async function file(e){
- const f=e.target.files[0];e.target.value=''
- if(f)preview.value=await call('preview',{},f)||[]
+function imported(subject){
+ Object.assign(q,{subject,search:'',status:'draft',category:'',lip_group:'',level:'',id:0})
+ item.value=null
+ resetCat()
+ load()
 }
+function downloaded(n){
+ spreadsheet.value=''
+ message.value=n+' materi diekspor ke Excel.'
+}
+defineExpose({
+ ready:computed(()=>!!data.value&&!busy.value&&!waiting.value&&!item.value),
+ create,
+ openSheet(mode){spreadsheet.value=mode;message.value=''}
+})
 onMounted(()=>load())
 onUnmounted(()=>clearTimeout(timer))
 </script>
 <template>
+<ReferenceExcel v-if="spreadsheet&&!student" :mode="spreadsheet" :kind="tab" :subject="q.subject" :topics="data.topics" :states="states"
+ @close="spreadsheet=''" @imported="imported" @downloaded="downloaded"/>
 <p v-if="error&&!draft" role="alert" class="font-bold text-red-800">{{error}} <button @click="load()">Coba lagi</button></p>
 <p v-if="message" role="status">{{message}}</p>
 <Editor v-if="draft" :draft="draft" :topics="data.topics" :busy="busy" :admin="admin" :error="error"
@@ -126,7 +141,6 @@ onUnmounted(()=>clearTimeout(timer))
 <section class="learning-card space-y-4">
 <div class="flex flex-wrap items-center justify-between gap-3">
 <h2>{{subjectNames[q.subject]}}</h2>
-<button v-if="!student" class="sun" :disabled="!data||busy" @click="create"><Plus :size="18"/>Tambah {{word?'Istilah':'Rumus'}}</button>
 </div>
 <ReferenceTabs :subject="q.subject" @select="selectSubject"/>
 <div v-if="q.subject==='LIP'" role="group" aria-label="Kelompok bacaan" class="actions">
@@ -141,11 +155,6 @@ onUnmounted(()=>clearTimeout(timer))
 <div v-if="student&&word&&!q.search&&recent.length" class="actions">Terakhir dibuka
 <button v-for="s in recent" :key="s" @click="find(s)">{{s}}</button><button @click="clearHistory()">Hapus riwayat</button></div>
 <template v-if="!student">
-<div class="actions">
-<button @click="call('template')">Unduh template</button>
-<button @click="call('export',{...q,batch:Math.floor(q.page*12/200)})">Ekspor XLSX · bagian {{1+Math.floor(q.page*12/200)}}</button>
-<label>Impor XLSX<AppFileField accept=".xlsx" :disabled="busy" @change="file"/></label></div>
-<div v-if="preview.length"><details v-for="x in preview" :key="x.title+x.category"><summary>{{x.title}} · {{x.category}}</summary><Entry :row="x"/></details><button @click="change('save',{rows:preview})">Impor {{preview.length}} draf</button><button @click="preview=[]">Batal</button></div>
 <details v-if="admin"><summary>Kelola kategori</summary>
 <div class="actions"><button @click="resetCat()">Kategori baru</button><button v-for="t in categories" :key="t.id" @click="resetCat(t)">{{t.name}}</button></div>
 <form class="mt-3 grid gap-3 sm:grid-cols-2" @submit.prevent="change('category',{...cat,name:q.subject==='LIP'?cat.group+' · '+cat.name:cat.name})">
