@@ -102,7 +102,7 @@ onBeforeUnmount(()=>{
 </component>
 <article :style="{fontSize:size+'px'}">
 <div class="toolbar">
-<button class="mobile" @click="panel.showModal()"><LayoutGrid :size="18"/>Daftar soal</button>
+<button v-if="!wide" class="mobile" @click="panel.showModal()"><LayoutGrid :size="18"/>Daftar soal</button>
 <button :aria-pressed="!!flags[q.question_id]" @click="flags[q.question_id]=!flags[q.question_id];persist()"><Flag :size="17"/>{{flags[q.question_id]?'Ditandai':'Tandai'}}</button>
 <SaveItem kind="practice" :item="q.question_id"/>
 <template v-if="session.aids!==false"><Calculator v-if="numeric"/><Scratchpad :storage-key="key+':pad:'+q.question_id"/></template>
@@ -139,4 +139,9 @@ button:disabled{opacity:.6}.mobile{display:none}
 footer{justify-content:space-between;position:sticky;bottom:.5rem;background:white;border-top:2px solid #bcd4fa;padding:.6rem 0;z-index:5}
 @media(min-width:1000px){.clock{position:absolute;left:50%;transform:translateX(-50%);top:1rem}.title{margin-right:auto;max-width:30%}}
 @media(max-width:999px){.desk-body{display:block}.numbers:not([open]){display:none}.mobile{display:inline-flex}.numbers[open]{position:fixed;inset:auto 0 0;max-width:100%;max-height:76dvh}.numbers::backdrop{background:#132e5466}.title{order:2;width:100%}footer{bottom:5rem}footer button{flex:1}header{font-size:.87rem}.desk{padding-bottom:9rem}}
+.desk progress{appearance:none;background:#c4d9ff;border-radius:1rem;overflow:hidden}
+.desk progress::-webkit-progress-bar{background:#c4d9ff}
+.desk progress::-webkit-progress-value{background:#1d4ed8}
+footer{padding-right:3.5rem}
+@media(max-width:1023px){footer{bottom:calc(5rem + env(safe-area-inset-bottom));padding-right:3.5rem;flex-wrap:nowrap;gap:.25rem}footer button{font-size:.78rem;padding:.4rem}}
 </style>
