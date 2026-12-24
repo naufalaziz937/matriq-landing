@@ -7,7 +7,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     selectedQuestion: /** @type {import('../../types/api').Question | null} */ (null),
     summary: { total: null, active: null, draft: null, review: null },
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
-    filters: { question_type: '', search: '', subtest: '', difficulty: '', status: '', category: '' },
+    filters: { lip_group:'', question_type: '', search: '', subtest: '', difficulty: '', status: '', category: '' },
     categories: /** @type {import('../../types/api').Category[]} */ ([]),
     categoryManagement: /** @type {import('../../types/api').Category[]} */ ([]),
     isLoading: false,

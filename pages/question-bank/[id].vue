@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { materialLabel } from '~/utils/lip'
+
 import { subjectNames } from '~/utils/curriculum'
 import { computed, onMounted, ref, watch } from 'vue';
 import { ArrowLeft, Pencil, RefreshCw } from 'lucide-vue-next';
@@ -64,7 +66,7 @@ onMounted(async () => {
       <article v-else class="space-y-5 rounded-3xl border border-soft-blue bg-surface-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-wrap gap-2 font-caption text-caption">
           <span v-if="question.subtest" class="rounded-lg bg-pale-blue px-3 py-1 text-primary-container">{{ subtests[question.subtest] ?? question.subtest }}</span>
-          <span v-if="question.category" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ question.category }}</span>
+          <span v-if="question.category" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ materialLabel(question.subtest, question.category) }}</span>
           <span v-if="question.difficulty_level || question.difficulty" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ difficulty[question.difficulty_level] ?? difficulty[question.difficulty] ?? question.difficulty ?? question.difficulty_level }}</span>
           <span v-if="question.status" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ { active:'Aktif', review:'Review', rejected:'Ditolak', draft:'Draft' }[question.status] || question.status }}</span>
         </div>

@@ -1,4 +1,6 @@
 <script setup>
+import LipSelect from '~/components/question-bank/LipSelect.vue'
+
 import { useQuestionBankStore } from "~/stores/api/questionBank";
 const KilatCard = defineAsyncComponent(() => import("./KilatCard.vue"));
 const props = defineProps({
@@ -325,6 +327,9 @@ const demoCard = computed(() => ({
               </option>
             </select></label
           >
+          <label v-if="name(subject)==='LIP'">Kelompok bacaan
+            <LipSelect review :model-value="current.lip_group || 'UNCLASSIFIED'" @update:model-value="current.lip_group=$event" />
+          </label>
           <label>Judul<input v-model="spec.title" maxlength="100" /></label>
           <label
             >Kesulitan soal<select v-app-select v-model="current.difficulty">

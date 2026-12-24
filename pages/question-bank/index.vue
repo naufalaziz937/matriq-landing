@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import LipSelect from '~/components/question-bank/LipSelect.vue'
+
+import { lipTopic, lipGroup, materialLabel } from '~/utils/lip'
 import { subjectOptions } from '~/utils/curriculum'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
@@ -52,7 +55,7 @@ function subtestCode(item: any) {
   const value = item.subtest?.code ?? item.subtest?.name ?? item.subtest ?? item.subtes;
   return subtests.find((entry) => entry.code === value || entry.label === value)?.code ?? value ?? '—';
 }
-function categoryName(item: any) { return item.category?.name ?? item.category?.nama ?? item.kategori?.nama ?? item.kategori ?? '—'; }
+function categoryName(item: any) { return typeof item.category==='string'?materialLabel(item.subtest,item.category):item.category?.name ?? item.category?.nama ?? item.kategori?.nama ?? item.kategori ?? '—'; }
 function difficultyLabel(item: any) {
   if (item.difficulty_level) return ({ 1: 'Fundamental', 2: 'Intermediate', 3: 'Advanced', 4: 'Mastery' } as Record<number, string>)[item.difficulty_level] || '—';
   return { easy: 'Mudah', medium: 'Sedang', hard: 'Sulit', mudah: 'Mudah', sedang: 'Sedang', sulit: 'Sulit' }[String(item.difficulty ?? item.tingkat_kesulitan ?? '').toLowerCase()] ?? '—';
@@ -67,8 +70,12 @@ function statusClass(item: any) {
 function creatorName(item: any) { const user = item.created_by ?? item.creator; return user?.nama ?? user?.name ?? '—'; }
 function creatorRole(item: any) { return Number((item.created_by ?? item.creator)?.role) === 1 ? 'Admin' : 'Tutor'; }
 async function openCategories(){categoryDialog.value=true;categoryError.value='';try{await bank.fetchManagedCategories();}catch(e:any){categoryError.value=e?.data?.message||'Gagal memuat kategori.';}}
-function newCategory(){categoryForm.value={id:null,subtest:'PU',name:''};categoryError.value='';}
-async function saveCategory(){categoryBusy.value=true;categoryError.value='';try{if(categoryForm.value.id)await bank.updateCategory(categoryForm.value.id,{name:categoryForm.value.name});else await bank.createCategory(categoryForm.value);await bank.fetchManagedCategories();await bank.fetchQuestions();newCategory();}catch(e:any){categoryError.value=e?.data?.message||'Gagal menyimpan kategori.';}finally{categoryBusy.value=false;}}
+const newGroup = ref('')
+const destination = ref('')
+const lipTopics = computed(() => bank.categories.filter(c => c.subtest==='LIP' && lipGroup(c.name)!=='UNCLASSIFIED'))
+const categories = computed(() => bank.categories.filter(c => (!bank.filters.subtest || c.subtest===bank.filters.subtest) && (!bank.filters.lip_group || lipGroup(c.name)===bank.filters.lip_group)))
+function newCategory(){newGroup.value='';categoryForm.value={id:null,subtest:'PU',name:''};categoryError.value='';}
+async function saveCategory(){categoryBusy.value=true;categoryError.value='';try{const name = categoryForm.value.subtest==='LIP' && newGroup.value && newGroup.value!=='UNCLASSIFIED' ? newGroup.value+' · '+categoryForm.value.name.trim():categoryForm.value.name;if(categoryForm.value.id)await bank.updateCategory(categoryForm.value.id,{name});else await bank.createCategory({...categoryForm.value,name});await bank.fetchManagedCategories();await bank.fetchQuestions();newCategory();}catch(e:any){categoryError.value=e?.data?.message||'Gagal menyimpan kategori.';}finally{categoryBusy.value=false;}}
 async function archiveCategory(id:number){categoryError.value='';await $appDialog.confirm({title:'Arsipkan Kategori',message:'Kategori lama tetap terhubung dengan soal dan riwayat. Kategori tidak lagi tersedia untuk soal baru.',confirmText:'Arsipkan'},async()=>{try{await bank.archiveCategory(id);await bank.fetchManagedCategories();await bank.fetchQuestions();}catch(e:any){categoryError.value=e?.data?.message||'Gagal mengarsipkan kategori.';throw new Error(categoryError.value);}});}
 async function deleteCategory(id:number){categoryError.value='';await $appDialog.confirm({title:'Hapus Kategori',message:'Kategori kosong ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.',type:'warning',confirmText:'Hapus Kategori'},async()=>{try{await bank.deleteCategory(id);await bank.fetchManagedCategories();await bank.fetchQuestions();}catch(e:any){categoryError.value=e?.data?.message||'Kategori masih digunakan atau gagal dihapus.';throw new Error(categoryError.value);}});}
 function formatDate(value: string | undefined) {
@@ -81,7 +88,7 @@ function detailsPath(item: any, edit = false) {
   return id == null ? '/question-bank' : `/question-bank/${encodeURIComponent(id)}${edit ? '?edit=1' : ''}`;
 }
 async function refresh() { clearSelection(); await Promise.all([bank.fetchQuestions(), bank.fetchSummary()]); }
-function clearSelection() { selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
+function clearSelection() { destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
 function applyFilter() { clearTimeout(searchTimer); searching.value = false; clearSelection(); bank.pagination.page = 1; bank.fetchQuestions(); }
 function changePage(next: number) {
   if (next < 1 || next > bank.pagination.totalPages) return;
@@ -108,16 +115,18 @@ const busy = computed(() => searching.value || bank.isLoading || actionBusy.valu
 type StatusReport = {changed:number; unchanged:number; skipped:{id:number;reason:string}[]};
 const report = ref<StatusReport|null>(null);
 
-async function changeStatus(status:'active'|'draft') {
+async function changeStatus(status:'active'|'draft'|'classify') {
   if (busy.value || !selectedCount.value) return;
   const expected = selectedCount.value;
-  const action = status === 'active' ? 'Aktifkan' : 'Nonaktifkan';
+  const target = lipTopics.value.find(c=>Number(c.id)===Number(destination.value))
+  if(status==='classify' && !target)return
+  const action = status==='classify'?'Kelompokkan':status === 'active' ? 'Aktifkan' : 'Nonaktifkan';
   const scope = selectionScope.value;
   const selection = scope === 'page' ? { selection:'ids', ids:[...selectedIds.value] }
     : scope === 'filter' ? { selection:scope, filters:{...bank.filters} }
     : { selection:scope, confirmation:'STATUS' };
   const context = scope === 'filter' ? filterSummary() : scope === 'all' ? 'Seluruh Bank Soal' : 'Soal yang dicentang';
-  const note = status === 'active' ? 'Soal yang belum valid atau masih perlu persetujuan akan dilewati.'
+  const note = status==='classify'?`Topik baru ${target?.name}. Status soal tetap.`: status === 'active' ? 'Soal yang belum valid atau masih perlu persetujuan akan dilewati.'
     : 'Soal aktif akan menjadi draf. Riwayat latihan tetap tersimpan.';
   await $appDialog.confirm({
     title: `${action} ${expected} soal?`, message: `${context}. ${note}`, confirmText: action,
@@ -127,7 +136,7 @@ async function changeStatus(status:'active'|'draft') {
     report.value = null;
     actionError.value = '';
     try {
-      const response = await bank.bulkStatus({ ...selection, status, expected }) as {data:StatusReport};
+      const response = await bank.bulkStatus({ ...selection, ...(status==='classify'?{lip_category_id:Number(target?.id)}:{status}), expected }) as {data:StatusReport};
       report.value = response.data;
       bank.pagination.page = 1;
       await refresh();
@@ -139,7 +148,7 @@ async function changeStatus(status:'active'|'draft') {
   });
 }
 
-function filterSummary() { return [forms[bank.filters.question_type],bank.filters.subtest && `Subtes: ${bank.filters.subtest}`, bank.filters.difficulty && `Level: ${difficultyLabel({ difficulty_level: Number(bank.filters.difficulty) })}`, bank.filters.category && `Kategori: ${bank.filters.category}`, bank.filters.status && `Status: ${bank.filters.status}`, bank.filters.search && `Pencarian: “${bank.filters.search}”`].filter(Boolean).join(' · '); }
+function filterSummary() { return [bank.filters.lip_group,forms[bank.filters.question_type],bank.filters.subtest && `Subtes: ${bank.filters.subtest}`, bank.filters.difficulty && `Level: ${difficultyLabel({ difficulty_level: Number(bank.filters.difficulty) })}`, bank.filters.category && `Kategori: ${bank.filters.category}`, bank.filters.status && `Status: ${bank.filters.status}`, bank.filters.search && `Pencarian: “${bank.filters.search}”`].filter(Boolean).join(' · '); }
 async function confirmBulkDelete() {
   if (!bulkDialog.value || actionBusy.value) return;
   if (bulkDialog.value.selection === 'all' && confirmationText.value !== 'HAPUS') return;
@@ -214,8 +223,9 @@ onMounted(async () => {
     <section class="min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6">
       <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] 2xl:grid-cols-[1.5fr_repeat(5,minmax(0,1fr))_auto]">
         <label class="relative min-w-0 sm:col-span-2 xl:col-span-full 2xl:col-span-1"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
-        <select v-app-select v-model="bank.filters.subtest" aria-label="Filter subtes" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
-        <select v-app-select v-model="bank.filters.category" aria-label="Filter kategori" :disabled="!bank.categories.length" class="min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-50" @change="applyFilter"><option value="">{{ bank.categories.length ? 'Semua Kategori' : 'Kategori belum tersedia' }}</option><option v-for="category in bank.categories" :key="category.id ?? category.name" :value="category.id ?? category.name">{{ category.name ?? category.nama }}</option></select>
+        <select v-app-select v-model="bank.filters.subtest" aria-label="Filter subtes" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="bank.filters.category='';bank.filters.lip_group='';applyFilter()"><option value="">Semua Subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
+        <LipSelect v-if="bank.filters.subtest==='LIP'" filter v-model="bank.filters.lip_group" @update:model-value="bank.filters.category='';applyFilter()" />
+        <select v-app-select v-model="bank.filters.category" aria-label="Filter kategori" :disabled="!bank.categories.length" class="min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-50" @change="applyFilter"><option value="">{{ bank.categories.length ? 'Semua Kategori' : 'Kategori belum tersedia' }}</option><option v-for="category in categories" :key="category.id ?? category.name" :value="category.id ?? category.name">{{ category.name ?? category.nama }}</option></select>
         <select v-app-select v-model="bank.filters.difficulty" aria-label="Filter kesulitan" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Tingkat</option><option value="1">Fundamental</option><option value="2">Intermediate</option><option value="3">Advanced</option><option value="4">Mastery</option></select>
         <select v-app-select v-model="bank.filters.question_type" aria-label="Filter bentuk soal" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Bentuk</option><option v-for="(label, form) in forms" :key="form" :value="form">{{ label }}</option></select>
         <select v-app-select v-model="bank.filters.status" aria-label="Filter status" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Status</option><option value="active">Aktif</option><option value="draft">Draft</option><option value="review">Review</option><option value="rejected">Ditolak</option></select>
@@ -234,6 +244,13 @@ onMounted(async () => {
         <label class="flex items-center gap-2 font-semibold"><input type="checkbox" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)">Pilih halaman ini</label>
         <button v-if="selectionScope === 'page'" type="button" class="font-semibold text-primary-container underline" @click="selectAllMatching">Pilih semua {{ bank.pagination.total }} soal {{ hasFilters ? 'sesuai filter' : 'di Bank Soal' }}</button>
         <template v-if="selectedCount">
+          <div v-if="bank.filters.subtest==='LIP'" class="flex w-full flex-wrap items-center gap-2">
+            <select v-app-select v-model="destination" aria-label="Topik tujuan" class="min-w-0 rounded-xl border border-soft-blue p-2">
+              <option value="">Pilih topik tujuan</option>
+              <option v-for="c in lipTopics" :key="c.id" :value="c.id">{{c.name}}</option>
+            </select>
+            <button type="button" :disabled="!destination" class="rounded-xl bg-amber-300 px-3 py-2 font-bold text-blue-950 disabled:opacity-50" @click="changeStatus('classify')">Kelompokkan</button>
+          </div>
           <strong class="ml-auto">{{ selectedCount }} soal dipilih</strong>
           <button type="button" class="rounded-xl bg-primary-container px-3 py-2 font-semibold text-white" @click="changeStatus('active')">Aktifkan</button>
           <button type="button" class="rounded-xl bg-soft-orange px-3 py-2 font-semibold text-on-secondary-container" @click="changeStatus('draft')">Nonaktifkan</button>
@@ -275,6 +292,7 @@ onMounted(async () => {
             <select v-app-select v-model="categoryForm.subtest" aria-label="Subtes kategori" :disabled="!!categoryForm.id" class="rounded-xl border border-soft-blue px-3 py-2">
               <option v-for="s in subtests" :key="s.code" :value="s.code">{{s.code}} · {{s.label}}</option>
             </select>
+            <LipSelect v-if="categoryForm.subtest==='LIP'" v-model="newGroup" :review="newGroup==='UNCLASSIFIED'" />
             <input v-model="categoryForm.name" required maxlength="100" aria-label="Nama kategori" placeholder="Nama kategori" class="rounded-xl border border-soft-blue px-3 py-2">
             <button :disabled="categoryBusy" class="min-h-11 rounded-xl bg-primary-container px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{{categoryForm.id?'Simpan':'Tambah'}}</button>
           </form>
@@ -282,7 +300,7 @@ onMounted(async () => {
           <div class="mt-4 divide-y divide-soft-blue">
             <div v-for="c in bank.categoryManagement" :key="c.id" class="flex flex-wrap items-center gap-2 py-3 text-sm">
               <span class="mr-auto"><strong>{{c.name}}</strong><small class="ml-2 text-xs text-outline">{{c.subtest}} · {{c.question_count}} soal{{c.archived_at?' · Diarsipkan':''}}</small></span>
-              <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="categoryForm={id:c.id,subtest:c.subtest,name:c.name}">Edit</button>
+              <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="newGroup=lipGroup(c.name);categoryForm={id:c.id,subtest:c.subtest,name:lipTopic(c.name)}">Edit</button>
               <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="archiveCategory(c.id)">Arsipkan</button>
               <button v-if="!Number(c.question_count)" class="min-h-11 rounded-lg border border-rose-200 px-3 text-danger-rose" @click="deleteCategory(c.id)">Hapus</button>
             </div>
