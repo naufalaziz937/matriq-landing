@@ -43,7 +43,7 @@
           :class="[
             'w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg border-2 transition-colors text-left font-semibold',
             activeNav === item.name
-              ? 'bg-[#ffda55] border-[#142c51] text-[#142c51] font-extrabold shadow-[0_2px_0_#142c51]'
+              ? activeMenuClass
               : 'border-transparent text-slate-700 hover:text-blue-800 hover:bg-blue-50'
           ]"
         >
@@ -101,7 +101,7 @@ import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import { computed } from 'vue';
 import { useAuthStore } from '~/stores/api/auth';
-import { activeMenuForPath, getMenuByRole } from '~/utils/roles';
+import { activeMenuClass, activeMenuForPath, getMenuByRole } from '~/utils/roles';
 import {
   X,
   Home,
