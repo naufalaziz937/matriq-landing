@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EngagementPanel from "~/components/learning/EngagementPanel.vue"
 import LearningFocus from '~/components/learning/LearningFocus.vue'
 definePageMeta({ layout: "default" });
 
@@ -971,6 +972,7 @@ function adminRoleLabel(role: number | string) {
         />
 
         <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
+        <EngagementPanel v-if="!userDashboardStore.isLoading && dashboardData" compact />
 
         <FeatureGrid @select-feature="handleFeatureSelect" />
 
