@@ -972,6 +972,7 @@ function adminRoleLabel(role: number | string) {
         />
 
         <LearningFocus v-if="!userDashboardStore.isLoading && dashboardData" context="dashboard" :target="Number(dashboardData.stats?.target_questions)" />
+        <NuxtLink class="learning-action" to="/tools?tab=focus">Fokus untuk target hari ini</NuxtLink>
         <EngagementPanel v-if="!userDashboardStore.isLoading && dashboardData" compact />
 
         <FeatureGrid @select-feature="handleFeatureSelect" />

@@ -6,12 +6,14 @@ defineProps({ compact: Boolean })
 const { scope, data, busy, message, send } = useEngagement()
 const fields = {daily:"Target dasar harian (1–28)",weekly:"Target mingguan (1–210)",perAnswer:"XP per soal (1–50)",bonus:"Bonus per target (1–200)",perLevel:"XP per level (1–10.000)"}
 const selected = ref(0)
+const clock = inject('focusClock')
 const goals = computed(()=>[
   ["Hari ini",data.value.today,data.value.dailyGoal],["Minggu ini",data.value.weekly,data.value.weeklyGoal]
 ])
 </script>
 <template>
   <section v-if="data?.enabled !== false" class="learning-card engagement my-4 min-w-0 text-sm">
+    <NuxtLink v-if="scope==='user'&&clock?.data" class="font-bold text-blue-800 underline" to="/tools?tab=focus">Fokus hari ini · {{clock.data.sessions}} dari {{clock.prefs.goal}} sesi · {{clock.data.today/60000}} menit</NuxtLink>
     <div v-if="busy" class="flex justify-center" role="status" aria-label="Memperbarui tantangan"><MatriqLoader /></div>
     <p v-if="message" role="status">{{ message }} <button v-if="!data" @click="send()">Coba lagi</button></p>
     <template v-if="data && scope==='user'">

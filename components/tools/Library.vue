@@ -30,6 +30,7 @@ async function load(page=0){
  if(q.id&&!item.value)error.value='Materi ini sudah tidak tersedia.'
 }
 function search(){
+ if(data.value)data.value.rows=[]
  q.id=0;item.value=null;message.value=''
  clearTimeout(timer);timer=setTimeout(()=>load(),250)
 }

@@ -46,6 +46,10 @@
 
     <FloatingSupport v-if="maintenance ? settings.system.maintenance_support : route.meta.layout === false" />
     <AppDialogHost />
+    <aside v-if="focusClock.active&&!focusClock.onPage&&!focusClock.hidden" class="fixed left-1/2 top-2 z-40 flex -translate-x-1/2 items-center rounded-full border-2 border-blue-950 bg-yellow-300 px-3 font-bold text-blue-950 shadow-sm">
+      <NuxtLink class="flex min-h-11 items-center gap-2 whitespace-nowrap" to="/tools?tab=focus">{{focusClock.prefs.rest?'Jeda':focusClock.current?.anchor?'Fokus':'Dijeda'}} {{focusClock.time}}</NuxtLink>
+      <button class="size-11" aria-label="Sembunyikan timer" @click="focusClock.hidden=true">×</button>
+    </aside>
 
     <template #fallback>
       <div
@@ -61,12 +65,15 @@
 <script setup lang="ts">
 import { useAuthStore } from "~/stores/api/auth";
 import AppDialogHost from "~/components/ui/AppDialogHost.vue";
+import { useFocusClock } from "~/composables/useFocusClock";
 import FloatingSupport from "~/components/layout/FloatingSupport.vue";
 import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { featureVisible } from "~/utils/featureVisibility";
 
 function retrySession() { window.location.reload(); }
 const authStore = useAuthStore();
+const focusClock = useFocusClock();
+provide('focusClock', focusClock);
 const route = useRoute();
 const settings = useSupportSettingsStore();
 const now = ref(Date.now());
