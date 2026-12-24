@@ -85,8 +85,8 @@ async function run(browser,role,stage) {
     }else await check('import-'+role,async()=>{
       await visit(role==='admin'?'question-bank':'my-questions')
       await button('Import Excel').click()
-      const [file]=await Promise.all([p.waitForEvent('download'),button('Unduh Template').click()])
-      await dialog.locator('input[type=file]').setInputFiles({name:'soal.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:fs.readFileSync(await file.path())})
+      const [file]=await Promise.all([p.waitForEvent('download'),button('Template dengan Contoh Soal').click()])
+      await dialog.locator('input[type=file]').setInputFiles({name:'soal.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:require('node:child_process').execFileSync('python',['../backend-rust/tests/bank.py','one',role+tag],{input:fs.readFileSync(await file.path())})})
       const preview=await write('POST',/\/questions\/import\/validate$/,()=>button('Parse & Validasi').click())
       assert.equal(preview.invalid,0)
       assert(preview.valid>0)

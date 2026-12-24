@@ -28,7 +28,7 @@ watch(() => props.initial, async (item) => {
   kind.value=item.question_type||'multiple_choice'
   labels.value=item.options?.[0]?.labels?.join('|')||'Benar|Salah'
   format.value=item.options?.[0]?.format||'text'
-  rows.value=kind.value==='matrix'?item.options.length:3
+  rows.value=['matrix','multi'].includes(kind.value)?item.options.length:3
   form.subtest = item.subtest ?? '';
   const initialCategoryId = item.category_id ?? item.category_master?.id ?? '';
   form.difficulty = item.difficulty ?? 'medium';
@@ -53,12 +53,12 @@ watch(() => form.difficulty_level, (level) => { form.difficulty = level === 1 ? 
 const uploading = ref('')
 async function uploadImage(event:Event,key:'question_image_url'|'explanation_image_url'){const input=event.target as HTMLInputElement,file=input.files?.[0];if(!file)return;if(file.size>5*1024*1024){error.value='Ukuran gambar maksimal 5 MB.';input.value='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){error.value='Format gambar harus JPG, PNG, atau WEBP.';input.value='';return;}try{uploading.value=key;const result=await bank.uploadQuestionImage(file);form[key]=result.data.url;error.value='';}catch(e:any){error.value=e?.data?.message||'Gagal mengunggah gambar.';}finally{uploading.value=''}}
 
-const choices=computed(()=>kind.value==='short'?[{format:format.value}]:form.options.slice(0,kind.value==='matrix'?rows.value:5).map((o,i)=>({...o,...(kind.value==='matrix'&&!i?{labels:labels.value.split('|').map(v=>v.trim())}:{})})))
+const choices=computed(()=>kind.value==='short'?[{format:format.value}]:form.options.slice(0,['matrix','multi'].includes(kind.value)?rows.value:5).map((o,i)=>({...o,...(kind.value==='matrix'&&!i?{labels:labels.value.split('|').map(v=>v.trim())}:{})})))
 function submit() {
   error.value = '';
   if (form.question.trim().length < 5) error.value = 'Pertanyaan minimal 5 karakter.';
   else if (!form.category_id) error.value = 'Kategori wajib dipilih.';
-  else if (kind.value!=="short"&&form.options.slice(0,kind.value==="matrix"?rows.value:5).some((option) => !option.text.trim())) error.value = 'Semua pilihan A–E wajib diisi.';
+  else if (kind.value!=="short"&&form.options.slice(0,kind.value==="matrix"?rows.value:5).some((option) => !option.text.trim())) error.value = 'Isi semua pilihan atau pernyataan sesuai jumlah yang dipilih.';
   else if (!form.explanation.trim()) error.value = 'Pembahasan wajib diisi.';
   if (error.value) return;
   emit('submit', {
@@ -101,10 +101,9 @@ function submit() {
 <label>Format isian<select v-app-select v-model="format" class="w-full rounded-xl border p-3"><option value="integer">Bulat</option><option value="decimal">Desimal</option><option value="fraction">Pecahan atau desimal</option><option value="text">Teks bebas kapitalisasi</option><option value="exact">Teks persis</option></select></label>
 <label>Kunci isian<input v-model="form.correct_answer" class="w-full rounded-xl border p-3" required></label></div>
 <div v-else class="grid gap-3">
-<template v-if="kind==='matrix'">
-<label>Jumlah baris<select v-app-select v-model.number="rows" @change="form.correct_answer=''"><option v-for="n in [2,3,4,5]" :key="n">{{n}}</option></select></label>
-<label>Label kolom, pisahkan dengan |<input v-model="labels" class="w-full rounded-xl border p-3" required></label></template>
-<label v-for="o in form.options.slice(0,kind==='matrix'?rows:5)" :key="o.key">{{kind==='matrix'?'Pernyataan':'Opsi'}} {{o.key}}<input v-model="o.text" required class="w-full rounded-xl border p-3"></label>
+<label>{{kind==='matrix'?'Jumlah baris':'Jumlah pilihan'}}<select v-app-select v-model.number="rows" @change="form.correct_answer=''"><option v-for="n in [2,3,4,5]" :key="n">{{n}}</option></select></label>
+<label v-if="kind==='matrix'">Label kolom, pisahkan dengan |<input v-model="labels" class="w-full rounded-xl border p-3" required></label>
+<label v-for="o in form.options.slice(0,rows)" :key="o.key">{{kind==='matrix'?'Pernyataan':'Opsi'}} {{o.key}}<input v-model="o.text" required class="w-full rounded-xl border p-3"></label>
 <strong>Tentukan kunci lengkap</strong>
 <Answer v-model="form.correct_answer" :kind="kind" :options="choices"/>
 </div>

@@ -36,6 +36,7 @@ const importResult = ref<{
 } | null>(null);
 const preview = ref<{
   total: number;
+  skipped?: number;
   valid: number;
   invalid: number;
   rows: any[];
@@ -105,17 +106,18 @@ function setFile(file: File) {
 }
 
 const part=ref(1)
-async function downloadTemplate(exporting=false) {
+async function downloadTemplate(exporting=false,empty=false) {
+  localError.value = '';
   const { url, token } = bank.getTemplateUrl();
   try {
-    const response = await fetch(exporting?url+"?export=1&page="+(part.value-1):url, {
+    const response = await fetch(exporting?url+"?export=1&page="+(part.value-1):url+(empty?'?empty=1':''), {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error("Gagal mengunduh template");
     const blob = await response.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = exporting?"bank-soal.xlsx":"template_import_soal_matriq.xlsx";
+    a.download = exporting?"bank-soal.xlsx":empty?"bank-soal-kosong.xlsx":"bank-soal-contoh.xlsx";
     a.click();
     URL.revokeObjectURL(a.href);
   } catch {
@@ -142,7 +144,7 @@ async function validateFile() {
 
 async function doImport() {
   if (!selectedFile.value || importing.value) return;
-  if (!preview.value || preview.value.invalid > 0) return;
+  if (!preview.value?.valid || preview.value.invalid > 0) return;
   await $appDialog.confirm({
     title: 'Konfirmasi Import',
     message: `${preview.value.valid} soal siap diimport. Lanjutkan?`,
@@ -229,28 +231,18 @@ function reset() {
       >
         <div class="flex flex-wrap items-center gap-3"><label>Bagian (500 soal)<input v-model.number="part" type="number" min="1" class="w-16 rounded-lg border p-2"></label><button class="learning-action" type="button" @click="downloadTemplate(true)">Ekspor soal</button></div>
         <slot name="downloads">
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3"
-        >
-          <div>
-            <p class="font-label-sm text-label-sm text-on-surface">
-              Belum punya template?
-            </p>
-            <p class="font-caption text-caption text-outline">
-              Gunakan nama kategori yang sesuai dengan subtes pada template
-              resmi MatrIQ.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 rounded-2xl border border-primary-container px-4 py-2 font-label-sm text-label-sm text-primary-container hover:bg-pale-blue transition-colors"
-            @click="downloadTemplate()"
-          >
-            <Download class="h-4 w-4" />
-            Unduh Template
-          </button>
-        </div>
-
+          <section class="space-y-3 rounded-2xl border border-soft-blue bg-surface-container-low p-4">
+            <h3 class="font-bold text-on-surface">Unduh template Excel</h3>
+            <p class="text-sm text-on-surface">Isi satu atau beberapa lembar. Pilih <b>IMPORT</b> di kolom aksi untuk soal yang akan disimpan. Baris <b>CONTOH</b> dilewati.</p>
+            <div class="flex flex-wrap gap-3">
+              <button type="button" class="learning-action" @click="downloadTemplate()">
+                <Download class="size-4"/>Template dengan Contoh Soal
+              </button>
+              <button type="button" class="learning-action learning-action--quiet" @click="downloadTemplate(false,true)">
+                <Download class="size-4"/>Template Kosong
+              </button>
+            </div>
+          </section>
         </slot>
         <!-- Drop zone -->
         <div
@@ -321,6 +313,8 @@ function reset() {
         <slot name="review" :file="selectedFile" />
         <!-- Validation preview -->
         <div v-if="preview && !importResult" class="space-y-4">
+          <p v-if="preview.skipped" class="text-sm font-semibold">{{preview.skipped}} baris contoh dilewati.</p>
+          <p v-if="!preview.total" role="status" class="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Belum ada soal untuk diimpor. Isi baris baru dengan aksi IMPORT, lalu unggah kembali.</p>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="rounded-2xl bg-surface-container-low p-3">
               <strong class="block text-on-surface">{{ preview.total }}</strong
@@ -369,7 +363,13 @@ function reset() {
                 <span :class="row.status === 'valid' ? 'bg-success-soft' : 'bg-danger-soft'" class="rounded-full px-2 py-1">{{ row.status === 'valid' ? 'Valid' : 'Error' }}</span>
               </div>
               <p>{{ row.data?.category || '—' }}</p>
-              <details v-if="row.data?.question"><summary class="cursor-pointer font-semibold text-blue-800">Lihat pertanyaan</summary><p class="mt-1 whitespace-pre-wrap">{{ row.data.question }}</p></details>
+              <details v-if="row.data?.question"><summary class="cursor-pointer font-semibold text-blue-800">Lihat pertanyaan</summary><p class="mt-1 whitespace-pre-wrap">{{ row.data.question }}</p>
+                <template v-if="row.status==='valid'">
+                  <p v-if="row.data.options?.[0]?.labels">{{row.data.options[0].labels.join(' / ')}}</p>
+                  <p v-for="o in row.data.options" :key="o.key">{{o.key?o.key+'. '+o.text:o.format}}</p>
+                  <p class="mt-2 font-semibold">Kunci · {{row.data.correct_answer}}</p>
+                  <p class="whitespace-pre-wrap">{{row.data.explanation}}</p>
+                </template></details>
               <p v-if="row.error" class="text-rose-800">{{ row.error }}</p>
             </li>
           </ul>
@@ -465,7 +465,7 @@ function reset() {
         <button
           v-else-if="preview"
           type="button"
-          :disabled="preview.invalid > 0 || importing"
+          :disabled="!preview.valid || preview.invalid > 0 || importing"
           class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
           @click="doImport"
         >
