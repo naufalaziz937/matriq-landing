@@ -13,6 +13,15 @@ const labels = {
   code: "Kode prodi, nama platform atau SNBT",
   year: "Tahun",
   level: "Jenjang",
+  program: "Nama prodi",
+  campus: "Nama kampus",
+  campus_code: "Kode resmi kampus",
+  short: "Singkatan kampus",
+  city: "Kabupaten atau kota",
+  province: "Kode provinsi (2 angka)",
+  type: "Jenis kampus",
+  campus_accreditation: "Akreditasi kampus",
+  snbt: "Peserta SNBT tahun ini",
   field: "Bidang ilmu",
   seats: "Kursi",
   applicants: "Peminat",
@@ -139,6 +148,12 @@ async function apply(row) {
             <option>S1</option>
             <option>D4</option>
             <option>D3</option>
+            <option v-for="l in ['D1','D2','S2','S3','Profesi']" :key="l">{{ l }}</option>
+          </select>
+          <select v-else-if="k === 'snbt'" v-model="draft.snbt">
+            <option value="">Belum terverifikasi</option>
+            <option value="1">Ya</option>
+            <option value="0">Tidak</option>
           </select>
           <textarea
             v-else-if="

@@ -16,11 +16,12 @@ for (let a = 0; a <= 5; a++)
           (n === 3 && (a === 1 || a === 2 || (a === 0 && c > 0))) ||
           (n === 4 && (a === 1 || a === 2) && c > 0));
       const rows = Array.from({ length: n }, (_, code) => ({
-        code,
+        code, eligible: true,
         level: code < a ? "S1" : code < a + b ? "D4" : "D3",
       }));
       assert.equal(!checkChoices(rule, rows), expected, [a, b, c].join(","));
     }
+assert(checkChoices(rule,[{code:"A",level:"S1"}]));
 assert(checkChoices(null, []));
 assert(
   checkChoices(rule, [

@@ -4,6 +4,7 @@ export function checkChoices(rule, items) {
     return "Tambahkan program studi untuk memeriksa kombinasi.";
   if (new Set(items.map((x) => x.code)).size !== items.length)
     return "Pilih program studi yang berbeda.";
+  if (items.some(x => !x.eligible)) return "Ada prodi yang belum terdaftar sebagai peserta SNBT tahun ini.";
   const counts = ["S1", "D4", "D3"].map(
     (k) => items.filter((x) => x.level === k).length,
   );

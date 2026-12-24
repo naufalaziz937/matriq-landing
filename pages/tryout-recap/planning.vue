@@ -20,6 +20,7 @@ const filters = reactive({
   search: "",
   province: "",
   campus: "",
+  snbt: false,
   level: "",
   field: "",
   accreditation: "",
@@ -53,6 +54,8 @@ const fields = {
   campus: "Kampus",
   program: "Prodi",
   city: "Kota",
+  campus_code: "Kode kampus",
+  campus_accreditation: "Akreditasi kampus",
   level: "Jenjang",
   field: "Bidang",
   year: "Tahun data",
@@ -243,6 +246,10 @@ onMounted(async () => {
     <template v-if="init">
       <section class="learning-card space-y-3">
         <form @submit.prevent="search()" class="filters">
+          <label>Jalur seleksi<select v-model="filters.snbt">
+            <option :value="false">Semua prodi</option>
+            <option :value="true">Peserta SNBT {{ year }}</option>
+          </select></label>
           <label
             >Cari prodi atau kampus<input
               v-model.trim="filters.search"
@@ -279,6 +286,7 @@ onMounted(async () => {
               <option>S1</option>
               <option>D4</option>
               <option>D3</option>
+              <option v-for="l in ['D1','D2','S2','S3','Profesi']" :key="l">{{ l }}</option>
             </select></label
           >
           <label
@@ -332,7 +340,7 @@ onMounted(async () => {
             <summary>
               <strong>{{ x.program }}</strong> ·
               {{ x.level || "Jenjang belum tersedia" }}<br />{{ x.campus }} ·
-              {{ x.city }}
+              {{ x.city }} · SNBT {{ year }} {{ x.eligible ? "tersedia" : x.year === year && x.snbt === "0" ? "tidak tersedia" : "belum terverifikasi" }}
             </summary>
             <img
               v-if="x.logo"
@@ -352,7 +360,7 @@ onMounted(async () => {
               >Sumber {{ x.year }}</a
             >
             <a v-if="x.website" :href="x.website" target="_blank" rel="noopener"
-              >Situs prodi</a
+              >Situs resmi</a
             >
             <button :disabled="busy" @click="toggle('campuses', x.campus_id)">
               {{
@@ -410,8 +418,7 @@ onMounted(async () => {
           >Aturan SNBT {{ year }}</a
         >
         <p>
-          Urutan menunjukkan prioritas. D4 mencakup Sarjana Terapan. Jenjang
-          yang kamu isi sendiri hanya berlaku untuk simulasi.
+          Kamu bisa membandingkan semua prodi. Untuk menyimpan simulasi, pilih peserta SNBT yang sudah terverifikasi pada tahun seleksi.
         </p>
         <details>
           <summary>Preferensi pribadi</summary>
@@ -443,16 +450,7 @@ onMounted(async () => {
         >
           <strong>{{ i + 1 }}. {{ x.program }}</strong> · {{ x.campus }}
           <nav>
-            <GripVertical /><select
-              v-if="!x.officialLevel"
-              v-model="x.level"
-              aria-label="Jenjang simulasi"
-            >
-              <option value="">Pilih jenjang</option>
-              <option>S1</option>
-              <option>D4</option>
-              <option>D3</option></select
-            ><span v-else>{{ x.level }}</span
+            <GripVertical /><span>{{ x.level || "Jenjang belum tersedia" }}</span
             ><button aria-label="Naik" :disabled="!i" @click="move(i, i - 1)">
               <ArrowUp /></button
             ><button
@@ -514,7 +512,7 @@ onMounted(async () => {
         <div class="filters">
           <label>Nama skenario<input v-model="name" maxlength="60" /></label
           ><button
-            :disabled="busy || !chosen.length || !name.trim()"
+            :disabled="busy || !!problem || !name.trim()"
             @click="saveScenario"
           >
             Simpan skenario
