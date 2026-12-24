@@ -1,5 +1,11 @@
 <template>
   <ClientOnly>
+    <aside v-if="$matriqPwa.offline || $matriqPwa.waiting" class="sticky top-0 z-50 bg-amber-100 p-2 text-center text-sm font-bold text-blue-950" role="status">
+      <span v-if="$matriqPwa.offline">Koneksi terputus. Tetap di halaman ini dan periksa kirimanmu saat kembali online.</span>
+      <template v-else>Versi baru tersedia. Simpan pekerjaanmu dahulu.
+        <button class="rounded-lg border-2 border-blue-950 px-3 py-2" @click="$matriqPwa.update()">Muat versi baru</button>
+      </template>
+    </aside>
     <div
       v-if="!authStore.isAuthInitialized"
       class="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-6"
