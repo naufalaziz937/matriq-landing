@@ -11,8 +11,8 @@ const story=computed(()=>data.value?scenes(data.value,campaign.value):[])
 async function load(){
  pending.value=true
  try{
-   const res=await campaigns('active')
-   campaign.value=res?.rows.find(c=>c.id===id)
+   const res=await campaigns('active',{id})
+   campaign.value=res?.rows.find(c=>c.id===id&&(!c.banner||c.banner.destination==='wrapped'))
    if(campaign.value)data.value=await call('summary',{period:'month',campaign:id})
  }finally{pending.value=false}
 }

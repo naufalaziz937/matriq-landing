@@ -949,7 +949,7 @@ function adminRoleLabel(role: number | string) {
       <MatriqErrorState v-if="userDashboardStore.error" class="col-span-12" :message="userDashboardStore.error" @retry="fetchDashboard" />
       <template v-else>
       <section
-        class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-8"
+        class="col-span-12 flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-8"
         data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
       >
         <div
@@ -958,6 +958,7 @@ function adminRoleLabel(role: number | string) {
           aria-label="Memuat identitas"
         />
         <WelcomeBanner v-else :name="dashboardData.user?.name" />
+        <CampaignSlot/>
 
         <div
           v-if="userDashboardStore.isLoading || !dashboardData"
@@ -989,7 +990,6 @@ function adminRoleLabel(role: number | string) {
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-4"
         data-purpose="secondary-insight-column"
       >
-        <CampaignSlot/>
         <EngagementPanel compact/>
         <div
           v-if="userDashboardStore.isLoading || !dashboardData"
