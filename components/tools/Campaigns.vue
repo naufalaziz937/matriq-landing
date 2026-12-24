@@ -37,7 +37,7 @@ onMounted(()=>load())
 <label>Deskripsi<textarea required v-model.trim="x.description"/></label>
 <label>Teks tombol<input required v-model.trim="x.cta"></label>
 <label>Warna<input type="color" v-model="x.color"></label>
-<label v-for="(label,k) in dates" :key="k">{{label}} (WIB)<input type="datetime-local" required :value="local(x[k])" @change="e=>{if(e.target.value)x[k]=Date.parse(e.target.value+'+07:00')}"></label>
+<label v-for="(label,k) in dates" :key="k">{{label}} (WIB)<AppDateField timed required :model-value="local(x[k])" @update:model-value="v=>x[k]=Date.parse(v+'+07:00')"/></label>
 <template v-for="(label,k) in {desktop:'Banner desktop',mobile:'Banner mobile',clip:'Video MP4'}" :key="k">
 <MediaInput :label="label" :video="k==='clip'" @busy="uploading += $event ? 1 : -1" @uploaded="x[k]=$event"/>
 <button v-if="x[k]" type="button" @click="x[k]=''">Lepas {{label}}</button></template>

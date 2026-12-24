@@ -1,5 +1,5 @@
 // Keep HTML constraints and the original submit handlers. Replace browser bubbles
-// only inside member forms, including the teleported onboarding form.
+// throughout the app, including teleported forms.
 export default defineNuxtPlugin(() => {
   const messages = new WeakMap();
   let sequence = 0;
@@ -14,7 +14,7 @@ export default defineNuxtPlugin(() => {
   }
   document.addEventListener('invalid', event => {
     const field = event.target;
-    if (!field.closest('.member-ui') || !field.matches('input, textarea')) return;
+    if (!field.matches('input, textarea')) return;
     event.preventDefault();
     clear(field);
     const validity = field.validity;

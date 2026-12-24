@@ -25,8 +25,8 @@ const fields=computed(()=>x.kind==='formula'?{notation:'Notasi',variables:'Varia
 <template>
 <section class="learning-card grid gap-6 lg:grid-cols-2">
 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="emit('save',{...x})">
-<label v-if="x.kind!=='formula'">Bahasa<select v-model="x.kind" @change="x.category=''"><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
-<label>Kategori<select v-model="x.category" required><option v-for="t in topics.filter(t=>t.kind===x.kind)" :key="t.id" :value="t.name">{{t.name}}</option></select></label>
+<label v-if="x.kind!=='formula'">Bahasa<select v-app-select v-model="x.kind" @change="x.category=''"><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
+<label>Kategori<select v-app-select v-model="x.category" required><option v-for="t in topics.filter(t=>t.kind===x.kind)" :key="t.id" :value="t.name">{{t.name}}</option></select></label>
 <label>Judul<input v-model.trim="x.title" required maxlength="140"></label>
 <label class="sm:col-span-2">Penjelasan<textarea v-model="x.meaning" required /></label>
 <div v-if="x.kind==='formula'" class="actions sm:col-span-2"><button v-for="s in '²³√×÷πΣ≤≥≠ₙ'" :key="s" type="button" @click="x.notation=(x.notation||'')+s">{{s}}</button></div>
@@ -36,7 +36,7 @@ const fields=computed(()=>x.kind==='formula'?{notation:'Notasi',variables:'Varia
 <label>Materi terkait<input v-model="x.related"></label>
 <label>Sumber HTTPS<input v-model="x.source" type="url" :required="x.kind!=='formula'"></label>
 <template v-if="x.kind==='formula'">
-<label>Level<select v-model="x.level"><option v-for="n in 4" :key="n" :value="String(n)">{{n}}</option></select></label>
+<label>Level<select v-app-select v-model="x.level"><option v-for="n in 4" :key="n" :value="String(n)">{{n}}</option></select></label>
 <small>Subtes mengikuti kategori. Notasi mendukung LaTeX.</small>
 <MediaInput label="Ilustrasi" multiple @busy="uploading += $event ? 1 : -1" @uploaded="append('image',$event)"/>
 <MediaInput label="Video MP4" video @busy="uploading += $event ? 1 : -1" @uploaded="append('video',$event)"/>

@@ -246,7 +246,7 @@ onMounted(async () => {
     <template v-if="init">
       <section class="learning-card space-y-3">
         <form @submit.prevent="search()" class="filters">
-          <label>Jalur seleksi<select v-model="filters.snbt">
+          <label>Jalur seleksi<select v-app-select v-model="filters.snbt">
             <option :value="false">Semua prodi</option>
             <option :value="true">Peserta SNBT {{ year }}</option>
           </select></label>
@@ -256,7 +256,7 @@ onMounted(async () => {
               type="search"
           /></label>
           <label
-            >Provinsi<select
+            >Provinsi<select v-app-select
               v-model="filters.province"
               @change="filters.campus = ''"
             >
@@ -267,7 +267,7 @@ onMounted(async () => {
             </select></label
           >
           <label
-            >Kampus<select v-model="filters.campus">
+            >Kampus<select v-app-select v-model="filters.campus">
               <option value="">Semua kampus</option>
               <option
                 v-for="c in campuses.filter(
@@ -281,7 +281,7 @@ onMounted(async () => {
             </select></label
           >
           <label
-            >Jenjang<select v-model="filters.level">
+            >Jenjang<select v-app-select v-model="filters.level">
               <option value="">Semua jenjang</option>
               <option>S1</option>
               <option>D4</option>
@@ -404,7 +404,7 @@ onMounted(async () => {
       <section id="pilihan" class="learning-card space-y-3 scroll-mt-24">
         <h2>Simulasi SNBT</h2>
         <label
-          >Tahun seleksi<select
+          >Tahun seleksi<select v-app-select
             v-model.number="year"
             @change="
               chosen = [];

@@ -209,7 +209,7 @@ function download() {
       <div class="learning-card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label>Cari rekap<input type="search" v-model.trim="query" /></label>
         <label
-          >Platform<select v-model="platform">
+          >Platform<select v-app-select v-model="platform">
             <option value="">Semua platform</option>
             <option
               v-for="x in [
@@ -222,16 +222,16 @@ function download() {
           </select></label
         >
         <label
-          >Skor<select v-model="key">
+          >Skor<select v-app-select v-model="key">
             <option v-for="k in fields" :key="k" :value="k">
               {{ title(k) }}
             </option>
           </select></label
         >
-        <label>Dari<input type="date" v-model="from" /></label
-        ><label>Sampai<input type="date" v-model="to" /></label>
+        <label>Dari<AppDateField v-model="from" /></label
+        ><label>Sampai<AppDateField v-model="to" /></label>
         <label
-          >Urutan<select v-model="sort">
+          >Urutan<select v-app-select v-model="sort">
             <option value="new">Terbaru</option>
             <option value="old">Terlama</option>
             <option value="high">Skor tertinggi</option>
@@ -268,7 +268,7 @@ function download() {
               v-for="x in timeline"
               :key="x.month"
               class="w-20 shrink-0"
-              :title="'Filter ' + x.month"
+              :data-tip="'Filter ' + x.month"
               @click="
                 from = x.month + '-01';
                 to = new Date(

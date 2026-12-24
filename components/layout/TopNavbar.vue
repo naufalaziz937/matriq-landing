@@ -48,7 +48,7 @@
         v-if="canImport"
         @click="$emit('open-ai-parser')"
         class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all"
-        :title="role === 1 ? 'AI Question Parser (DOCX / PDF)' : undefined"
+        :data-tip="role === 1 ? 'AI Question Parser (DOCX / PDF)' : undefined"
       >
         <Sparkles class="w-3.5 h-3.5 text-amber-300" />
         <span>{{ role === 3 ? 'Simulasi Impor AI' : 'Import AI Soal' }}</span>

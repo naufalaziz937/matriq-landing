@@ -137,8 +137,8 @@ onUnmounted(()=>clearInterval(timer))
         <label>Judul paket<input v-model.trim="draft.title" required maxlength="150"></label>
         <label>Instruksi<textarea v-model="draft.instructions" rows="3"></textarea></label>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label>Mulai (waktu lokal)<input v-model="draft.opens_at" type="datetime-local" required></label>
-          <label>Tutup (waktu lokal)<input v-model="draft.closes_at" type="datetime-local" required></label>
+          <label>Mulai (waktu lokal)<AppDateField v-model="draft.opens_at" timed required/></label>
+          <label>Tutup (waktu lokal)<AppDateField v-model="draft.closes_at" timed required/></label>
         </div>
         <p>Menit per subtes yang dipilih</p>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">

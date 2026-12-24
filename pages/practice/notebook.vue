@@ -92,13 +92,13 @@ onMounted(async () => {
         v-model.trim="filter.search"
         placeholder="Cari soal atau catatan"
       />
-      <select aria-label="Sumber" v-model="filter.source">
+      <select v-app-select aria-label="Sumber" v-model="filter.source">
         <option value="">Semua sumber</option>
         <option v-for="(name, k) in learningSources" :key="k" :value="k">
           {{ name }}
         </option>
       </select>
-      <select
+      <select v-app-select
         aria-label="Subtes"
         v-model="filter.subject"
         @change="filter.topic = ''"
@@ -111,7 +111,7 @@ onMounted(async () => {
           {{ s }}
         </option>
       </select>
-      <select aria-label="Materi" v-model="filter.topic">
+      <select v-app-select aria-label="Materi" v-model="filter.topic">
         <option value="">Semua materi</option>
         <option
           v-for="s in [
@@ -126,13 +126,13 @@ onMounted(async () => {
           {{ s }}
         </option>
       </select>
-      <select aria-label="Level" v-model="filter.level">
+      <select v-app-select aria-label="Level" v-model="filter.level">
         <option value="">Semua level</option>
         <option v-for="n in 5" :key="n" :value="String(n)">
           Level {{ n }}
         </option>
       </select>
-      <select aria-label="Status" v-model="filter.filter">
+      <select v-app-select aria-label="Status" v-model="filter.filter">
         <option value="active">Kesalahan aktif</option>
         <option value="due">Jatuh tempo</option>
         <option value="late">Terlambat</option>

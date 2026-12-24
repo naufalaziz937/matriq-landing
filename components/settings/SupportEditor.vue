@@ -164,13 +164,13 @@ function id(c) {
           v-model="search"
         />
         <div class="pair">
-          <select aria-label="Filter kategori" v-model="filter">
+          <select v-app-select aria-label="Filter kategori" v-model="filter">
             <option value="">Semua kategori</option>
             <option v-for="name in draft.categories" :key="name">
               {{ name }}
             </option>
           </select>
-          <select aria-label="Filter status" v-model="status">
+          <select v-app-select aria-label="Filter status" v-model="status">
             <option value="">Semua status</option>
             <option value="draft">Draf</option>
             <option value="published">Terbit</option>
@@ -195,7 +195,7 @@ function id(c) {
         <header>
           <span
             draggable="true"
-            title="Seret untuk memindahkan"
+            data-tip="Seret untuk memindahkan"
             @dragstart="
               dragging = { key, i };
               $event.dataTransfer.setData('text/plain', String(i));
@@ -238,7 +238,7 @@ function id(c) {
           >
           <div class="pair">
             <label
-              >Tipe<select
+              >Tipe<select v-app-select
                 :value="c.kind"
                 @change="
                   Object.assign(c, defaults($event.target.value));
@@ -254,7 +254,7 @@ function id(c) {
               >Label<input v-model.trim="c.label" maxlength="32" required
             /></label>
             <label
-              >Ikon<select v-model="c.icon">
+              >Ikon<select v-app-select v-model="c.icon">
                 <option v-for="(_, kind) in platforms" :key="kind">
                   {{ kind }}
                 </option>
@@ -323,7 +323,7 @@ function id(c) {
             >
           </div>
           <label
-            >Kategori<select v-model="c.category">
+            >Kategori<select v-app-select v-model="c.category">
               <option v-for="name in draft.categories" :key="name">
                 {{ name }}
               </option>

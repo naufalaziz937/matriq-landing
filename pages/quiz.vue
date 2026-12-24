@@ -667,7 +667,7 @@ onBeforeRouteLeave((to) => {
             ]"
             :key="n.id"
             :disabled="busy"
-            :title="subjects[n.name]"
+            :data-tip="subjects[n.name]"
             :aria-pressed="filters.category === n.id"
             @click="selectSubject(n.id)"
           >
@@ -687,7 +687,7 @@ onBeforeRouteLeave((to) => {
               placeholder="Cari topik atau paket"
           /></label>
           <label
-            >Topik<select
+            >Topik<select v-app-select
               v-model="filters.topic"
               aria-label="Topik"
               @change="browse()"
@@ -699,7 +699,7 @@ onBeforeRouteLeave((to) => {
             </select></label
           >
           <label
-            >Tingkat<select
+            >Tingkat<select v-app-select
               v-model="filters.level"
               aria-label="Level"
               @change="browse()"
@@ -711,7 +711,7 @@ onBeforeRouteLeave((to) => {
             </select></label
           >
           <label
-            >Status<select
+            >Status<select v-app-select
               v-model="filters.filter"
               aria-label="Status"
               @change="browse()"
@@ -833,7 +833,7 @@ onBeforeRouteLeave((to) => {
               v-for="r in trend"
               :key="r.id"
               :style="{ height: r.accuracy + '%' }"
-              :title="r.title"
+              :data-tip="r.title"
               >{{ r.accuracy }}</span
             >
           </div>

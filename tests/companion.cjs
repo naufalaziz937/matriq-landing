@@ -160,7 +160,8 @@ async function run(){
  await shot(p,role)
  if(role==='tutor'){
    await btn(p,'Tambah rumus').click()
-   await p.locator('form select').filter({has:p.locator('option[value="Bangun datar"]')}).first().selectOption('Bangun datar')
+   await p.locator('form').getByRole('combobox',{name:'Kategori',exact:true}).click()
+   await p.getByRole('option',{name:'Bangun datar',exact:true}).click()
    for(const [label,value] of Object.entries({'Judul':'Luas persegi uji','Notasi':'L = s²','Penjelasan':'Kuadratkan panjang sisi.','Variabel':'s panjang sisi','Syarat':'Persegi','Kesalahan umum':'Menghitung keliling','Contoh':'Sisi 3 cm','Penyelesaian':'3 × 3 = 9 cm²'})){
      await p.getByLabel(label,{exact:true}).fill(value)
    }
@@ -183,14 +184,15 @@ async function run(){
    await h.getByRole('searchbox').last().fill('persegi uji')
    await btn(h,'Buka Luas persegi uji').waitFor()
    await btn(p,'Buka Luas persegi uji').click()
-   p.on('dialog',d=>d.accept())
    await btn(p,'Hapus').click()
+   await btn(p,'Ya, hapus').click()
    await p.getByText(/Belum ada materi/).waitFor()
    await p.locator('input[type=file]').setInputFiles({name:'rumus.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:require('node:fs').readFileSync(await book.path())})
    await btn(p,'Impor 1 draf').click()
    await p.getByText('Draf tersimpan.').waitFor()
    await btn(p,'Buka Luas persegi uji').click()
    await btn(p,'Hapus').click()
+   await btn(p,'Ya, hapus').click()
    await p.getByText(/Belum ada materi/).waitFor()
  }
  }

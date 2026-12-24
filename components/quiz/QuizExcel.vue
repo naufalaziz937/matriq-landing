@@ -145,7 +145,7 @@ function report(file) {
             <div class="flex flex-wrap items-end gap-2">
               <label class="flex-1 basis-52"
                 >Ekspor data quiz
-                <select v-model="scope" @change="exportError = ''">
+                <select v-app-select v-model="scope" @change="exportError = ''">
                   <option value="all">Semua quiz di luar arsip</option>
                   <option value="subject">Berdasarkan subtes</option>
                   <option value="topic">Berdasarkan kategori</option>
@@ -159,7 +159,7 @@ function report(file) {
               >
             </div>
             <label v-if="scope === 'subject' || scope === 'topic'"
-              >Subtes<select
+              >Subtes<select v-app-select
                 v-model="category"
                 @change="
                   topic = 0;
@@ -172,7 +172,7 @@ function report(file) {
               </select></label
             >
             <label v-if="scope === 'topic'"
-              >Kategori<select v-model="topic" @change="exportError = ''">
+              >Kategori<select v-app-select v-model="topic" @change="exportError = ''">
                 <option :value="0" disabled>Pilih kategori</option>
                 <option
                   v-for="t in nodes.filter((n) => n.parent === category)"

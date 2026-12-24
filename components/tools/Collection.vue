@@ -59,9 +59,9 @@ onUnmounted(()=>clearTimeout(timer))
 <div class="actions"><button v-for="(label,k) in labels" :key="k" :class="{sun:q.kind===k}" @click="filter(k)">{{label}}</button></div>
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 <label>Cari di koleksi<input v-model="q.search" type="search" @input="search"></label>
-<label>Subtes<select v-model="q.subject" @change="load()"><option value="">Semua</option><option v-for="s in data.subjects" :key="s">{{s}}</option></select></label>
-<label>Kategori<select v-model="q.category" @change="load()"><option value="">Semua</option><option v-for="c in data.categories" :key="c">{{c}}</option></select></label>
-<label>Urutan<select v-model="q.sort" @change="load()"><option value="new">Terbaru</option><option value="old">Terlama</option><option value="title">A–Z</option></select></label>
+<label>Subtes<select v-app-select v-model="q.subject" @change="load()"><option value="">Semua</option><option v-for="s in data.subjects" :key="s">{{s}}</option></select></label>
+<label>Kategori<select v-app-select v-model="q.category" @change="load()"><option value="">Semua</option><option v-for="c in data.categories" :key="c">{{c}}</option></select></label>
+<label>Urutan<select v-app-select v-model="q.sort" @change="load()"><option value="new">Terbaru</option><option value="old">Terlama</option><option value="title">A–Z</option></select></label>
 </div></section>
 <p v-if="!data.rows.length" class="learning-card">Belum ada hasil. Materi yang diarsipkan tidak muncul di koleksi.</p>
 <article v-for="x in data.rows.slice(0,12)" :key="x.kind+x.ref" class="learning-card space-y-3">

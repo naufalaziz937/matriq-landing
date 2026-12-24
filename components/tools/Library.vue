@@ -1,4 +1,5 @@
 <script setup>
+const { $appDialog } = useNuxtApp()
 import RichText from '~/components/practice/RichText.vue'
 import SaveItem from '~/components/SaveItem.vue'
 import {useAuthStore} from '~/stores/api/auth'
@@ -44,7 +45,11 @@ function open(x){
  }
 }
 async function change(op,params){
- if(['remove','drop_category','return'].includes(op)&&!window.confirm(op==='return'?'Kembalikan materi ke draf?':'Hapus secara permanen?'))return
+ if(['remove','drop_category','return'].includes(op)&&!await $appDialog.confirm({
+   title: op==='return'?'Kembalikan ke draf?':'Hapus permanen?',
+   message:op==='return'?'Materi tidak akan tampil sampai diterbitkan kembali.':'Data yang sudah dihapus tidak bisa dipulihkan.',
+   confirmText:op==='return'?'Kembalikan':'Ya, hapus'
+ }))return
  if(!await call(op,params))return
  message.value=op==='report'?'Laporan terkirim.':op==='save'?'Draf tersimpan.':'Perubahan tersimpan.'
  if(op==='report'){reason.value='';return}
@@ -94,10 +99,10 @@ onUnmounted(()=>clearTimeout(timer))
 <section class="learning-card space-y-4">
 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 <label class="flex-1"><span class="flex gap-2"><Search :size="18"/>Cari {{word?'kata atau arti':'rumus atau simbol'}}</span><input v-model.trim="q.search" type="search" maxlength="120" @input="search" @keydown.enter="load()"></label>
-<label v-if="word">Bahasa<select v-model="q.kind" @change="q.category='';search()"><option value="word">Semua</option><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
-<template v-if="!word"><label>Subtes<select v-model="q.subject" @change="q.category='';search()"><option value="">Semua</option><option>PK</option><option>PM</option><option>PU</option></select></label><label>Level<select v-model="q.level" @change="search"><option value="">Semua</option><option v-for="n in 4" :key="n">{{n}}</option></select></label></template>
-<label>Kategori<select v-model="q.category" @change="search"><option value="">Semua kategori</option><option v-for="t in categories" :key="t.id">{{t.name}}</option></select></label>
-<label v-if="!student">Status<select v-model="q.status" @change="search"><option value="">Semua</option><option v-for="(label,k) in states" :key="k" :value="k">{{label}}</option></select></label>
+<label v-if="word">Bahasa<select v-app-select v-model="q.kind" @change="q.category='';search()"><option value="word">Semua</option><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
+<template v-if="!word"><label>Subtes<select v-app-select v-model="q.subject" @change="q.category='';search()"><option value="">Semua</option><option>PK</option><option>PM</option><option>PU</option></select></label><label>Level<select v-app-select v-model="q.level" @change="search"><option value="">Semua</option><option v-for="n in 4" :key="n">{{n}}</option></select></label></template>
+<label>Kategori<select v-app-select v-model="q.category" @change="search"><option value="">Semua kategori</option><option v-for="t in categories" :key="t.id">{{t.name}}</option></select></label>
+<label v-if="!student">Status<select v-app-select v-model="q.status" @change="search"><option value="">Semua</option><option v-for="(label,k) in states" :key="k" :value="k">{{label}}</option></select></label>
 </div>
 <div v-if="student&&word&&!q.search&&recent.length" class="actions">Terakhir dibuka
 <button v-for="s in recent" :key="s" @click="find(s)">{{s}}</button><button @click="clearHistory()">Hapus riwayat</button></div>
@@ -105,14 +110,14 @@ onUnmounted(()=>clearTimeout(timer))
 <div class="actions"><button class="sun" @click="draft={kind:q.kind==='word'?'id':q.kind,category:q.category,level:word?'':'1'}">Tambah {{word?'kata':'rumus'}}</button>
 <button @click="call('template')">Unduh template</button>
 <button @click="call('export',{...q,batch:Math.floor(q.page*12/200)})">Ekspor XLSX · bagian {{1+Math.floor(q.page*12/200)}}</button>
-<label>Impor XLSX<input type="file" accept=".xlsx" :disabled="busy" @change="file"></label></div>
+<label>Impor XLSX<AppFileField accept=".xlsx" :disabled="busy" @change="file"/></label></div>
 <div v-if="preview.length"><details v-for="x in preview" :key="x.title+x.category"><summary>{{x.title}} · {{x.category}}</summary><Entry :row="x"/></details><button @click="change('save',{rows:preview})">Impor {{preview.length}} draf</button><button @click="preview=[]">Batal</button></div>
 <details v-if="admin"><summary>Kelola kategori</summary>
 <div class="actions"><button @click="resetCat()">Kategori baru</button><button v-for="t in categories" :key="t.id" @click="resetCat(t)">{{t.name}}</button></div>
 <form class="mt-3 grid gap-3 sm:grid-cols-2" @submit.prevent="change('category',cat)">
-<label v-if="word">Bahasa kategori<select v-model="cat.kind" :disabled="!!cat.id" @change="cat.subject=cat.kind==='id'?'PPU':'LBE'"><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
+<label v-if="word">Bahasa kategori<select v-app-select v-model="cat.kind" :disabled="!!cat.id" @change="cat.subject=cat.kind==='id'?'PPU':'LBE'"><option value="id">Indonesia</option><option value="en">Inggris</option></select></label>
 <label>Nama kategori<input v-model.trim="cat.name" required></label>
-<label>Subtes<select v-model="cat.subject"><option v-for="c in cat.kind==='formula'?['PK','PM','PU']:cat.kind==='id'?['PPU','PBM','LIP']:['LBE']" :key="c">{{c}}</option></select></label>
+<label>Subtes<select v-app-select v-model="cat.subject"><option v-for="c in cat.kind==='formula'?['PK','PM','PU']:cat.kind==='id'?['PPU','PBM','LIP']:['LBE']" :key="c">{{c}}</option></select></label>
 <label>Nama topik Quiz Kilat<input v-model.trim="cat.quiz"></label>
 <div class="actions"><button>Simpan kategori</button><button v-if="cat.id" type="button" @click="change('drop_category',{id:cat.id})">Hapus kategori</button></div>
 </form></details>

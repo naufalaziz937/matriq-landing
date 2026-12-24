@@ -89,8 +89,8 @@ function submit() {
     <label class="block font-label-sm text-label-sm text-on-surface">Pertanyaan
       <textarea v-model="form.question" required minlength="5" maxlength="10000" rows="5" placeholder="Tulis pertanyaan..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>
-    <label class="block font-label-sm text-label-sm text-on-surface">Gambar soal (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'question_image_url')"><span v-if="uploading==='question_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.question_image_url" :src="form.question_image_url" alt="Pratinjau gambar soal" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
-    <label class="block font-bold">Bentuk soal<select v-model="kind" class="block w-full rounded-xl border p-3" @change="form.correct_answer=kind==='multiple_choice'?'A':'';sample=''">
+    <label class="block font-label-sm text-label-sm text-on-surface">Gambar soal (opsional, JPG/PNG/WEBP maks. 5 MB)<AppFileField :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'question_image_url')"/><span v-if="uploading==='question_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.question_image_url" :src="form.question_image_url" alt="Pratinjau gambar soal" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
+    <label class="block font-bold">Bentuk soal<select v-app-select v-model="kind" class="block w-full rounded-xl border p-3" @change="form.correct_answer=kind==='multiple_choice'?'A':'';sample=''">
 <option value="multiple_choice">Pilihan ganda sederhana</option><option value="multi">Pilihan ganda majemuk</option><option value="matrix">Klasifikasi pernyataan</option><option value="short">Isian singkat</option></select></label>
 <p class="text-sm">Gunakan $…$ untuk rumus LaTeX. Pisahkan bacaan dan pertanyaan dengan baris kosong.</p>
 <fieldset v-if="kind==='multiple_choice'" class="space-y-3"><legend class="mb-2 font-label-md text-label-md text-on-surface">Pilihan Jawaban</legend>
@@ -98,11 +98,11 @@ function submit() {
       <p class="font-caption text-caption text-on-surface-variant">Pilih lingkaran di samping jawaban yang benar.</p>
     </fieldset>
 <div v-else-if="kind==='short'" class="grid gap-3">
-<label>Format isian<select v-model="format" class="w-full rounded-xl border p-3"><option value="integer">Bulat</option><option value="decimal">Desimal</option><option value="fraction">Pecahan atau desimal</option><option value="text">Teks bebas kapitalisasi</option><option value="exact">Teks persis</option></select></label>
+<label>Format isian<select v-app-select v-model="format" class="w-full rounded-xl border p-3"><option value="integer">Bulat</option><option value="decimal">Desimal</option><option value="fraction">Pecahan atau desimal</option><option value="text">Teks bebas kapitalisasi</option><option value="exact">Teks persis</option></select></label>
 <label>Kunci isian<input v-model="form.correct_answer" class="w-full rounded-xl border p-3" required></label></div>
 <div v-else class="grid gap-3">
 <template v-if="kind==='matrix'">
-<label>Jumlah baris<select v-model.number="rows" @change="form.correct_answer=''"><option v-for="n in [2,3,4,5]" :key="n">{{n}}</option></select></label>
+<label>Jumlah baris<select v-app-select v-model.number="rows" @change="form.correct_answer=''"><option v-for="n in [2,3,4,5]" :key="n">{{n}}</option></select></label>
 <label>Label kolom, pisahkan dengan |<input v-model="labels" class="w-full rounded-xl border p-3" required></label></template>
 <label v-for="o in form.options.slice(0,kind==='matrix'?rows:5)" :key="o.key">{{kind==='matrix'?'Pernyataan':'Opsi'}} {{o.key}}<input v-model="o.text" required class="w-full rounded-xl border p-3"></label>
 <strong>Tentukan kunci lengkap</strong>
@@ -112,7 +112,7 @@ function submit() {
     <label class="block font-label-sm text-label-sm text-on-surface">Pembahasan
       <textarea v-model="form.explanation" required maxlength="10000" rows="5" placeholder="Jelaskan cara mendapatkan jawaban yang benar..." class="mt-1 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm" />
     </label>
-    <label class="block font-label-sm text-label-sm text-on-surface">Gambar pembahasan (opsional, JPG/PNG/WEBP maks. 5 MB)<input type="file" :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'explanation_image_url')"><span v-if="uploading==='explanation_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.explanation_image_url" :src="form.explanation_image_url" alt="Pratinjau gambar pembahasan" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
+    <label class="block font-label-sm text-label-sm text-on-surface">Gambar pembahasan (opsional, JPG/PNG/WEBP maks. 5 MB)<AppFileField :disabled="!!uploading" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="uploadImage($event,'explanation_image_url')"/><span v-if="uploading==='explanation_image_url'" role="status"><progress /> Mengunggah gambar…</span><img v-if="form.explanation_image_url" :src="form.explanation_image_url" alt="Pratinjau gambar pembahasan" class="mt-2 max-h-56 max-w-full rounded-xl object-contain"></label>
     <p v-if="error" role="alert" class="font-body-sm text-body-sm text-danger-rose">{{ error }}</p>
     <div class="flex justify-end"><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-5 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" /><Save v-else class="h-4 w-4" />{{ tutor && !initial ? 'Kirim untuk Review' : 'Simpan Soal' }}</button></div>
   </form>

@@ -133,13 +133,13 @@ onMounted(async () => {
         <p v-if="store.error" role="alert" class="text-sm text-rose-700">{{ store.error }}</p>
         <form class="space-y-4" @submit.prevent="begin">
           <label class="block text-sm font-bold">Mode latihan
-            <select v-model="mode" class="mt-1 block w-full rounded-xl border border-blue-300 p-3">
+            <select v-app-select v-model="mode" class="mt-1 block w-full rounded-xl border border-blue-300 p-3">
               <option value="regular">Latihan Reguler</option><option value="adaptive">Latihan Adaptif</option>
               <option value="mistakes">Ulangi Kesalahan</option><option value="review">Review Terjadwal</option>
             </select>
           </label>
           <template v-if="mode!=='regular'">
-            <label class="block font-bold">Materi<select v-model="topic" class="mt-1 block w-full rounded-xl border border-blue-300 p-3"><option value="">Semua materi</option><option v-for="c in store.categories" :key="c.id">{{c.name}}</option></select></label>
+            <label class="block font-bold">Materi<select v-app-select v-model="topic" class="mt-1 block w-full rounded-xl border border-blue-300 p-3"><option value="">Semua materi</option><option v-for="c in store.categories" :key="c.id">{{c.name}}</option></select></label>
             <template v-if="mode==='adaptive'">
               <p>{{topic?store.categories.find(c=>c.name===topic)?.available_questions||0:subject.available_questions}} soal aktif. Level mengikuti riwayatmu. Tanpa batas waktu.</p>
               <label class="block">Maksimal soal<input type="number" min="1" max="50" v-model.number="count" required class="ml-2 w-20 border rounded-xl p-2"></label>
@@ -169,7 +169,7 @@ onMounted(async () => {
             <label class="min-w-0 text-sm font-semibold">Durasi (menit)<input v-model.number="duration" class="mt-1 w-full rounded-xl border border-blue-100 p-2" type="number" min="1" max="240" required></label>
           </div>
           <p aria-live="polite" class="text-sm text-slate-600"><MatriqLoader v-if="checking" size="small" label="Memeriksa ketersediaan" /><template v-else>{{available}} soal tersedia sesuai pilihan.</template></p>
-          <label class="grid gap-2 font-bold">Alat belajar<select v-model="aids" class="rounded-xl border p-3"><option :value="true">Dengan alat bantu</option><option :value="false">Tanpa alat bantu</option></select></label>
+          <label class="grid gap-2 font-bold">Alat belajar<select v-app-select v-model="aids" class="rounded-xl border p-3"><option :value="true">Dengan alat bantu</option><option :value="false">Tanpa alat bantu</option></select></label>
           <p class="text-sm">Coretan dan kalkulator membantu latihan. Fasilitas ujian resmi bisa berbeda.</p>
           <button type="submit" class="learning-action" :disabled="!valid || choosing || store.isStarting"><Play class="size-4" /> Tinjau Ringkasan</button>
           </template>

@@ -1,4 +1,5 @@
 <script setup>
+const { $appDialog } = useNuxtApp()
 import { usePlanning } from "~/composables/usePlanning";
 const { call, error, busy } = usePlanning();
 const list = ref(),
@@ -74,9 +75,7 @@ async function check(file) {
 async function apply(row) {
   if (
     row &&
-    !window.confirm(
-      "Hapus data tahunan " + row.code + " untuk " + row.year + "?",
-    )
+    !await $appDialog.confirm({title:'Hapus data tahunan?', message:row.code + ' · ' + row.year, confirmText:'Hapus'})
   )
     return;
   if (
@@ -107,8 +106,7 @@ async function apply(row) {
         </button>
         <label
           >Impor Excel
-          <input
-            type="file"
+          <AppFileField
             accept=".xlsx"
             :disabled="busy"
             @change="
@@ -127,7 +125,7 @@ async function apply(row) {
       >
         <label v-for="k in keys" :key="k"
           >{{ labels[k] }}
-          <select
+          <select v-app-select
             v-if="k === 'kind'"
             v-model="draft.kind"
             :disabled="editing"
@@ -143,14 +141,14 @@ async function apply(row) {
             <option value="rules">Aturan SNBT</option>
             <option value="platform">Platform tryout</option>
           </select>
-          <select v-else-if="k === 'level'" v-model="draft.level">
+          <select v-app-select v-else-if="k === 'level'" v-model="draft.level">
             <option value="">Belum tersedia</option>
             <option>S1</option>
             <option>D4</option>
             <option>D3</option>
             <option v-for="l in ['D1','D2','S2','S3','Profesi']" :key="l">{{ l }}</option>
           </select>
-          <select v-else-if="k === 'snbt'" v-model="draft.snbt">
+          <select v-app-select v-else-if="k === 'snbt'" v-model="draft.snbt">
             <option value="">Belum terverifikasi</option>
             <option value="1">Ya</option>
             <option value="0">Tidak</option>

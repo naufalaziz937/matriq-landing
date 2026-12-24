@@ -294,7 +294,7 @@ function reset() {
           class="flex items-center gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3"
         >
           <FileSpreadsheet class="h-5 w-5 shrink-0 text-success-emerald" />
-          <span :title="fileLabel || undefined"
+          <span :data-tip="fileLabel || undefined"
             class="min-w-0 flex-1 truncate font-body-sm text-body-sm text-on-surface"
             >{{ fileLabel }}</span
           >

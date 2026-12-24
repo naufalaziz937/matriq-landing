@@ -10,7 +10,7 @@ function node(tag, className, text) {
 
 export const appSelect = {
   mounted(select) {
-    if (select.multiple || select.size > 1) return;
+    if (!select.multiple && select.size > 1) return;
     const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
     const id = 'matriq-options-' + ++nextId;
     const wrapper = node('div', 'app-select');
@@ -37,6 +37,7 @@ export const appSelect = {
     search.setAttribute('aria-label', 'Cari pilihan');
     const list = node('div', 'app-select-list');
     list.id = id;
+    if (select.multiple) list.setAttribute('aria-multiselectable','true');
     list.setAttribute('role', 'listbox');
     panel.append(search, list);
     const message = node('span', 'app-select-error');
@@ -140,10 +141,11 @@ export const appSelect = {
     }
     function choose(index) {
       if (!buttons[index] || buttons[index].disabled) return;
-      select.selectedIndex = visible[index].index;
+      if (select.multiple) visible[index].selected = !visible[index].selected;
+      else select.selectedIndex = visible[index].index;
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
-      close(true);
+      if (!select.multiple) close(true);
       sync();
     }
     function keys(event) {
@@ -172,8 +174,8 @@ export const appSelect = {
         copy.querySelectorAll('select, .app-select').forEach(item => item.remove());
         return copy.textContent.trim();
       }).filter(Boolean);
-      const option = select.selectedOptions[0];
-      caption.textContent = option?.label || select.getAttribute('placeholder') || 'Pilih opsi';
+      const labelsSelected = Array.from(select.selectedOptions, option => option.label);
+      caption.textContent = labelsSelected.join(', ') || select.getAttribute('placeholder') || 'Pilih opsi';
       trigger.setAttribute('aria-label', select.getAttribute('aria-label') || labels.join(' ') || 'Pilihan');
       trigger.setAttribute('aria-required', String(select.required));
       trigger.disabled = select.matches(':disabled');
@@ -216,7 +218,8 @@ export const appSelect = {
       if (previousTabIndex == null) select.removeAttribute('tabindex'); else select.setAttribute('tabindex', previousTabIndex);
       if (previousAriaHidden == null) select.removeAttribute('aria-hidden'); else select.setAttribute('aria-hidden', previousAriaHidden);
     } });
-    sync();
+    // v-model may select the initial option after this directive mounts.
+    queueMicrotask(() => controls.get(select)?.sync());
   },
   updated(select) { queueMicrotask(() => controls.get(select)?.sync()); },
   beforeUnmount(select) {

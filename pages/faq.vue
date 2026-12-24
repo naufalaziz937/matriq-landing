@@ -106,7 +106,7 @@ useHead({ title: "FAQ · Matriq" });
             placeholder="Cari pertanyaan atau jawaban"
             aria-label="Cari FAQ"
         /></label>
-        <select v-model="category" aria-label="Kategori FAQ">
+        <select v-app-select v-model="category" aria-label="Kategori FAQ">
           <option value="">Semua kategori</option>
           <option v-for="c in g.faq_categories" :key="c">{{ c }}</option>
         </select>

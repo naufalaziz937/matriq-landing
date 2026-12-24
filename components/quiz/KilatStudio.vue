@@ -175,7 +175,7 @@ const demoCard = computed(() => ({
     <p v-if="notice" role="status">{{ notice }}</p>
     <details v-if="admin" class="panel">
       <summary>Kelola subtes dan topik</summary>
-      <select
+      <select v-app-select
         aria-label="Pilih materi"
         :value="nodeId"
         @change="
@@ -187,7 +187,7 @@ const demoCard = computed(() => ({
           {{ n.parent ? name(n.parent) + " · " : "" }}{{ n.name }}
         </option>
       </select>
-      <select v-model="parent" aria-label="Induk" :disabled="!!nodeId">
+      <select v-app-select v-model="parent" aria-label="Induk" :disabled="!!nodeId">
         <option :value="0">Subtes baru</option>
         <option
           v-for="n in nodes.filter((x) => !x.parent)"
@@ -210,7 +210,7 @@ const demoCard = computed(() => ({
     <fieldset class="panel" :disabled="locked || busy">
       <div class="filters">
         <label
-          >Subtes<select :value="subject" @change="selectSubject">
+          >Subtes<select v-app-select :value="subject" @change="selectSubject">
             <option
               v-for="s in nodes.filter((n) => !n.parent)"
               :key="s.id"
@@ -221,7 +221,7 @@ const demoCard = computed(() => ({
           </select></label
         >
         <label
-          >Kategori<select v-model="edit.topic">
+          >Kategori<select v-app-select v-model="edit.topic">
             <option
               v-for="t in topics.filter((n) => n.parent === subject)"
               :key="t.id"
@@ -232,7 +232,7 @@ const demoCard = computed(() => ({
           </select></label
         >
         <label
-          >Tingkat<select v-model="spec.level">
+          >Tingkat<select v-app-select v-model="spec.level">
             <option>Dasar</option>
             <option>Menengah</option>
             <option>Lanjut</option>
@@ -319,7 +319,7 @@ const demoCard = computed(() => ({
       <div class="workbench">
         <div class="fields">
           <label
-            >Tipe kuis<select v-model="current.type" @change="change">
+            >Tipe kuis<select v-app-select v-model="current.type" @change="change">
               <option v-for="v in available" :key="v" :value="v">
                 {{ kinds[v] }}
               </option>
@@ -327,7 +327,7 @@ const demoCard = computed(() => ({
           >
           <label>Judul<input v-model="spec.title" maxlength="100" /></label>
           <label
-            >Kesulitan soal<select v-model="current.difficulty">
+            >Kesulitan soal<select v-app-select v-model="current.difficulty">
               <option v-for="d in 5" :key="d" :value="d">{{ d }}</option>
             </select></label
           >
@@ -371,7 +371,7 @@ const demoCard = computed(() => ({
                 : current.type === "calc"
                   ? "Jawaban angka"
                   : "Kunci jawaban"
-            }}<select
+            }}<select v-app-select
               v-if="['swipe', 'bool', 'choice'].includes(current.type)"
               v-model="current.key"
             >
@@ -399,8 +399,7 @@ const demoCard = computed(() => ({
           </p>
           <label>Pembahasan<textarea v-model="current.why" /></label>
           <label
-            >Ilustrasi Cloudinary<input
-              type="file"
+            >Ilustrasi Cloudinary<AppFileField
               accept="image/png,image/jpeg,image/webp"
               @change="upload" /></label
           ><button v-if="current.media" @click="current.media = ''">

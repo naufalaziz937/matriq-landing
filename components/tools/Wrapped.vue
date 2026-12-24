@@ -170,8 +170,8 @@ onMounted(()=>{
 <div class="space-y-3">
 <h2>Isi kartu</h2>
 <p class="text-sm">Pilih hingga empat statistik. Hanya yang terlihat di pratinjau akan masuk gambar.</p>
-<label>Ukuran gambar<select v-model="ratio" aria-label="Ukuran gambar"><option value="story">Instagram Story · 9:16</option><option value="tiktok">TikTok · 9:16</option><option value="feed">Instagram Feed · 4:5</option><option value="square">Persegi · 1:1</option></select></label>
-<label>Tema<select v-model="theme" aria-label="Tema"><option v-for="(_,k) in themes" :key="k">{{k}}</option></select></label>
+<label>Ukuran gambar<select v-app-select v-model="ratio" aria-label="Ukuran gambar"><option value="story">Instagram Story · 9:16</option><option value="tiktok">TikTok · 9:16</option><option value="feed">Instagram Feed · 4:5</option><option value="square">Persegi · 1:1</option></select></label>
+<label>Tema<select v-app-select v-model="theme" aria-label="Tema"><option v-for="(_,k) in themes" :key="k">{{k}}</option></select></label>
 <label class="!flex min-h-11 items-center"><input v-model="name" type="checkbox">Sertakan nama</label>
 <label v-for="m in metrics" :key="m[0]" class="!flex min-h-11 items-center">
 <input v-model="chosen" type="checkbox" :value="m[0]" :disabled="chosen.length>=4&&!chosen.includes(m[0])">{{m[1]}}

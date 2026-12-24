@@ -75,8 +75,8 @@ onMounted(async () => {
           <label><span class="sr-only">Platform</span><select v-app-select v-model="store.filters.platform" :class="input"><option value="">Semua Platform</option><option v-for="item in store.platformStats" :key="item.platform" :value="item.platform">{{ item.platform }}</option></select></label>
           <label><span class="sr-only">Kampus target</span><select v-app-select v-model="store.filters.campus_id" :class="input"><option value="">Semua Kampus</option><option v-for="campus in campuses" :key="campus.id" :value="campus.id">{{ campus.nama }}</option></select></label>
           <label><span class="sr-only">Program studi target</span><select v-app-select v-model="store.filters.prodi_code" :disabled="!store.filters.campus_id" :class="input"><option value="">{{ store.filters.campus_id ? 'Semua Prodi' : 'Pilih kampus terlebih dahulu' }}</option><option v-for="prodi in programs" :key="prodi.kode_snbt" :value="prodi.kode_snbt">{{ prodi.nama }}</option></select></label>
-          <label class="font-caption text-caption text-outline">Dari tanggal<input v-model="store.filters.date_from" type="date" :class="input" class="mt-1" /></label>
-          <label class="font-caption text-caption text-outline">Sampai tanggal<input v-model="store.filters.date_to" type="date" :class="input" class="mt-1" /></label>
+          <label class="font-caption text-caption text-outline">Dari tanggal<AppDateField v-model="store.filters.date_from" :class="input" class="mt-1" /></label>
+          <label class="font-caption text-caption text-outline">Sampai tanggal<AppDateField v-model="store.filters.date_to" :class="input" class="mt-1" /></label>
           <label class="font-caption text-caption text-outline">Urutkan<select v-app-select v-model="store.filters.sort" :class="input" class="mt-1"><option value="latest">Terbaru</option><option value="oldest">Terlama</option><option value="score_desc">Skor tertinggi</option><option value="score_asc">Skor terendah</option></select></label>
         </div>
       </section>

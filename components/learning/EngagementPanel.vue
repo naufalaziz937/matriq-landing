@@ -35,7 +35,7 @@ const goals = computed(()=>[
         <p class="my-3">Kamu belajar {{ data.days }} hari minggu ini. {{ data.mastered }} dari {{ data.total }} soal sudah kamu jawab benar dalam tiga pengulangan atau lebih.</p>
         <p>{{ data.step-data.xp%data.step }} XP lagi ke level berikutnya. Setiap target memberi {{ data.bonus }} XP. Maksimal 30 soal berbeda per hari dihitung setelah sesi selesai. Mode Endless tidak dihitung.</p>
         <label class="mt-2 block">Zona waktu · bisa diubah seminggu sekali
-          <select :value="data.zone" :disabled="busy" @change="send('zone',{zone:$event.target.value})">
+          <select v-app-select :value="data.zone" :disabled="busy" @change="send('zone',{zone:$event.target.value})">
             <option value="Asia/Jakarta">WIB</option><option value="Asia/Makassar">WITA</option><option value="Asia/Jayapura">WIT</option>
           </select>
         </label>
@@ -57,7 +57,7 @@ const goals = computed(()=>[
         <p>Target harian bergilir dari angka dasar hingga dua soal tambahan.</p>
         <button type="button" class="learning-action" @click="send('rules',{settings:data.settings})">Simpan aturan</button>
         <template v-if="data.badges?.length">
-          <label>Pencapaian<select v-model="selected"><option v-for="(item,i) in data.badges" :key="item.id" :value="i">{{ item.name }}</option></select></label>
+          <label>Pencapaian<select v-app-select v-model="selected"><option v-for="(item,i) in data.badges" :key="item.id" :value="i">{{ item.name }}</option></select></label>
           <div v-for="badge in [data.badges[selected]]" :key="badge.id">
             <p>{{ badge.detail }}</p>
             <label>Nama<input v-model.trim="badge.name" /></label>

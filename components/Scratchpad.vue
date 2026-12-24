@@ -74,7 +74,7 @@ async function toggle(){
 <button aria-label="Bersihkan" :disabled="!count" @click="action('clear')"><Trash2/></button>
 <input v-model="pen" type="color" aria-label="Warna pena" @input="erase=false">
 <input v-model.number="width" type="range" min="2" max="18" aria-label="Ketebalan">
-<select v-model="paper" aria-label="Kertas"><option value="blank">Polos</option><option value="grid">Kotak</option><option value="lines">Garis</option></select>
+<select v-app-select v-model="paper" aria-label="Kertas"><option value="blank">Polos</option><option value="grid">Kotak</option><option value="lines">Garis</option></select>
 </div>
 <canvas ref="canvas" width="960" height="720" :data-paper="paper" aria-label="Area menggambar" @pointerdown="down" @pointermove="move" @lostpointercapture="release"/>
 </aside></Teleport>

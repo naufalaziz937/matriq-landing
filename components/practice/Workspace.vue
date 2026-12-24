@@ -89,7 +89,7 @@ onBeforeUnmount(()=>{
 <b class="title">{{subjectNames[session.subtest]||session.subtest}}</b>
 <strong class="clock"><Clock3 :size="18"/>{{time}}</strong>
 <b>{{idx+1}} / {{questions.length}}</b>
-<label> Aa <select v-model="size" aria-label="Ukuran teks" @change="persist"><option v-for="n in [15,17,20,23]" :key="n" :value="n">{{n}}</option></select></label>
+<label> Aa <select v-app-select v-model="size" aria-label="Ukuran teks" @change="persist"><option v-for="n in [15,17,20,23]" :key="n" :value="n">{{n}}</option></select></label>
 <progress :value="total" :max="questions.length" aria-label="Soal terjawab"/>
 </header>
 <div class="desk-body">

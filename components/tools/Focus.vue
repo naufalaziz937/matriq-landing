@@ -58,11 +58,11 @@ onBeforeUnmount(()=>{exit();const root=document.getElementById('__nuxt');if(root
 </template></div>
 <fieldset v-if="!c.active" class="space-y-3 text-left">
 <div class="actions justify-center"><button v-for="n in [15,25,50]" :key="n" :class="{sun:p.minutes===n}" @click="p.minutes=n;p.short=n===50?10:5">{{n}} menit</button></div>
-<label>Mode fokus<select v-model="p.strict"><option :value="false">Normal</option><option :value="true">Fokus ketat</option></select></label>
+<label>Mode fokus<select v-app-select v-model="p.strict"><option :value="false">Normal</option><option :value="true">Fokus ketat</option></select></label>
 <label v-if="p.strict" class="!flex"><input type="checkbox" v-model="p.pauseOnLeave">Jeda saat pindah tab atau keluar layar penuh</label>
 <div class="grid grid-cols-2 gap-2"><label>Jeda pendek<input type="number" min="1" max="120" v-model.number="p.short"></label><label>Jeda panjang<input type="number" min="1" max="120" v-model.number="p.long"></label></div>
 <label>Durasi sendiri (menit)<input v-model.number="p.minutes" type="number" min="1" max="120"></label>
-<label>Kegiatan<select v-model="p.activity"><option v-for="a in ['Latihan Soal','Quiz Kilat','Bank Rumus','Kamus UTBK','Baca materi','Review kesalahan']" :key="a">{{a}}</option></select></label>
+<label>Kegiatan<select v-app-select v-model="p.activity"><option v-for="a in ['Latihan Soal','Quiz Kilat','Bank Rumus','Kamus UTBK','Baca materi','Review kesalahan']" :key="a">{{a}}</option></select></label>
 </fieldset>
 <label class="!flex items-center text-left"><input v-model="p.auto" type="checkbox">Mulai otomatis setelah jeda sampai target tercapai</label>
 <button v-if="c.current" @click="enter">Buka layar fokus</button>
@@ -72,7 +72,7 @@ onBeforeUnmount(()=>{exit();const root=document.getElementById('__nuxt');if(root
 </section>
 <section class="learning-card space-y-4">
 <h2>{{c.data.today/60000}} menit hari ini</h2>
-<label>Target sesi harian<select v-model.number="p.goal"><option v-for="n in 16" :key="n">{{n}}</option></select></label>
+<label>Target sesi harian<select v-app-select v-model.number="p.goal"><option v-for="n in 16" :key="n">{{n}}</option></select></label>
 <progress :value="c.data.sessions" :max="p.goal" class="w-full"/>
 <p>{{c.data.sessions}} dari {{p.goal}} sesi · {{c.data.total/60000}} menit sejak awal</p>
 <h2>Riwayat fokus</h2>

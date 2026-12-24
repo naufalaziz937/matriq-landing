@@ -5,12 +5,16 @@ import MatriqLoader from "~/components/MatriqLoader.vue"
 const { scope, data, busy, message, send } = useEngagement("social")
 const code = ref(""), group = ref(""), title = ref(""), goal = ref(20), days = ref(7)
 const friends = computed(()=>data.value?.links?.filter(x=>x.status==="friends")||[])
-function report(code){
-  const reason = window.prompt("Apa yang terjadi? Jangan sertakan data pribadi.")
+const { $appDialog } = useNuxtApp()
+async function report(code){
+  const reason = await $appDialog.input({
+    title:'Laporkan masalah',message:'Jangan sertakan data pribadi.',
+    input:{label:'Apa yang terjadi?',required:true,maxlength:500},confirmText:'Kirim laporan'
+  })
   if(reason) send("report",{code,reason})
 }
-function disable(){
-  if(window.confirm("Nonaktifkan kode? Kamu akan keluar dari semua tim dan tantangan yang kamu buat akan ditutup.")) send("private")
+async function disable(){
+  if(await $appDialog.confirm({title:'Nonaktifkan kode?',message:'Kamu akan keluar dari semua tim dan tantangan yang kamu buat akan ditutup.',confirmText:'Nonaktifkan'})) send("private")
 }
 function date(value){return new Date(value).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 </script>

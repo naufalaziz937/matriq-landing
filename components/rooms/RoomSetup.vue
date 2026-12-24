@@ -30,12 +30,12 @@ watch(limit,n=>{if(n)count.value=Math.min(count.value||5,n)},{immediate:true})
     </div>
     <p>{{quiz?'Jawab kartu berurutan. Setiap pilihan langsung terkunci.':'Kamu bisa melompati soal. Kunci setiap jawaban setelah yakin.'}}</p>
     <template v-if="current">
-      <label>Subtes<select v-model="subject"><option v-for="s in [...new Set(list.map(x=>x.subject))]" :key="s">{{s}}</option></select></label>
-      <label>{{quiz?'Paket Quiz Kilat':'Kategori'}}<select v-model="source"><option v-for="x in choices" :key="x.source" :value="x.source">{{quiz?x.topic+' · ':''}}{{x.title}}</option></select></label>
-      <label v-if="!quiz">Tingkat kesulitan<select v-model="difficulty"><option v-for="l in levels" :key="l.difficulty" :value="l.difficulty">Level {{l.difficulty}} · {{l.available}} soal</option></select></label>
+      <label>Subtes<select v-app-select v-model="subject"><option v-for="s in [...new Set(list.map(x=>x.subject))]" :key="s">{{s}}</option></select></label>
+      <label>{{quiz?'Paket Quiz Kilat':'Kategori'}}<select v-app-select v-model="source"><option v-for="x in choices" :key="x.source" :value="x.source">{{quiz?x.topic+' · ':''}}{{x.title}}</option></select></label>
+      <label v-if="!quiz">Tingkat kesulitan<select v-app-select v-model="difficulty"><option v-for="l in levels" :key="l.difficulty" :value="l.difficulty">Level {{l.difficulty}} · {{l.available}} soal</option></select></label>
       <div class="grid grid-cols-2 gap-3">
         <label>Jumlah soal<input v-model.number="count" type="number" min="1" :max="limit" required /></label>
-        <label>Durasi<select v-model="seconds"><option v-for="s in quiz?[10,30,60,90,120,180,300]:[60,300,600,900,1800,2700,3600]" :key="s" :value="s">{{s%60?s+' detik':s/60+' menit'}}</option></select></label>
+        <label>Durasi<select v-app-select v-model="seconds"><option v-for="s in quiz?[10,30,60,90,120,180,300]:[60,300,600,900,1800,2700,3600]" :key="s" :value="s">{{s%60?s+' detik':s/60+' menit'}}</option></select></label>
       </div>
       <p>{{limit===1?'Tersedia 1 soal.':'Pilih hingga '+limit+' dari '+current.available+' soal.'}}</p>
       <button class="main-action w-full" :disabled="busy">{{config?'Simpan pengaturan':'Buat ruang'}}</button>
