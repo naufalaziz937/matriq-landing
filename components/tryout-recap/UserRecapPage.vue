@@ -1,6 +1,5 @@
 <script setup>
 import { scoreKeys, scoreLabel } from '~/utils/curriculum'
-import ScoreComparison from '~/components/learning/ScoreComparison.vue'
 import PageHero from '~/components/learning/PageHero.vue';
 import { computed, onMounted, ref } from 'vue';
 import { Activity, Trophy, ChartNoAxesCombined, ClipboardList, Plus, Target, TrendingUp, TrendingDown, Sparkles, Eye, Pencil, Trash2, RefreshCw } from 'lucide-vue-next';
@@ -44,12 +43,11 @@ onMounted(reload);
 <template>
   <div class="mx-auto w-full max-w-[1600px] min-w-0 px-4 py-5 text-on-surface sm:px-6 sm:py-7 lg:px-8">
     <PageHero class="mb-4" title="Rekap Tryout" description="Catat skor dari platform tryout dan pantau perkembangan menuju target SNBT." mascot="tryout">
-      <template #actions><NuxtLink to="/tryout-recap/create" class="learning-action"><Plus class="size-4" /> Tambah Rekap</NuxtLink><NuxtLink to="/tryout-recap/planning" class="learning-action learning-action--quiet">Pilihan jurusan</NuxtLink></template>
+      <template #actions><NuxtLink to="/tryout-recap/create" class="learning-action"><Plus class="size-4" /> Tambah Rekap</NuxtLink><NuxtLink to="/tryout-recap/comparison" class="learning-action learning-action--quiet"><ChartNoAxesCombined class="size-4"/>Bandingkan &amp; ekspor</NuxtLink><NuxtLink to="/tryout-recap/planning" class="learning-action learning-action--quiet">Pilihan jurusan</NuxtLink></template>
     </PageHero>
     <div v-if="store.error" role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-700"><span>{{ store.error }}</span><button class="inline-flex items-center gap-2 font-semibold" @click="reload"><RefreshCw class="h-4 w-4" /> Coba Lagi</button></div>
     <div v-if="!store.summary && !store.error" class="space-y-4" aria-busy="true"><MatriqLoader label="Memuat rekap" /><div class="grid grid-cols-2 gap-3 lg:grid-cols-4"><div v-for="i in 4" :key="i" class="h-28 animate-pulse rounded-3xl bg-slate-200" /></div><div class="h-64 animate-pulse rounded-3xl bg-slate-200" /><div class="h-64 animate-pulse rounded-3xl bg-slate-200" /></div>
     <template v-else-if="store.summary">
-      <ScoreComparison v-if="store.summary.total_recap" :key="store.summary.total_recap" />
       <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4"><article v-for="item in summaryCards" :key="item.label" :class="card"><component :is="item.icon" class="mb-3 h-5 w-5 text-primary-container" /><p class="text-xs text-outline">{{ item.label }}</p><strong class="mt-1 block text-xl">{{ item.count ? item.value : score(item.value) }}</strong></article></section>
       <div v-if="store.summary?.score_delta != null" class="mb-5 flex items-center gap-2 text-sm font-semibold" :class="store.summary.score_delta >= 0 ? 'text-success' : 'text-orange-600'"><TrendingUp v-if="store.summary.score_delta >= 0" class="h-4 w-4" /><TrendingDown v-else class="h-4 w-4" />{{ store.summary.score_delta >= 0 ? 'Naik' : 'Turun' }} {{ score(Math.abs(store.summary.score_delta)) }} poin dari rekap sebelumnya</div>
       <div v-if="!store.summary?.total_recap" :class="card" class="mb-5 text-center"><ClipboardList class="mx-auto h-9 w-9 text-primary-container" /><h2 class="mt-3 text-lg font-bold">Belum ada rekap tryout.</h2><p class="mt-1 text-sm text-on-surface-variant">Catat hasil tryout pertamamu untuk mulai melihat perkembangan skor.</p><NuxtLink to="/tryout-recap/create" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary-container px-4 py-2 text-sm font-semibold text-white"><Plus class="h-4 w-4" />Tambah Rekap</NuxtLink></div>

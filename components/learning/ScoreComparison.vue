@@ -41,7 +41,7 @@ async function read() {
     all.value = rows;
   } catch {
     error.value =
-      "Riwayat gagal dimuat. Tutup lalu buka kembali untuk mencoba lagi.";
+      "Riwayat gagal dimuat.";
   } finally {
     loading.value = false;
   }
@@ -122,6 +122,20 @@ const title = (k) =>
       ? "LBI (<2027) / LIP (2027+)"
       : k.toUpperCase();
 const fields = ["total_score", ...scoreKeys];
+const exporting=ref(false),exportError=ref('')
+onMounted(()=>{read();store.fetchOverview()})
+const changes=computed(()=>scoreKeys.flatMap(k=>{
+ const scores=values(k)
+ return scores.length<2?[]:[{k,delta:scores[0]-scores.at(-1)}]
+}))
+async function excel(){
+ exporting.value=true;exportError.value=''
+ try{
+  const file=await store.request('/export',{method:'POST',body:compare.value.map(r=>r.recap_id),responseType:'blob'})
+  savePlanningFile(file,'rekap-tryout.xlsx')
+ }catch{exportError.value='Excel belum terunduh. Periksa koneksi dan pilih maksimal 5.000 rekap.'}
+ finally{exporting.value=false}
+}
 function download() {
   const lines = [
     [
@@ -188,17 +202,11 @@ function download() {
 }
 </script>
 <template>
-  <details
-    class="learning-card comparison mb-5 space-y-4"
-    @toggle="$event.target.open && read()"
-  >
-    <summary class="cursor-pointer font-black">
-      Bandingkan skor dan ekspor rekap
-    </summary>
-    <p v-if="error" role="alert">{{error}}</p>
+  <div class="comparison mb-5 space-y-4">
+    <p v-if="error" role="alert">{{error}} <button @click="read">Coba lagi</button></p>
     <MatriqLoader v-else-if="loading" label="Memuat riwayat"/>
     <template v-else>
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="learning-card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label>Cari rekap<input type="search" v-model.trim="query" /></label>
         <label
           >Platform<select v-model="platform">
@@ -239,6 +247,8 @@ function download() {
         perbandingan dan ekspor.
       </p>
       <template v-if="stats">
+        <section class="learning-card space-y-3"><h2>Perkembangan skor</h2>
+        <div class="flex flex-wrap gap-x-5"><span v-for="x in changes" :key="x.k">{{title(x.k)}} <strong>{{x.delta>0?'+':''}}{{fmt(x.delta)}}</strong></span></div>
         <p>
           <strong>{{ title(key) }}</strong> · Terbaru {{ fmt(stats.latest) }} ·
           Terbaik {{ fmt(stats.best) }} · Rata-rata {{ fmt(stats.mean) }} ·
@@ -280,6 +290,7 @@ function download() {
             </button>
           </div>
         </div>
+        </section>
       </template>
       <p v-else>Belum ada skor untuk pilihan ini.</p>
       <template
@@ -313,6 +324,7 @@ function download() {
         Rekomendasi perlu dua subtes dengan perbedaan rata-rata dan
         masing-masing minimal {{ minimum }} skor dari satu platform.
       </p>
+      <h2>Pratinjau rekap</h2>
       <div class="overflow-x-auto">
         <table>
           <thead>
@@ -359,9 +371,11 @@ function download() {
         >
           Ekspor CSV
         </button>
+        <button class="learning-action" :disabled="!compare.length||exporting" @click="excel"><MatriqLoader v-if="exporting" size="small" label="Menyiapkan Excel"/><template v-else>Ekspor Excel</template></button>
       </nav>
+      <p v-if="exportError" role="alert">{{exportError}}</p>
     </template>
-  </details>
+  </div>
 </template>
 <style scoped>
 .comparison {
