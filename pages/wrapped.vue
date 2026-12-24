@@ -1,14 +1,13 @@
 <script setup>
 import { useStudentPage } from '~/composables/useStudentPage'
 import Wrapped from '~/components/tools/Wrapped.vue'
-import '~/assets/css/study-tools.css'
-definePageMeta({layout:'default'})
+definePageMeta({layout:false})
 const {ready,authorize}=useStudentPage('dashboard')
 const route=useRoute()
 onMounted(authorize)
 </script>
 <template>
-  <div v-if="ready" class="learning-page study-tools">
+  <div v-if="ready">
     <Wrapped :key="route.fullPath"/>
   </div>
 </template>

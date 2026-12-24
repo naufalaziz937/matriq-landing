@@ -4,12 +4,12 @@ import CampaignBanner from './CampaignBanner.vue'
 import MediaInput from './MediaInput.vue'
 const {call,error,busy}=usePlanning('campaign')
 const rows=ref([]),x=ref(null),page=ref(0),more=ref(false),uploading=ref(0)
-const labels={days:'Hari belajar',answered:'Soal',hits:'Jawaban benar',accuracy:'Akurasi',top:'Paling sering',strong:'Subtes terkuat',trend:'Tren akurasi',streak:'Streak',repaired:'Perbaikan',minutes:'Menit fokus',sessions:'Sesi fokus',quiz:'Quiz Kilat',games:'Pertandingan',badges:'Lencana',xp:'XP',challenge:'Tantangan',score:'Skor tryout',delta:'Perubahan skor',campus:'Target kampus'}
+const labels={rhythm:'Waktu favorit',growth:'Kenaikan terbesar',tough:'Topik menantang',personality:'Gaya belajar',days:'Hari belajar',answered:'Soal',hits:'Jawaban benar',accuracy:'Akurasi',top:'Paling sering',strong:'Subtes terkuat',trend:'Tren akurasi',streak:'Streak',repaired:'Perbaikan',minutes:'Menit fokus',sessions:'Sesi fokus',quiz:'Quiz Kilat',games:'Pertandingan',badges:'Lencana',xp:'XP',challenge:'Tantangan',score:'Skor tryout',delta:'Perubahan skor',campus:'Target kampus'}
 const dates={from:'Awal statistik',until:'Akhir statistik',starts:'Mulai tayang',ends:'Akhir tayang'}
 const local=n=>new Date(n+25200000).toISOString().slice(0,16)
 function edit(row){
  const now=Date.now()
- x.value=row?{...row,scenes:[...row.scenes]}:{title:'',description:'',cta:'Buka ceritaku',from:now-30*86400000,until:now,starts:now,ends:now+7*86400000,enabled:false,color:'#ffda55',celebrate:true,scenes:['days','answered','accuracy','top','minutes']}
+ x.value=row?{...row,scenes:[...row.scenes]}:{title:'',description:'',cta:'Buka ceritaku',from:now-30*86400000,until:now,starts:now,ends:now+7*86400000,enabled:false,color:'#ffda55',celebrate:true,scenes:['days','answered','minutes','rhythm','streak','top','strong','growth','tough','quiz','games','accuracy','personality']}
 }
 async function load(n=0){
  const d=await call('list',{page:n})
