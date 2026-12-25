@@ -85,6 +85,8 @@ async function run() {
     await visit(s, '/showcase')
     await s.getByLabel('Bio', { exact: true }).fill('Catatan belajar')
     await button(s, 'Simpan profil').click()
+    await s.waitForURL('**/profile')
+    await s.getByText('Catatan belajar',{exact:true}).waitFor()
     await s.getByText('Profil disimpan.').first().waitFor()
     await visit(s, '/account', 'h1')
     await visit(s, '/friends')
