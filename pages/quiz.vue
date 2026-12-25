@@ -179,6 +179,7 @@ async function act(fn) {
     busy.value = false;
   }
 }
+const loadedPage = ref(1)
 async function load(n = 1,replace=false) {
   clearTimeout(searchTimer)
   const stamp=++serial
@@ -188,6 +189,7 @@ async function load(n = 1,replace=false) {
     const v = await api("catalog", { ...filters, page: n });
     if(stamp!==serial)return
     rows.value = v.rows;
+    loadedPage.value=n
     nodes.value = v.nodes;
   } else {const next=await api("stats",{page:n});if(stamp===serial)stats.value=next}
 }
@@ -396,6 +398,7 @@ onMounted(() => {
     const state=query.init()
     const initial=await api(state.subject||state.category||state.tab?'catalog_nodes':'catalog',{page:state.page,limit:Number(state.limit),search:state.search,filter:state.status,level:state.difficulty,sort:state.sort})
     nodes.value=initial.nodes
+    if (Number(routeQuery.pack) && student.value) initial.rows=(await api("catalog",{id:Number(routeQuery.pack)})).rows
     const target=nodes.value.find(n=>!n.parent&&n.name===state.subject)
     if(target&&routeQuery.topic&&!state.category)state.category=String(nodes.value.find(n=>n.parent===target.id&&n.name===routeQuery.topic)?.id||'')
     if(state.subject||state.category||state.tab)await restoreCatalog(state)
@@ -408,6 +411,8 @@ onMounted(() => {
         if (e.status === 404) localStorage.removeItem(key());
         throw e;
       }
+  }).then(()=>{
+    if (Number(routeQuery.edit) && !student.value && !error.value) studio(Number(routeQuery.edit))
   });
 });
 onBeforeUnmount(() => {
@@ -426,7 +431,7 @@ onBeforeRouteLeave((to) => {
 });
 </script>
 <template>
-  <div class="kilat learning-page">
+  <div class="kilat learning-page" :data-focus-session="run && !run.done ? '' : null">
     <div v-if="error" role="alert" class="notice">
       {{ error }} <button :disabled="busy" @click="retry">Coba lagi</button>
     </div>
@@ -646,6 +651,7 @@ onBeforeRouteLeave((to) => {
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <BankAction v-if="Number(auth.user.role)===1" to="/duplicates">Tinjau duplikat</BankAction>
           <BankAction :disabled="busy" @click="exporter = true"
             ><Download class="h-4 w-4" />Ekspor Quiz</BankAction
           >
@@ -776,7 +782,8 @@ onBeforeRouteLeave((to) => {
           <button type="button" @click="clearCatalog">Reset filter</button><button class="primary">Cari</button>
         </form>
         <BulkTools v-if="!student" ref="bulk" :admin="Number(auth.user.role)===1" resource="paket" :scope="scope" :rows="rows" :loading="busy" :request="api" @done="browse()"/>
-        <MatriqLoader v-if="busy" label="Memuat paket quiz" />
+        <MatriqSkeleton v-if="busy && rows.length" ready :paging="loadedPage!==page" />
+        <MatriqSkeleton v-if="busy && !rows.length" shape="cards" :rows="6"/>
         <p v-else-if="!rows.length">
           {{
             filters.search ||
@@ -889,14 +896,8 @@ onBeforeRouteLeave((to) => {
           </button>
         </div>
       </template>
-      <div v-if="total > 12" class="actions">
-        <button :disabled="page === 1" @click="browse(tab, page - 1)">
-          Sebelumnya</button
-        >{{ page
-        }}<button :disabled="page * (tab==='Paket'?filters.limit:12) >= total" @click="browse(tab, page + 1)">
-          Berikutnya
-        </button>
-      </div>
+      <MatriqPagination v-if="total || page>1" :page="page" :size="tab==='Paket'?Number(filters.limit):12"
+        :total="Number(total) || undefined" :count="0" :busy="busy" @change="browse(tab,$event)" />
       <dialog
         v-if="picked"
         :ref="

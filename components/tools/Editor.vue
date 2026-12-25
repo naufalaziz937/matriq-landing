@@ -54,8 +54,8 @@ function changeSubject(){
 function track(started){uploading.value+=started?1:-1}
 function close(){if(!props.busy&&!uploading.value)emit('cancel')}
 function jump(){
- if(showing.value)body.value.scrollTop=0
- else preview.value.scrollIntoView({block:'start'})
+ if(showing.value)body.value.scrollTo({top:0,behavior:motionScroll()})
+ else scrollToContent(preview.value)
  showing.value=!showing.value
 }
 async function submit(){
@@ -63,7 +63,7 @@ async function submit(){
  required.forEach(k=>touched.add(k))
  if(['category',...Object.keys(fields)].some(issue)){
    await nextTick()
-   body.value.querySelector('[role=alert]')?.scrollIntoView({block:'center'})
+   scrollToContent(body.value.querySelector('[role=alert]'),'center')
    return
  }
  emit('save',{...x},publication.value)

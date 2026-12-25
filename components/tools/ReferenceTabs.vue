@@ -8,7 +8,7 @@ const icons={PU:Brain,PPU:Lightbulb,PBM:BookOpenText,PK:Calculator,LIP:BookOpen,
 <template>
 <div class="reference-tabs" role="group" aria-label="Subtes">
   <button v-for="code in subjectCodes" :key="code" type="button" :title="subjectNames[code]"
-    :aria-pressed="subject===code" @click="$emit('select',code);$event.currentTarget.scrollIntoView({block:'nearest',inline:'nearest'})">
+    :aria-pressed="subject===code" @click="$emit('select',code);scrollToContent($event.currentTarget,'nearest')">
     <component :is="icons[code]" :size="18" aria-hidden="true"/>{{code}}
   </button>
 </div>

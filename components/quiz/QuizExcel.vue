@@ -97,7 +97,7 @@ async function processFile(file) {
     pending.value = "";
     await nextTick();
     feedback.value?.focus({ preventScroll: true });
-    feedback.value?.scrollIntoView({ block: "nearest" });
+    scrollToContent(feedback.value, 'nearest');
   }
 }
 function report(file) {

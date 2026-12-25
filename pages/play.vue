@@ -67,7 +67,7 @@ async function proceed(){
 }
 </script>
 <template>
- <main class="room-page learning-page mx-auto min-w-0">
+ <main class="room-page learning-page mx-auto min-w-0" :data-focus-session="phase==='play' ? '' : null">
    <header class="flex items-center justify-between gap-2">
      <h1>{{!room?'Main bersama':phase==='lobby'?'Lobi permainan':room.title}}</h1>
      <MatriqLoader v-if="busy" size="small"/>
@@ -76,7 +76,7 @@ async function proceed(){
    <p v-if="error" role="alert" class="font-bold text-red-800">{{error}} <button v-if="!catalog" @click="load">Coba lagi</button></p>
    <p v-if="reconnect" role="status" class="bg-amber-100 p-2">Menyambung ulang. Periksa progres setelah terhubung.</p>
    <p v-else-if="notice" role="status" class="text-blue-800 font-bold">{{notice}}</p>
-   <div v-if="!room && !catalog && !error" class="grid min-h-56 place-items-center"><MatriqLoader/></div>
+   <MatriqSkeleton v-if="!room && !catalog && !error" shape="cards" :rows="2"/>
    <template v-if="!room && catalog">
     <div class="grid gap-5 lg:grid-cols-2 items-start">
      <section class="learning-card lg:order-2">
@@ -95,6 +95,8 @@ async function proceed(){
      </section>
      <section class="learning-card">
        <h2>Buat ruang untuk 2–5 pemain</h2>
+       <p v-if="$route.query.invite">Ruang khusus bersama @{{ $route.query.invite }}. Undangan akan dikirim saat ruang dibuat.</p>
+       <NuxtLink class="font-bold text-blue-800 underline" to="/history">Riwayat pertandingan</NuxtLink>
        <RoomSetup :materials="catalog.materials" :busy="busy" @save="config=>act('create',{config})"/>
      </section>
     </div>

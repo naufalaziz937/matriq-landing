@@ -18,7 +18,7 @@ function move(i,delta){
  <button type="button" class="sun justify-self-start" @click="reset">Gunakan preset Matriq Wrapped</button>
  <div class="grid grid-cols-2 gap-3">
   <label>Latar<input type="color" v-model="item.color"></label>
-  <label>Ikon<select v-model="b.icon"><option value="spark">Kilau</option><option value="star">Bintang</option><option value="media">Gambar unggahan</option><option value="none">Tanpa ikon</option></select></label>
+  <label>Ikon<select v-app-select v-model="b.icon"><option value="spark">Kilau</option><option value="star">Bintang</option><option value="media">Gambar unggahan</option><option value="none">Tanpa ikon</option></select></label>
   <div v-for="(label,key) in {gradient:'Gradasi',titleColor:'Warna judul',textColor:'Warna teks'}" :key="key">
    <label class="!flex items-center"><input type="checkbox" :checked="!!b[key]" @change="b[key]=$event.target.checked?(key==='gradient'?item.color:paint[key==='titleColor'?'title':'text']):null">{{label}}</label>
    <input v-if="b[key]" type="color" v-model="b[key]" :aria-label="label+' pilihan'">
@@ -35,8 +35,8 @@ function move(i,delta){
  <button type="button" :disabled="b.colors.length>=6" @click="b.colors.push('#ffffff')">Tambah warna</button>
  <label class="!flex items-center"><input type="checkbox" v-model="b.animated">Animasi bingkai</label>
  <div class="grid grid-cols-2 gap-3">
-  <label>Kecepatan<select v-model="b.speed" :disabled="!b.animated"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
-  <label>Ketebalan<select v-model="b.width"><option v-for="n in [2,3,4]" :key="n" :value="n">{{n}} px</option></select></label>
+  <label>Kecepatan<select v-app-select v-model="b.speed" :disabled="!b.animated"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
+  <label>Ketebalan<select v-app-select v-model="b.width"><option v-for="n in [2,3,4]" :key="n" :value="n">{{n}} px</option></select></label>
  </div>
 </fieldset>
 </template>

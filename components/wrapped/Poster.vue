@@ -69,12 +69,12 @@ onMounted(async()=>{
 })
 </script>
 <template>
-<dialog ref="dialog" @close="emit('close')" class="poster" aria-label="Kartu Wrapped" data-lenis-prevent>
+<dialog ref="dialog" @close="emit('close')" class="poster" aria-label="Kartu Wrapped">
   <div class="panel">
    <canvas ref="canvas" aria-label="Pratinjau kartu Matriq" width="1080" :height="height"/>
    <div class="options">
     <header><h2>Kartu Wrapped</h2><button aria-label="Tutup pratinjau" @click="dialog.close()"><X/></button></header>
-    <label v-if="options.length>1">Ilustrasi<select v-model="hero" class="block w-full rounded-lg border border-blue-200 p-2"><option v-for="option in options" :key="option.key" :value="option">{{option.label}}</option></select></label>
+    <label v-if="options.length>1">Ilustrasi<select v-app-select v-model="hero" class="block w-full rounded-lg border border-blue-200 p-2"><option v-for="option in options" :key="option.key" :value="option">{{option.label}}</option></select></label>
     <label>Ukuran gambar<select v-app-select v-model="ratio" aria-label="Ukuran gambar"><option value="story">Instagram Story · 9:16</option><option value="tiktok">TikTok · 9:16</option><option value="feed">Instagram Feed · 4:5</option><option value="square">Persegi · 1:1</option></select></label>
     <label><input type="checkbox" v-model="name"> Sertakan nama</label>
     <details><summary>Pilih hingga empat statistik</summary>

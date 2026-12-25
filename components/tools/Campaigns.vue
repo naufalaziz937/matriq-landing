@@ -39,7 +39,7 @@ onMounted(()=>load())
 <p v-if="!busy&&!rows.length">Belum ada kampanye.</p>
 <article v-for="r in rows" :key="r.id" class="border-t pt-4"><h2>{{r.title}}</h2><p>{{r.banner?.internal||destinations[r.banner?.destination||'wrapped']}} · {{statuses[r.status]}} · {{local(r.starts).replace('T',' ')}} WIB</p>
 <div class="actions mt-2"><button @click="edit(r)">Edit</button><button @click="toggle(r)">{{r.enabled?'Nonaktifkan':'Aktifkan'}}</button></div></article>
-<button v-if="page" @click="load(page-1)">Sebelumnya</button><button v-if="more" @click="load(page+1)">Berikutnya</button>
+<MatriqPagination v-if="page||more" :page="page+1" :size="20" :count="rows.length" :more="more" @change="load($event-1)"/>
 </section>
 <div v-else class="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
 <form class="learning-card grid min-w-0 gap-3" @submit.prevent="save(x)">
@@ -47,10 +47,10 @@ onMounted(()=>load())
 <label>Judul kampanye<input required v-model.trim="x.title"></label>
 <label>Deskripsi<textarea required v-model.trim="x.description"/></label>
 <label>Teks pendamping<input required v-model.trim="x.cta"></label>
-<label>Tujuan klik<select v-model="x.banner.destination"><option v-for="(label,key) in destinations" :key="key" :value="key">{{label}}</option></select></label>
+<label>Tujuan klik<select v-app-select v-model="x.banner.destination"><option v-for="(label,key) in destinations" :key="key" :value="key">{{label}}</option></select></label>
 <label>Prioritas<input required type="number" min="0" max="999" v-model.number="x.banner.priority"></label>
 <p class="text-sm">Angka yang lebih tinggi tampil lebih dulu.</p>
-<label>Target siswa<select :value="x.banner.year?'year':'all'" @change="x.banner.year=$event.target.value==='all'?0:new Date().getFullYear()"><option value="all">Semua siswa</option><option value="year">Menurut tahun lulus</option></select></label>
+<label>Target siswa<select v-app-select :value="x.banner.year?'year':'all'" @change="x.banner.year=$event.target.value==='all'?0:new Date().getFullYear()"><option value="all">Semua siswa</option><option value="year">Menurut tahun lulus</option></select></label>
 <label v-if="x.banner.year!==0">Tahun lulus<input type="number" required min="1900" max="2100" v-model.number="x.banner.year"></label>
 <EventBannerEditor :item="x"/>
 <label v-for="(label,k) in dates" v-show="x.banner.destination==='wrapped'||['starts','ends'].includes(k)" :key="k">{{label}} (WIB)<AppDateField timed required :model-value="local(x[k])" @update:model-value="v=>x[k]=Date.parse(v+'+07:00')"/></label>
@@ -62,7 +62,7 @@ onMounted(()=>load())
 <label class="!flex items-center" v-for="(label,k) in labels" :key="k"><input v-model="x.scenes" :value="k" type="checkbox">{{label}}</label></fieldset>
 <label class="!flex"><input type="checkbox" v-model="x.celebrate">Konfeti pada penutup</label>
 </template>
-<label v-if="!x.enabled">Status<select v-model="x.banner.inactive"><option :value="false">Draf</option><option :value="true">Nonaktif</option></select></label>
+<label v-if="!x.enabled">Status<select v-app-select v-model="x.banner.inactive"><option :value="false">Draf</option><option :value="true">Nonaktif</option></select></label>
 <label class="!flex"><input type="checkbox" v-model="x.enabled" @change="x.banner.inactive=false">Tayangkan sesuai jadwal</label>
 <div class="actions"><button class="primary" :disabled="busy||!!uploading||(x.banner.destination==='wrapped'&&!x.scenes.length)">Simpan kampanye</button><button type="button" :disabled="!!uploading" @click="x=null">Batal</button></div>
 </form>

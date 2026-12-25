@@ -1,5 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const assert=require('node:assert/strict')
+const base=process.env.BASE_URL || 'http://localhost:3000'
 
 async function run(){
  const browser=await chromium.launch({channel:'chrome'})
@@ -9,7 +10,7 @@ async function run(){
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
    p.on('dialog',async d=>{errors.push(d.type());await d.dismiss()})
-   await p.goto('http://localhost:3000/login')
+   await p.goto(base+'/login')
    const email=p.locator('[type=email]')
    await email.fill('invalid-address')
    await email.evaluate(el=>el.reportValidity())
@@ -22,7 +23,7 @@ async function run(){
    await p.waitForURL('**/dashboard*')
    await p.locator('[data-purpose=navigation-sidebar] [aria-current=page]').waitFor({state:'attached'})
    await p.waitForLoadState('networkidle')
-   await p.goto('http://localhost:3000/faq',{waitUntil:'networkidle'})
+   await p.goto(base+'/faq',{waitUntil:'networkidle'})
    await p.locator('.faq-page .app-select-trigger').waitFor()
    const choices=p.getByRole('combobox',{name:'Kategori FAQ'})
    await choices.focus()

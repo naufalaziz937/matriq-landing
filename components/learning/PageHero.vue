@@ -7,7 +7,7 @@ defineProps({
 </script>
 
 <template>
-  <header class="learning-card learning-hero learning-enter">
+  <header class="learning-card learning-hero">
     <div class="min-w-0">
       <h1>{{ title }}</h1>
       <p class="mt-2 max-w-xl text-sm text-slate-600">{{ description }}</p>

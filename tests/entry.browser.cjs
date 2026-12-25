@@ -14,7 +14,7 @@ const assert = require("node:assert/strict");
           : r.abort(),
       );
       for (const route of ["login", "register"]) {
-        await page.goto("http://localhost:3000/" + route);
+        await page.goto((process.env.BASE_URL || "http://localhost:3000") + "/" + route);
         const form = page.locator("form").first();
         await form.waitFor();
         const submit = form.locator("button[type=submit]");
@@ -39,7 +39,7 @@ const assert = require("node:assert/strict");
         );
         await page.locator("h1").first().scrollIntoViewIfNeeded();
         await page.screenshot({
-          path: "../Audit-Matriq/" + route + "-" + width + ".png",
+          path: ".artifacts/entry/" + route + "-" + width + ".png",
         });
         console.log("PASS", route, width);
       }

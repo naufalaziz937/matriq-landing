@@ -13,15 +13,18 @@
     </button>
 
     <!-- Search Input Container -->
-    <div class="relative order-3 w-full lg:order-none lg:max-w-md lg:flex-1" @focusout="leaveSearch" @keydown.esc="menuSearch=false">
+    <div class="relative order-3 w-full lg:order-none lg:max-w-md lg:flex-1">
       <span
         class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"
       >
         <Search class="w-4 h-4" />
       </span>
       <input
+        ref="searchInput"
+        role="searchbox"
         v-model="searchQuery"
-        @input="$emit('search', searchQuery)"
+        @keydown.enter="openFirstMatch"
+        @input="menuSearch=true; $emit('search', searchQuery)"
         class="w-full min-h-11 pl-11 pr-11 py-2 bg-white border border-slate-500 rounded-lg text-base text-slate-800 placeholder-slate-600 focus:ring-2 focus:ring-blue-700"
         aria-label="Cari soal atau topik"
         placeholder="Cari soal atau topik..."
@@ -35,10 +38,10 @@
       >
         <X class="w-4 h-4" />
       </button>
-      <div v-if="role !== 1 && menuSearch && searchQuery.trim()" class="absolute inset-x-0 top-full z-50 mt-1 max-h-[45dvh] overflow-auto rounded-xl border border-blue-100 bg-white p-1 text-sm shadow-lg">
+      <FlyoutPanel v-if="role!==1 && searchQuery.trim()" v-model="menuSearch" :anchor="searchInput" :width="0" search label="Hasil pencarian menu" class="mq-quick-search">
         <NuxtLink v-for="item in matches" :key="item.path" :to="item.path" class="block rounded-lg px-3 py-3 hover:bg-blue-50" @click="clearSearch">{{ item.label }}</NuxtLink>
         <p v-if="!matches.length" class="p-3 text-slate-600">Menu tidak ditemukan.</p>
-      </div>
+      </FlyoutPanel>
     </div>
 
     <!-- Right Header Actions (AI Parser, Notification & Profile) -->
@@ -59,8 +62,9 @@
       <NotificationPopover />
 
       <!-- Profile Chip -->
-      <div class="relative" @keydown.esc="showProfileMenu=false" @focusout="leaveProfile">
+      <div class="relative">
         <button
+          ref="profileButton"
           type="button"
           @click="showProfileMenu = !showProfileMenu"
           class="flex items-center gap-3 pl-2 pr-1 cursor-pointer group select-none"
@@ -97,10 +101,7 @@
         </button>
 
         <!-- Profile Menu Dropdown -->
-        <div
-          v-if="showProfileMenu"
-          class="fixed left-4 right-4 top-20 z-50 mt-2 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl animate-in fade-in duration-150 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:w-64"
-        >
+        <FlyoutPanel v-model="showProfileMenu" :anchor="profileButton" label="Menu profil" class="mq-profile">
           <div v-if="role === 2 && currentUser?.target" class="pb-3 border-b border-slate-100">
             <p
               class="text-xs font-bold text-slate-400 uppercase tracking-wider"
@@ -115,6 +116,11 @@
             </p>
           </div>
           <div class="pt-3 space-y-1 text-xs font-semibold text-slate-600">
+            <ThemeSelector />
+            <label v-if="role === 2" class="flex min-h-11 items-center gap-2 p-2">
+              <input type="checkbox" v-model="shortcuts">
+              Pintasan kuis dan latihan
+            </label>
             <NuxtLink
               to="/profile"
               class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors"
@@ -136,13 +142,15 @@
               <LogOut class="w-4 h-4" /> Logout
             </button>
           </div>
-        </div>
+        </FlyoutPanel>
       </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+const profileButton = ref<HTMLButtonElement>()
+const shortcuts=useState('study-keys', () => true)
 import { computed, onMounted, ref, watch } from "vue";
 import {
   Search,
@@ -203,17 +211,12 @@ const displayName = computed(
   () => currentUser.value?.nama || currentUser.value?.name || "Pengguna",
 );
 const role = computed(() => Number(currentUser.value?.role));
-function leaveProfile(event: FocusEvent) {
-  if (role.value !== 1 && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) showProfileMenu.value = false;
-}
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
 const menuSearch = ref(false);
+const searchInput = ref<HTMLInputElement>()
 type SearchItem = { path: string; label: string };
 const matches = computed<SearchItem[]>(() => getMenuByRole(role.value).filter(item => item.type !== 'divider').filter(item =>
   item.path && item.label?.toLowerCase().includes(searchQuery.value.trim().toLowerCase())));
-function leaveSearch(event: FocusEvent) {
-  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) menuSearch.value = false;
-}
 function openFirstMatch() {
   if (role.value === 1 || !menuSearch.value || !searchQuery.value.trim() || !matches.value[0]?.path) return;
   navigateTo(matches.value[0].path);

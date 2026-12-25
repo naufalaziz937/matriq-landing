@@ -13,26 +13,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Smooth scrolling via Lenis */
-html.lenis, html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-
-.lenis.lenis-scrolling iframe {
-  pointer-events: none;
-}
 
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
@@ -56,30 +36,6 @@ html.lenis, html.lenis body {
   transform-origin: 50% 50%;
 }
 
-/* Card hover lift effect */
-.card-hover-lift {
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
-}
-
-.card-hover-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.12);
-}
-
-@media (hover: none) {
-  .card-hover-lift:hover {
-    transform: none;
-  }
-}
-
-/* Button pulse ripple */
-.btn-press {
-  transition: transform 0.15s ease, filter 0.15s ease;
-}
-
-.btn-press:active {
-  transform: scale(0.97);
-}
 
 /* Badge pulse */
 @keyframes softPulse {

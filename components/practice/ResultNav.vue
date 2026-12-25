@@ -3,7 +3,7 @@ import { ArrowLeft, X } from 'lucide-vue-next'
 function review() {
   const section = document.getElementById('review')
   section?.focus({preventScroll:true})
-  section?.scrollIntoView()
+  scrollToContent(section)
 }
 </script>
 <template>

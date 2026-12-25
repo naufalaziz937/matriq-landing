@@ -39,7 +39,7 @@ onUnmounted(() => {
   <div class="lg:hidden">
     <Transition name="mobile-sheet"><div v-if="showMore" data-sheet-backdrop class="fixed inset-0 z-[35] bg-slate-950/35" aria-hidden="true" @click="showMore = false" /></Transition>
     <Transition name="mobile-sheet">
-      <section v-if="showMore" data-lenis-prevent role="dialog" aria-modal="true" v-app-modal aria-labelledby="mobile-more-title" class="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] max-h-[min(62vh,520px)] overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-4 pt-3 shadow-2xl">
+      <section v-if="showMore" role="dialog" aria-modal="true" v-app-modal aria-labelledby="mobile-more-title" class="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] max-h-[min(62vh,520px)] overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-4 pt-3 shadow-2xl">
         <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
         <div class="mb-3 flex items-center justify-between"><h2 id="mobile-more-title" class="text-sm font-bold text-slate-900">Menu lainnya</h2><button type="button" class="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup menu lainnya" @click="showMore = false"><X class="h-5 w-5" /></button></div>
         <nav class="grid grid-cols-2 gap-2" aria-label="Menu lainnya">

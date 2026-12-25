@@ -9,7 +9,9 @@ import {subjectNames} from '~/utils/curriculum'
 import Aids from './Aids.vue'
 import { usePracticeExit } from '~/composables/usePracticeExit'
 import {useMediaQuery} from '@vueuse/core'
+import { studyKey } from '~/utils/studyKeys'
 const wide=useMediaQuery('(min-width:1000px)')
+const shortcuts=useState('study-keys', () => true)
 const props=defineProps({time:String})
 const emit=defineEmits(['finish'])
 const store=useUserPracticeStore(),auth=useAuthStore()
@@ -59,6 +61,18 @@ function jump(i){
  persist()
  nextTick(()=>heading.value?.focus())
 }
+function navigate(e){
+ const key=studyKey(e)
+ if(!key||!q.value||store.isCompleting||e.target.closest?.('button')||session.status!=='in_progress')return
+ if(key==='ArrowRight'||key==='ArrowLeft')jump(idx.value+(key==='ArrowRight'?1:-1))
+ else if(key==='Enter'&&q.value.answered&&!saving.value&&!problem.value&&!waiting.value&&!drafts.value[q.value.question_id])jump(idx.value+1)
+ else if(/^[A-E]$/.test(key)&&!['short','matrix'].includes(q.value.question_type)&&q.value.options.some(o=>o.key===key)){
+   if(q.value.question_type==='multi'){
+     update([...'ABCDE'].filter(c=>c===key?!current.value.includes(c):current.value.includes(c)).join(''))
+   }else if(current.value!==key)update(key)
+ }else return
+ e.preventDefault()
+}
 async function finish(){
  if(saving.value)return
  await sync()
@@ -75,15 +89,17 @@ onMounted(()=>{
  if(questions[saved.index])store.currentQuestionIndex=saved.index
  }catch{}
  window.addEventListener('online',sync)
+ window.addEventListener('keydown',navigate)
  if(waiting.value)sync()
 })
 onBeforeUnmount(()=>{
+ window.removeEventListener('keydown',navigate)
  disposed=true;clearTimeout(timer);window.removeEventListener('online',sync)
  if(session.status==='completed')localStorage.removeItem(key)
 })
 </script>
 <template>
-<div class="desk">
+<div class="desk" data-focus-session>
 <header>
 <NuxtLink to="/practice">← Keluar</NuxtLink>
 <b class="title">{{subjectNames[session.subtest]||session.subtest}}</b>
@@ -108,6 +124,7 @@ onBeforeUnmount(()=>{
 <Aids v-if="session.aids!==false" :subject="session.subtest||q.subtest" :storage-key="key+':pad:'+q.question_id"/>
 </div>
 <h2 ref="heading" tabindex="-1">Soal {{idx+1}} · {{q.category||session.subtest}}</h2>
+<small v-if="shortcuts" class="hidden md:block">← → pindah soal · <template v-if="!['short','matrix'].includes(q.question_type)">A–E pilih jawaban · </template>Enter lanjut setelah tersimpan</small>
 <RichText :text="q.question"/>
 <img v-if="q.question_image_url" :src="q.question_image_url" alt="Gambar soal" class="my-4 max-h-96 object-contain">
 <Answer :key="q.question_id" :model-value="current" :options="q.options" :kind="q.question_type" @update:model-value="update"/>

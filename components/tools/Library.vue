@@ -89,12 +89,24 @@ function search(immediate=false){
  clearTimeout(timer);if(immediate===true)load();else timer=setTimeout(()=>load(0,true),300)
 }
 function find(s){q.level='';q.search=s;q.kind=props.tab;q.category='';search()}
+const detail=ref(), results=ref()
+let lastRow
 function open(x){
+ lastRow=x.id
  item.value=x
+ nextTick(()=>scrollToContent(detail.value,'start',true))
  if(student&&word){
  recent.value=[x.title,...recent.value.filter(s=>s!==x.title)].slice(0,6)
  try{localStorage.setItem(historyKey(),JSON.stringify(recent.value))}catch{}
  }
+}
+async function returnToList(){
+ q.id=0
+ item.value=null
+ await load(q.page)
+ await nextTick()
+ const row=[...results.value?.querySelectorAll('[data-entry]')||[]].find(el=>el.dataset.entry===String(lastRow))
+ scrollToContent(row?.querySelector('button')||results.value,'center',true)
 }
 async function change(op,params){
  if(['remove','drop_category','return'].includes(op)&&!await $appDialog.confirm({
@@ -135,8 +147,8 @@ onUnmounted(()=>clearTimeout(timer))
 <p v-if="message" role="status">{{message}}</p>
 <Editor v-if="draft" :draft="draft" :topics="data.topics" :busy="busy" :admin="admin" :error="error"
  @cancel="draft=null;error=''" @save="(x,publication)=>change('save',{id:x.id,rows:[x],publication})"/>
-<article v-if="item" class="learning-card space-y-4">
-<button @click="q.id=0;item=null;load(q.page)">Kembali ke daftar</button>
+<article v-if="item" ref="detail" tabindex="-1" class="learning-card space-y-4">
+<button @click="returnToList">Kembali ke daftar</button>
 <Entry :row="item"/>
 <SaveItem v-if="student" :kind="tab" :item="item.id"/>
 <div class="actions">
@@ -193,14 +205,14 @@ onUnmounted(()=>clearTimeout(timer))
 </template>
 </section>
 <div v-if="waiting||(!draft&&busy)" class="grid min-h-48 place-items-center" role="status"><MatriqLoader/></div>
-<div v-else-if="data&&!error" :key="[q.subject,q.lip_group,q.page].join('-')" class="results min-w-0">
+<div v-else-if="data&&!error" ref="results" tabindex="-1" :key="[q.subject,q.lip_group,q.page].join('-')" class="results min-w-0">
 <div v-if="!data.rows.length" class="grid justify-items-center gap-2 py-6 text-center">
 <img src="/mascot/memandang.svg" width="104" height="104" alt="">
 <h2>{{filtered?'Tidak ada hasil yang cocok':'Belum ada '+(word?'istilah':'rumus')+' untuk '+q.subject}}</h2>
 <p class="text-sm">{{filtered?'Coba kata kunci lain atau ubah filter.':student?'Pilih subtes lain untuk melihat materi yang tersedia.':categories.length?'Tambahkan materi pertama dengan tombol di atas.':admin?'Buat kategori di Kelola kategori terlebih dahulu.':'Minta Admin menambahkan kategori untuk subtes ini.'}}</p>
 </div>
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-<article v-for="row in data.rows" :key="row.id" class="learning-card flex flex-col items-start gap-2">
+<article v-for="row in data.rows" :key="row.id" :data-entry="row.id" class="learning-card flex flex-col items-start gap-2">
 <div class="reference-heading" :class="{ selectable: !student }">
 <small class="font-bold text-blue-800">{{row.subject}} · {{row.category}} {{student?'':' · '+states[row.status]}} {{row.reports?' · Ada laporan':''}}</small>
 <BulkCheck v-if="!student" :label="row.title" :checked="bulk?.has(row.id)" @toggle="bulk.toggle(row,$event)" />
@@ -210,7 +222,7 @@ onUnmounted(()=>clearTimeout(timer))
 <p class="mb-2 line-clamp-3">{{row.meaning}}</p>
 <button class="mt-auto" :aria-label="'Buka '+row.title" @click="open(row)">Lihat contoh</button>
 </article></div>
-<div class="actions mt-4" v-if="q.page||data.more"><button :disabled="!q.page" @click="load(q.page-1)">Sebelumnya</button>{{q.page+1}}<button :disabled="!data.more" @click="load(q.page+1)">Berikutnya</button></div>
+<MatriqPagination v-if="q.page||data.more" :page="q.page+1" :size="data.rows.length||1" :count="data.rows.length" :more="!!data.more" :busy="waiting||busy" @change="load($event-1)"/>
 </div>
 </template>
 </template>

@@ -1,3 +1,5 @@
+import { placeFloating } from './floating'
+
 let nextId = 0;
 const controls = new WeakMap();
 
@@ -12,6 +14,8 @@ export const appSelect = {
   mounted(select) {
     if (!select.multiple && select.size > 1) return;
     const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
+    // A native picker can escape clipping containers on older mobile browsers.
+    if (!supportsPopover) return;
     const id = 'matriq-options-' + ++nextId;
     const wrapper = node('div', 'app-select');
     const trigger = node('button', 'app-select-trigger');
@@ -25,9 +29,7 @@ export const appSelect = {
     trigger.append(caption, chevron);
 
     const panel = node('div', 'app-select-panel');
-    if (supportsPopover) panel.setAttribute('popover', 'manual');
-    else panel.hidden = true;
-    panel.dataset.lenisPrevent = '';
+    panel.setAttribute('popover', 'manual');
     const search = node('input', 'app-select-search');
     search.type = 'search';
     search.placeholder = 'Cari pilihan…';
@@ -59,13 +61,18 @@ export const appSelect = {
     let openingListeners;
     function setActive(index) {
       active = index;
-      buttons.forEach((button, i) => button.toggleAttribute('data-active', i === index));
+      list.querySelector('[data-active]')?.removeAttribute('data-active')
       const item = buttons[index];
+      item?.setAttribute('data-active','')
       for (const control of [trigger, search]) {
         if (item) control.setAttribute('aria-activedescendant', item.id);
         else control.removeAttribute('aria-activedescendant');
       }
-      item?.scrollIntoView({ block: 'nearest' });
+      if (!item) return
+      // Keep keyboard selection inside the list without moving the whole page.
+      const y=item.offsetTop-list.offsetTop
+      if (y<list.scrollTop) list.scrollTop=y
+      else if (y+item.offsetHeight>list.scrollTop+list.clientHeight) list.scrollTop=y+item.offsetHeight-list.clientHeight
     }
     function render() {
       const term = search.value.trim().toLocaleLowerCase('id');
@@ -78,7 +85,9 @@ export const appSelect = {
         row.disabled = option.disabled || Boolean(option.closest('optgroup')?.disabled);
         row.setAttribute('role', 'option');
         row.setAttribute('aria-selected', String(option.selected));
-        row.append(node('span', '', option.label), node('span', 'app-select-check', option.selected ? '✓' : ''));
+        const check = node('span', 'app-select-check', option.selected ? '✓' : '');
+        check.setAttribute('aria-hidden', 'true');
+        row.append(node('span', '', option.label), check);
         row.addEventListener('pointerdown', event => event.preventDefault());
         row.addEventListener('click', () => choose(index));
         return row;
@@ -87,34 +96,20 @@ export const appSelect = {
       const selected = buttons.findIndex((button, i) => visible[i].selected && !button.disabled);
       setActive(selected >= 0 ? selected : buttons.findIndex(button => !button.disabled));
     }
-    function position() {
-      const box = trigger.getBoundingClientRect();
-      const viewport = window.visualViewport;
-      const top = viewport?.offsetTop || 0, left = viewport?.offsetLeft || 0;
-      const bottom = top + (viewport?.height || document.documentElement.clientHeight);
-      const right = left + (viewport?.width || document.documentElement.clientWidth);
-      if (box.bottom < top || box.top > bottom) return close();
-      const below = bottom - box.bottom - 8, above = box.top - top - 8;
-      const upward = below < 210 && above > below;
-      const width = Math.min(right - left - 16, Math.max(box.width, 176));
-      Object.assign(panel.style, {
-        left: Math.max(left + 8, Math.min(box.left, right - width - 8)) + 'px',
-        width: width + 'px',
-        maxHeight: Math.max(0, Math.min(320, upward ? above : below)) + 'px',
-        top: (upward ? box.top - 4 : box.bottom + 4) + 'px',
-        transform: upward ? 'translateY(-100%)' : '',
-      });
-    }
+    let stopPosition
     function close(restore = false) {
       if (!open) return;
       open = false;
       openingListeners?.abort();
-      if (supportsPopover) panel.hidePopover();
-      else panel.hidden = true;
-      panel.classList.remove('app-select-open');
+      stopPosition?.()
+      panel.hidePopover();
       trigger.setAttribute('aria-expanded', 'false');
       trigger.removeAttribute('aria-activedescendant');
       if (restore && !trigger.disabled) trigger.focus({ preventScroll: true });
+      // A discrete CSS exit keeps the panel rendered briefly. Retire the list immediately.
+      panel.inert = true;
+      panel.setAttribute('aria-hidden', 'true');
+      panel.classList.remove('app-select-open');
     }
     function show() {
       if (open || trigger.disabled) return;
@@ -122,10 +117,12 @@ export const appSelect = {
       trigger.setAttribute('aria-expanded', 'true');
       search.hidden = select.options.length < 8;
       search.value = '';
-      if (supportsPopover) panel.showPopover();
-      else panel.hidden = false;
+      panel.removeAttribute('aria-hidden');
+      panel.inert = false;
+      panel.showPopover();
       panel.classList.add('app-select-open');
-      position();
+      stopPosition=placeFloating(trigger,panel,{maxHeight:340,dismiss:()=>close()})
+      if (!open) stopPosition()
       if (!open) return;
       render();
       openingListeners = new AbortController();
@@ -133,10 +130,6 @@ export const appSelect = {
       document.addEventListener('pointerdown', event => {
         if (!wrapper.contains(event.target) && event.target !== select) close();
       }, { capture: true, signal });
-      document.addEventListener('scroll', event => { if (!panel.contains(event.target)) position(); }, { capture: true, signal });
-      window.addEventListener('resize', position, { signal });
-      window.visualViewport?.addEventListener('resize', position, { signal });
-      window.visualViewport?.addEventListener('scroll', position, { signal });
       if (!search.hidden) search.focus({ preventScroll: true });
     }
     function choose(index) {
@@ -149,6 +142,7 @@ export const appSelect = {
       sync();
     }
     function keys(event) {
+      if(event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return
       const { key } = event;
       if (key === 'Tab') { close(event.target === search); return; }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Escape', ' '].includes(key)) return;

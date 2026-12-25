@@ -2,7 +2,7 @@ import { lockBodyScroll } from '~/composables/useBodyScrollLock';
 
 const stack = [];
 let inerted = [];
-const focusable = 'button, input, select, textarea, a[href], [tabindex]';
+const focusable = 'button, input, select, textarea, a[href], summary, [contenteditable=true], [tabindex]';
 
 function controls(element) {
   return [...element.querySelectorAll(focusable)].filter(node =>
@@ -51,11 +51,10 @@ function keydown(event) {
 
 export const vLearningDialog = {
   mounted(element, binding) {
-    const entry = { element, close: binding.value, opener: document.activeElement, unlock: lockBodyScroll(binding.instance?.$lenis) };
+    const entry = { element, close: binding.value, opener: document.activeElement, unlock: lockBodyScroll() };
     stack.push(entry);
     if (stack.length === 1) document.addEventListener('keydown', keydown);
     if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
-    element.dataset.lenisPrevent = '';
     element.classList.add('app-dialog-surface');
     const backdrop = element.parentElement;
     if (backdrop?.classList.contains('fixed')) backdrop.classList.add('app-dialog-backdrop');

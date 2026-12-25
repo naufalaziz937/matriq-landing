@@ -3,7 +3,6 @@
     <Transition name="app-dialog">
       <div
         v-if="modelValue"
-        data-lenis-prevent
         class="fixed inset-0 z-[100] grid place-items-center overflow-y-auto overscroll-contain bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
         @click.self="!busy && emit('cancel')"
       >

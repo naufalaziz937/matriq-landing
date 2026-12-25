@@ -1,15 +1,7 @@
 let locks = 0;
 let restore: (() => void) | undefined;
 
-type ScrollEngine = {
-  isStopped: boolean;
-  stop: () => void;
-  start: () => void;
-  resize: () => void;
-  scrollTo: (position: number, options: { immediate: boolean; force: boolean }) => void;
-};
-
-export function lockBodyScroll(engine?: ScrollEngine) {
+export function lockBodyScroll() {
   if (locks++ === 0) {
     const root = document.documentElement;
     const body = document.body;
@@ -19,8 +11,6 @@ export function lockBodyScroll(engine?: ScrollEngine) {
     const properties = ['position', 'top', 'left', 'width', 'paddingRight', 'overflow'] as const;
     const previous = properties.map(property => body.style[property]);
     const padding = parseFloat(getComputedStyle(body).paddingRight) || 0;
-    const resumeEngine = engine && !engine.isStopped;
-    if (resumeEngine) engine.stop();
     root.style.overflow = 'hidden';
     Object.assign(body.style, {
       position: 'fixed', top: `-${y}px`, left: `-${x}px`, width: '100%',
@@ -30,11 +20,6 @@ export function lockBodyScroll(engine?: ScrollEngine) {
       properties.forEach((property, index) => { body.style[property] = previous[index]!; });
       root.style.overflow = rootOverflow;
       window.scrollTo({ left: x, top: y, behavior: 'instant' });
-      if (resumeEngine) {
-        engine.resize();
-        engine.start();
-        engine.scrollTo(y, { immediate: true, force: true });
-      }
     };
   }
   let released = false;

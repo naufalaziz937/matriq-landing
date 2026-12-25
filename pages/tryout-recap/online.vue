@@ -35,7 +35,9 @@ async function run(work, message='') {
   catch (e) { error.value = e.data?.message || 'Koneksi gagal. Periksa jaringan lalu coba lagi.' }
   finally { busy.value = false }
 }
+const paging=ref(false)
 async function list(target=page.value) {
+  paging.value=target!==page.value
   exams.value = await request('', 'GET', undefined, {page:target})
   page.value = target
   current.value = draft.value = monitor.value = session.value = null
@@ -119,7 +121,7 @@ onUnmounted(()=>clearInterval(timer))
 </script>
 
 <template>
-  <main class="exam mx-auto grid w-full min-w-0 max-w-5xl gap-4 p-3 sm:p-6">
+  <main class="exam mx-auto grid w-full min-w-0 max-w-5xl gap-4 p-3 sm:p-6" :data-focus-session="session?.questions ? '' : null">
     <header class="rounded-3xl bg-blue-800 p-5 text-white">
       <NuxtLink to="/tryout-recap" class="text-sm text-blue-100">← Rekap Tryout</NuxtLink>
       <h1 class="mt-2 text-2xl font-bold">Tryout Online</h1>
@@ -129,7 +131,7 @@ onUnmounted(()=>clearInterval(timer))
       {{ error }} <button :disabled="busy" @click="run(()=>session?.questions ? open(current) : list())">Muat ulang</button>
     </div>
     <p v-if="note" role="status" class="text-sm font-semibold text-blue-800">{{ note }}</p>
-    <div v-if="busy && !session" class="h-20 animate-pulse rounded-xl bg-blue-100"></div>
+    <MatriqSkeleton v-if="busy && !session" shape="cards" :ready="!!exams.length || !!monitor" :paging="paging" />
     <fieldset :disabled="busy" class="grid min-w-0 gap-4">
       <button v-if="draft || monitor || session" class="justify-self-start" @click="run(()=>list())">Kembali ke daftar</button>
       <form v-if="draft" class="panel" @submit.prevent="run(save,'Draf tersimpan.')">
@@ -157,8 +159,7 @@ onUnmounted(()=>clearInterval(timer))
             {{ row.user_id ? row.nama+' · #'+row.user_id : row.subtest+' · '+row.question }}
           </label>
           <div class="actions">
-            <button type="button" :disabled="bank.page===1" @click="run(()=>search(bank,bank.page-1))">Sebelumnya</button>
-            <button type="button" :disabled="bank.rows.length<10" @click="run(()=>search(bank,bank.page+1))">Berikutnya</button>
+            <MatriqPagination v-if="bank.page>1||bank.rows.length===10" :page="bank.page" :size="10" :count="bank.rows.length" :busy="busy" @change="n=>run(()=>search(bank,n))"/>
           </div>
         </section>
         <button class="primary" :disabled="!draft.question_ids.length">Simpan draf</button>
@@ -219,10 +220,7 @@ onUnmounted(()=>clearInterval(timer))
             <button v-else class="primary" @click="run(async()=>{await request('/'+item.id+'/register','POST');await list()},'Pendaftaran berhasil.')">Daftar tryout</button>
           </div>
         </article>
-        <div v-if="page>1 || exams.length===50" class="actions">
-          <button :disabled="page===1" @click="run(()=>list(page-1))">Sebelumnya</button>
-          <button :disabled="exams.length<50" @click="run(()=>list(page+1))">Berikutnya</button>
-        </div>
+        <MatriqPagination v-if="page>1 || exams.length===50" :page="page" :size="50" :count="exams.length" :busy="busy" @change="n=>run(()=>list(n))" />
       </template>
     </fieldset>
   </main>

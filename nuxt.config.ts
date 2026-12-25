@@ -1,10 +1,21 @@
 /// <reference types="node" />
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 const rustBranchPreview = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "dev-rust"
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   srcDir: '.',
   devtools: { enabled: false },
+  hooks: {
+    async 'nitro:build:public-assets'(nitro) {
+      // Stamp the deployed copy before Nitro computes its asset metadata.
+      const file = join(nitro.options.output.publicDir, 'sw.js')
+      const source = await readFile(file, 'utf8')
+      await writeFile(file, source.replace('__BUILD_ID__', randomUUID()))
+    }
+  },
 
   modules: [
     '@nuxtjs/tailwindcss',
@@ -13,6 +24,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      script: [{ innerHTML: `(()=>{let p;try{p=localStorage.getItem('matriq-theme')}catch{}document.documentElement.dataset.theme=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})()` }],
       title: 'MatrIQ - Dashboard Belajar UTBK',
       htmlAttrs: {
         lang: 'id'
@@ -38,7 +50,7 @@ export default defineNuxtConfig({
     }
   },
 
-  css: ['~/assets/css/main.css', '~/assets/css/learning.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/learning.css','~/assets/css/community.css','~/assets/css/system.css','~/assets/css/motion.css'],
 
   runtimeConfig: {
     rustPreview: false,

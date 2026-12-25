@@ -617,9 +617,7 @@ function adminRoleLabel(role: number | string) {
       class="mx-auto grid w-full max-w-[1536px] grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
       aria-busy="true"
     >
-      <div class="col-span-12 grid h-44 place-items-center rounded-3xl bg-blue-50"><MatriqLoader size="large" label="Memuat dashboard" /></div>
-      <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-8" />
-      <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-4" />
+      <MatriqSkeleton class="col-span-12" shape="dashboard" />
     </div>
 
     <template v-else>
@@ -946,27 +944,18 @@ function adminRoleLabel(role: number | string) {
       v-else
       class="mx-auto grid w-full max-w-[1536px] flex-1 grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
     >
+      <MatriqSkeleton v-if="dashboardData && userDashboardStore.isLoading" ready />
       <MatriqErrorState v-if="userDashboardStore.error" class="col-span-12" :message="userDashboardStore.error" @retry="fetchDashboard" />
+      <MatriqSkeleton v-else-if="!dashboardData" class="col-span-12" shape="dashboard" :rows="5" />
       <template v-else>
       <section
         class="col-span-12 flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-8"
-        data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
+        data-purpose="primary-content-column"
       >
-        <div
-          v-if="userDashboardStore.isLoading || !dashboardData"
-          class="h-24 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat identitas"
-        />
-        <WelcomeBanner v-else :name="dashboardData.user?.name" />
+        <WelcomeBanner :name="dashboardData.user?.name" />
         <CampaignSlot/>
 
-        <div
-          v-if="userDashboardStore.isLoading || !dashboardData"
-          class="h-64 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat target belajar"
-        />
         <HeroStudyCard
-          v-else
           :completed-count="dashboardData.stats?.completed_questions"
           :target-count="dashboardData.stats?.target_questions"
           :subtext="targetSummary"
@@ -991,26 +980,14 @@ function adminRoleLabel(role: number | string) {
         data-purpose="secondary-insight-column"
       >
         <EngagementPanel compact/>
-        <div
-          v-if="userDashboardStore.isLoading || !dashboardData"
-          class="h-28 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat statistik"
-        />
         <StatSummary
-          v-else
           :streak-days="dashboardData.stats?.streak_days"
           :total-hours="dashboardData.stats?.total_hours"
           :total-questions="dashboardData.stats?.total_questions"
           :accuracy="dashboardData.stats?.average_accuracy"
         />
 
-        <div
-          v-if="userDashboardStore.isLoading || !dashboardData"
-          class="h-52 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat progres"
-        />
         <OverallProgress
-          v-else
           :percentage="dashboardData.stats?.overall_progress_pct"
           :categories="dashboardData.categories"
           :tryout-summary="userDashboardStore.dashboard?.tryout"
@@ -1019,13 +996,7 @@ function adminRoleLabel(role: number | string) {
 
         <TodayTasks :tasks="filteredTasks" read-only />
 
-        <div
-          v-if="userDashboardStore.isLoading || !dashboardData"
-          class="h-44 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat aktivitas"
-        />
         <RecentActivities
-          v-else
           :activities="dashboardData.activities"
           :show-view-all="false"
         />
@@ -1114,6 +1085,7 @@ function adminRoleLabel(role: number | string) {
 
     <div
       v-if="toastMessage"
+      data-mq-toast role="status"
       class="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-5 py-3 text-white shadow-2xl animate-in slide-in-from-bottom-5 duration-200 sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md"
     >
       <span class="text-amber-400">✦</span>

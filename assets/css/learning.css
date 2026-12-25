@@ -68,7 +68,7 @@
   border-bottom: var(--ink-line);
 }
 .learning-shell :is(.admin-content,.member-ui) tbody tr:focus-within {background:#fff6d8}
-.entry-page[data-lenis-prevent] {
+.entry-page {
   background: var(--learn-bg);
   overflow-y: auto;
   gap: 1rem;
@@ -165,10 +165,6 @@
 .app-dialog-frame > header { background: #eff6ff; border-bottom-width: 1px; }
 .app-dialog-frame > footer { background: #fff; border-top-width: 1px; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 .app-dialog-body { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.75rem, 3vw, 1.5rem); }
-@media (prefers-reduced-motion: no-preference) {
-  .app-select-open { animation: app-select-in .15s ease-out; }
-  @keyframes app-select-in { from { opacity: 0; } to { opacity: 1; } }
-}
 .learning-shell :is([data-purpose="navigation-sidebar"], [data-purpose="top-navigation"]) { border-color: var(--learn-border); }
 .learning-shell main :where(.border-soft-blue, .border-blue-100) { border-color: var(--learn-border); }
 .learning-shell main :where(.bg-surface-white, .bg-white) { background-color: var(--learn-surface); }
@@ -181,10 +177,7 @@
 .staff-shell main :where(tbody tr:hover) { background: #f5f9ff; }
 .staff-shell main :where(input:not([type=checkbox],[type=radio],[type=file]), textarea) { border-color: var(--learn-border); }
 .staff-shell main :where(h1) { color: var(--learn-dark); }
-.learning-enter { animation: learning-enter .24s ease-out both; }
-@keyframes learning-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .learning-enter { animation: none; }
   .learning-action:not(:disabled):active { transform: none; }
   .learning-progress::-webkit-progress-value { transition: none; }
 }

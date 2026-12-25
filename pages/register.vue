@@ -121,7 +121,6 @@ async function handleRegister() {
 
 <template>
   <div
-    data-lenis-prevent
     class="entry-page relative flex h-dvh w-full flex-col justify-between overflow-x-hidden text-slate-800 antialiased"
   >
     <!-- Subtle Ambient Background Decorations -->
@@ -181,8 +180,8 @@ async function handleRegister() {
           </span>
         </NuxtLink>
 
-        <!-- Mascot MatrIQ with breathing float -->
-        <div class="relative group select-none">
+        <ThemeSelector />
+        <div class="relative group hidden sm:block select-none">
           <img
             src="/mascot/senang.svg"
             alt="MatrIQ Mascot"

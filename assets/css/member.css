@@ -46,10 +46,6 @@
 .app-dialog-frame > header { background: #eff6ff; border-bottom-width: 1px; }
 .app-dialog-frame > footer { background: #fff; border-top-width: 1px; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 .app-dialog-body { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.75rem, 3vw, 1.5rem); }
-@media (prefers-reduced-motion: no-preference) {
-  .app-select-open { animation: app-select-in .15s ease-out; }
-  @keyframes app-select-in { from { opacity: 0; } to { opacity: 1; } }
-}
 
 .app-select { max-width: 100%; }
 .app-select-trigger, .app-select-option, .app-select-search { min-height: 44px; }

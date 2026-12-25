@@ -17,6 +17,11 @@ onMounted(async () => {
     await store.fetchOnce();
   } finally {
     loading.value = false;
+    // A direct URL may resolve before the remote FAQ list is available.
+    if (route.hash) {
+      await nextTick()
+      scrollToContent(document.getElementById(route.hash.slice(1)))
+    }
   }
 });
 const g = computed(() => store.general);
@@ -36,12 +41,6 @@ watch(
   [questions, () => route.hash],
   () => {
     open.value = route.hash.slice(1);
-    if (open.value)
-      nextTick(() =>
-        document
-          .getElementById(open.value)
-          ?.scrollIntoView({ block: "center" }),
-      );
   },
   { immediate: true },
 );
@@ -66,7 +65,7 @@ const contacts = computed(() =>
 );
 function toggle(f) {
   open.value = open.value === slug(f) ? "" : slug(f);
-  router.replace({ path: "/faq", hash: open.value ? "#" + open.value : "" });
+  router.replace({ path: "/faq", query: route.query, hash: open.value ? "#" + open.value : "" });
 }
 function back() {
   if (window.history.state.back) router.back();

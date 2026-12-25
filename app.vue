@@ -1,6 +1,7 @@
 <template>
   <ClientOnly>
-    <aside v-if="$matriqPwa.offline || $matriqPwa.waiting" class="sticky top-0 z-50 bg-amber-100 p-2 text-center text-sm font-bold text-blue-950" role="status">
+    <button class="skip-main" type="button" @click="skip">Lewati navigasi ke konten utama</button>
+    <aside v-if="$matriqPwa.offline || ($matriqPwa.waiting && !$matriqPwa.protectedSession)" class="sticky top-0 z-50 bg-amber-100 p-2 text-center text-sm font-bold text-blue-950" role="status">
       <span v-if="$matriqPwa.offline">Koneksi terputus. Tetap di halaman ini dan periksa kirimanmu saat kembali online.</span>
       <template v-else>Versi baru tersedia. Simpan pekerjaanmu dahulu.
         <button class="rounded-lg border-2 border-blue-950 px-3 py-2" @click="$matriqPwa.update()">Muat versi baru</button>
@@ -46,6 +47,7 @@
 
     <FloatingSupport v-if="maintenance ? settings.system.maintenance_support : route.meta.layout === false" />
     <AppDialogHost />
+    <MotionLayer />
     <aside v-if="focusClock.active&&!focusClock.onPage&&!focusClock.hidden" class="fixed left-1/2 top-2 z-40 flex -translate-x-1/2 items-center rounded-full border-2 border-blue-950 bg-yellow-300 px-3 font-bold text-blue-950 shadow-sm">
       <NuxtLink class="flex min-h-11 items-center gap-2 whitespace-nowrap" to="/tools?tab=focus">{{focusClock.prefs.rest?'Jeda':focusClock.current?.anchor?'Fokus':'Dijeda'}} {{focusClock.time}}</NuxtLink>
       <button class="size-11" aria-label="Sembunyikan timer" @click="focusClock.hidden=true">×</button>
@@ -71,6 +73,13 @@ import { useSupportSettingsStore } from "~/stores/api/supportSettings";
 import { featureVisible } from "~/utils/featureVisibility";
 
 function retrySession() { window.location.reload(); }
+function skip() {
+  const target = document.querySelector<HTMLElement>('main') || document.querySelector<HTMLElement>('h1, form, [role="status"]')
+  if (!target) return
+  target.tabIndex = -1
+  target.focus()
+  scrollToContent(target)
+}
 const authStore = useAuthStore();
 const focusClock = useFocusClock();
 provide('focusClock', focusClock);

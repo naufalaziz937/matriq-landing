@@ -8,8 +8,8 @@ import { lipTopic, lipGroup, materialLabel } from '~/utils/lip'
 import { subjectOptions } from '~/utils/curriculum'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
-  AlertCircle, BookOpenCheck, ChevronLeft, ChevronRight, CircleCheck, Clock3,
-  EllipsisVertical, Eye, FileUp, FilePenLine, LibraryBig, Pencil, Plus,
+  AlertCircle, BookOpenCheck, CircleCheck, Clock3,
+  FileUp, FilePenLine, LibraryBig, Plus,
   RefreshCw, Search, Trash2, Tag, Archive,
 } from 'lucide-vue-next';
 import ImportQuestionsModal from '~/components/question-bank/ImportQuestionsModal.vue';
@@ -23,7 +23,6 @@ const authStore = useAuthStore();
 const bank = useQuestionBankStore();
 const { $appDialog } = useNuxtApp();
 const ready = ref(false);
-const menuId = ref<string | number | null>(null);
 const deleteTarget = ref<any>(null);
 const actionError = ref('');
 const actionBusy = ref(false);
@@ -44,8 +43,6 @@ const summaryCards = computed(() => [
   { label: 'Draft', value: bank.summary.draft, icon: FilePenLine, tone: 'bg-soft-orange text-on-secondary-container' },
   { label: 'Perlu Review', value: bank.summary.review, icon: Clock3, tone: 'bg-accent-purple-soft text-accent-purple' },
 ]);
-const startRow = computed(() => bank.pagination.total ? (bank.pagination.page - 1) * bank.pagination.limit + 1 : 0);
-const endRow = computed(() => Math.min(bank.pagination.page * bank.pagination.limit, bank.pagination.total));
 const pageIds = computed(() => bank.questions.map(questionId).map(Number).filter(Number.isSafeInteger));
 const pageSelected = computed(() => pageIds.value.length > 0 && pageIds.value.every(id => selectedIds.value.has(id)));
 const selectedCount = computed(() => selectionScope.value === 'page' ? selectedIds.value.size : snapshot.value.length);
@@ -92,8 +89,11 @@ async function refresh() { clearSelection(); await Promise.all([bank.fetchQuesti
 let generation=0
 const snapshot=ref<number[]>([])
 function clearSelection() { generation++;snapshot.value=[]; destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
+const paging = ref(false)
+watch(()=>bank.isLoading,loading=>{ if (!loading) paging.value=false })
 function changePage(next: number) {
   if (next < 1 || next > bank.pagination.totalPages) return;
+  paging.value=true
   scopeFilter.move(next);
 }
 function toggleOne(id: number, checked: boolean) { const next = new Set(selectedIds.value); checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
@@ -210,7 +210,6 @@ async function confirmBulkDelete() {
   finally { actionBusy.value = false; }
 }
 function selectAction(item: any, action: 'view' | 'edit' | 'delete') {
-  menuId.value = null;
   if (action === 'delete') {
     actionError.value = '';
     deleteTarget.value = item;
@@ -253,15 +252,16 @@ onMounted(async () => {
       <div><h1 class="font-headline-md text-headline-md text-on-surface">Bank Soal</h1><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Kelola seluruh soal latihan MatrIQ.</p></div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" class="inline-flex items-center gap-2 rounded-2xl border border-soft-blue px-4 py-2.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low" @click="openCategories"><Tag class="h-4 w-4"/>Kategori/Topik</button>
+        <BankAction v-if="Number(authStore.user?.role)===1" to="/duplicates">Tinjau duplikat</BankAction>
         <BankAction v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</BankAction>
         <BankAction v-if="canAccessPage(authStore.user?.role, 'question.create')" primary to="/question-bank/create"><Plus class="h-4 w-4" />Tambah Soal</BankAction>
       </div>
     </header>
 
-    <AdminMetricGrid :items="summaryCards" :loading="bank.isLoading" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Bank Soal" />
+    <AdminMetricGrid :items="summaryCards" :loading="bank.isLoading && !bank.questions.length" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Bank Soal" />
 
     <section class="min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6">
-      <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+      <div class="mq-toolbar mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
         <label class="relative min-w-0 col-span-full"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
         <QuestionFilters :filters="bank.filters" :topics="bank.categories" @change="scopeFilter.apply" :pagination="bank.pagination" @reset="scopeFilter.reset" />
         <button type="button" aria-label="Muat ulang Bank Soal" class="inline-flex items-center justify-center rounded-2xl border border-outline-variant px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-low" :disabled="bank.isLoading" @click="refresh"><RefreshCw class="h-4 w-4" :class="bank.isLoading ? 'animate-spin' : ''" /></button>
@@ -297,7 +297,8 @@ onMounted(async () => {
       </fieldset>
       <p v-if="actionError" role="status" class="mb-4 rounded-xl px-3 py-2 text-sm" :class="actionError.startsWith('success:') ? 'bg-success-soft text-success-emerald' : 'bg-danger-soft text-danger-rose'">{{ actionError.replace(/^success:/,'') }}</p>
 
-      <div v-if="bank.isLoading" class="space-y-3" aria-label="Memuat soal"><div v-for="n in 5" :key="n" class="h-16 animate-pulse rounded-2xl bg-surface-container-low" /></div>
+      <MatriqSkeleton v-if="bank.isLoading && bank.questions.length" ready :paging="paging" />
+      <MatriqSkeleton v-if="bank.isLoading && !bank.questions.length" shape="table" :rows="5" />
       <div v-else-if="bank.error" role="alert" class="flex flex-col items-center py-12 text-center"><AlertCircle class="mb-3 h-9 w-9 text-danger-rose" /><h2 class="font-title-md text-title-md text-on-surface">Gagal memuat Bank Soal</h2><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">{{ bank.error }}</p><button type="button" class="mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white" @click="refresh"><RefreshCw class="h-4 w-4" />Coba Lagi</button></div>
       <div v-else-if="!bank.questions.length" class="flex flex-col items-center py-8 text-center">
         <h2 class="font-title-md text-title-md text-on-surface">{{ hasFilters ? 'Tidak ada soal yang cocok' : 'Belum ada soal' }}</h2>
@@ -305,11 +306,11 @@ onMounted(async () => {
         <NuxtLink to="/question-bank/create" class="mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white"><Plus class="h-4 w-4" />Tambah Soal</NuxtLink>
       </div>
       <template v-else>
-        <div class="hidden min-w-0 overflow-x-auto md:block">
-          <table class="w-full min-w-[800px] text-left font-body-sm text-body-sm"><thead class="border-b border-soft-blue font-caption text-caption text-outline"><tr><th class="px-3 py-3"><input type="checkbox" aria-label="Pilih semua soal di halaman" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)"></th><th class="px-3 py-3">Soal</th><th class="px-3 py-3">Subtes</th><th class="px-3 py-3">Kategori</th><th class="px-3 py-3">Kesulitan</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Dibuat Oleh</th><th class="px-3 py-3">Tanggal</th><th class="px-3 py-3">Aksi</th></tr></thead><tbody class="divide-y divide-soft-blue"><tr v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="hover:bg-surface-container-low"><td class="px-3 py-4"><input type="checkbox" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"></td><td class="max-w-[280px] px-3 py-4"><p class="line-clamp-2 font-semibold text-on-surface">{{ questionText(item) }}</p></td><td class="px-3 py-4 text-on-surface-variant">{{ subtestCode(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ categoryName(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ difficultyLabel(item) }}</td><td class="px-3 py-4"><span class="rounded-full px-2.5 py-1 font-caption text-caption" :class="statusClass(item)">{{ statusLabel(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant"><span class="block">{{ creatorName(item) }}</span><span class="mt-1 inline-flex rounded-full bg-pale-blue px-2 py-0.5 text-[10px] text-primary-container">{{ creatorRole(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant">{{ formatDate(item.created_at) }}</td><td class="relative px-3 py-4"><button type="button" :aria-label="`Aksi soal ${questionId(item) ?? index}`" class="rounded-xl p-2 text-on-surface-variant hover:bg-surface-container" @click="menuId = menuId === (questionId(item) ?? index) ? null : (questionId(item) ?? index)"><EllipsisVertical class="h-4 w-4" /></button><div v-if="menuId === (questionId(item) ?? index)" class="absolute right-3 top-12 z-20 min-w-36 rounded-2xl border border-soft-blue bg-white p-1 shadow-lg"><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-surface-container-low" @click="selectAction(item, 'view')"><Eye class="h-4 w-4" />Lihat Detail</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-surface-container-low" @click="selectAction(item, 'edit')"><Pencil class="h-4 w-4" />Edit</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-danger-rose hover:bg-danger-soft" @click="selectAction(item, 'delete')"><Trash2 class="h-4 w-4" />Hapus</button></div></td></tr></tbody></table>
+        <div tabindex="0" role="region" aria-label="Daftar soal" class="hidden min-w-0 overflow-x-auto md:block">
+          <table class="w-full min-w-[800px] text-left font-body-sm text-body-sm"><thead class="border-b border-soft-blue font-caption text-caption text-outline"><tr><th class="px-3 py-3"><input type="checkbox" aria-label="Pilih semua soal di halaman" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)"></th><th class="px-3 py-3">Soal</th><th class="px-3 py-3">Subtes</th><th class="px-3 py-3">Kategori</th><th class="px-3 py-3">Kesulitan</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Dibuat Oleh</th><th class="px-3 py-3">Tanggal</th><th class="px-3 py-3">Aksi</th></tr></thead><tbody class="divide-y divide-soft-blue"><tr v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="hover:bg-surface-container-low"><td class="px-3 py-4"><input type="checkbox" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"></td><td class="max-w-[280px] px-3 py-4"><p class="line-clamp-2 font-semibold text-on-surface">{{ questionText(item) }}</p></td><td class="px-3 py-4 text-on-surface-variant">{{ subtestCode(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ categoryName(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ difficultyLabel(item) }}</td><td class="px-3 py-4"><span class="rounded-full px-2.5 py-1 font-caption text-caption" :class="statusClass(item)">{{ statusLabel(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant"><span class="block">{{ creatorName(item) }}</span><span class="mt-1 inline-flex rounded-full bg-pale-blue px-2 py-0.5 text-[10px] text-primary-container">{{ creatorRole(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant">{{ formatDate(item.created_at) }}</td><td class="relative px-3 py-4"><QuestionActions :label="`Aksi soal ${questionId(item) ?? index}`" @select="selectAction(item,$event)" /></td></tr></tbody></table>
         </div>
-        <div class="space-y-3 md:hidden"><article v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="relative rounded-2xl border border-soft-blue p-4"><div class="flex items-start gap-2"><input type="checkbox" class="mt-1" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"><h3 class="line-clamp-2 min-w-0 flex-1 font-label-md text-label-md text-on-surface">{{ questionText(item) }}</h3><button type="button" :aria-label="`Aksi soal ${questionId(item) ?? index}`" class="shrink-0 rounded-xl p-2 text-on-surface-variant" @click="menuId = menuId === (questionId(item) ?? index) ? null : (questionId(item) ?? index)"><EllipsisVertical class="h-4 w-4" /></button></div><div class="mt-3 flex flex-wrap gap-2 font-caption text-caption"><span class="rounded-full bg-pale-blue px-2.5 py-1 text-primary-container">{{ subtestCode(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ categoryName(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ difficultyLabel(item) }}</span><span class="rounded-full px-2.5 py-1" :class="statusClass(item)">{{ statusLabel(item) }}</span></div><p class="mt-2 text-xs text-outline">Dibuat oleh {{ creatorName(item) }} · {{ creatorRole(item) }}</p><div v-if="menuId === (questionId(item) ?? index)" class="absolute right-3 top-12 z-20 min-w-36 rounded-2xl border border-soft-blue bg-white p-1 shadow-lg"><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm" @click="selectAction(item, 'view')"><Eye class="h-4 w-4" />Lihat Detail</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm" @click="selectAction(item, 'edit')"><Pencil class="h-4 w-4" />Edit</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm text-danger-rose" @click="selectAction(item, 'delete')"><Trash2 class="h-4 w-4" />Hapus</button></div></article></div>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-soft-blue pt-4 font-caption text-caption text-outline"><span>Menampilkan {{ startRow }}–{{ endRow }} dari {{ bank.pagination.total }} soal</span><div class="flex items-center gap-2"><button type="button" aria-label="Halaman sebelumnya" class="rounded-xl border border-soft-blue p-2 disabled:opacity-40" :disabled="bank.pagination.page <= 1" @click="changePage(bank.pagination.page - 1)"><ChevronLeft class="h-4 w-4" /></button><span>Halaman {{ bank.pagination.page }} / {{ bank.pagination.totalPages }}</span><button type="button" aria-label="Halaman berikutnya" class="rounded-xl border border-soft-blue p-2 disabled:opacity-40" :disabled="bank.pagination.page >= bank.pagination.totalPages" @click="changePage(bank.pagination.page + 1)"><ChevronRight class="h-4 w-4" /></button></div></div>
+        <div class="space-y-3 md:hidden"><article v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="relative rounded-2xl border border-soft-blue p-4"><div class="flex items-start gap-2"><input type="checkbox" class="mt-1" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"><h3 class="line-clamp-2 min-w-0 flex-1 font-label-md text-label-md text-on-surface">{{ questionText(item) }}</h3><QuestionActions :label="`Aksi soal ${questionId(item) ?? index}`" @select="selectAction(item,$event)" /></div><div class="mt-3 flex flex-wrap gap-2 font-caption text-caption"><span class="rounded-full bg-pale-blue px-2.5 py-1 text-primary-container">{{ subtestCode(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ categoryName(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ difficultyLabel(item) }}</span><span class="rounded-full px-2.5 py-1" :class="statusClass(item)">{{ statusLabel(item) }}</span></div><p class="mt-2 text-xs text-outline">Dibuat oleh {{ creatorName(item) }} · {{ creatorRole(item) }}</p></article></div>
+        <MatriqPagination :page="bank.pagination.page" :size="bank.pagination.limit" :total="bank.pagination.total" :busy="busy" @change="changePage" />
       </template>
     </section>
 

@@ -1,7 +1,7 @@
 // Only run against the local isolated Rust fixture. Writes questions into the disposable test session.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const assert=require('node:assert/strict')
-const base='http://localhost:3000'
+const base=process.env.BASE_URL||'http://localhost:3000'
 const errors=[]
 const btn=(p,name)=>p.getByRole('button',{name,exact:true})
 async function login(b,name,width,url=base+'/login'){

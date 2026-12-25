@@ -82,6 +82,10 @@ async function handleLogin() {
     }
     if (Number(authStore.user?.role) === 2 && /^[a-f0-9]{10}$/i.test(String(route.query.room))) {
       await navigateTo({path:"/play",query:{room:route.query.room}});
+    } else if (/^[a-f0-9]{16}$/i.test(String(route.query.join))) {
+      await navigateTo({path:"/classroom",query:{join:route.query.join}})
+    } else if (route.query.u && /^[a-z][a-z0-9_]{2,23}$/i.test(String(route.query.u))) {
+      await navigateTo({path:"/profile",query:{u:route.query.u}})
     } else await navigateTo("/dashboard");
   } else {
     formError.value =
@@ -100,7 +104,6 @@ async function handleForgotPassword() {
 
 <template>
   <div
-    data-lenis-prevent
     class="entry-page relative flex h-dvh w-full flex-col justify-between items-center overflow-x-hidden text-slate-800 font-sans antialiased"
   >
     <!-- Ambient Decorative Background Elements -->
@@ -141,7 +144,7 @@ async function handleForgotPassword() {
 
     <!-- Micro Header / Top spacing container -->
     <header
-      class="z-10 flex w-full flex-shrink-0 items-center justify-center px-4 pt-3 sm:pt-4"
+      class="z-10 flex w-full max-w-[420px] flex-shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:pt-4"
     >
       <NuxtLink
         to="/"
@@ -154,6 +157,7 @@ async function handleForgotPassword() {
           class="h-9 sm:h-10 w-auto object-contain drop-shadow-sm"
         />
       </NuxtLink>
+      <ThemeSelector />
     </header>
 
     <!-- Main Single-Centered Vertical Content (Max 420px) -->

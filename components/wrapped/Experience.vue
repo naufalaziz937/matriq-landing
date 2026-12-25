@@ -31,7 +31,7 @@ watch(s,async item=>{
 onMounted(()=>{mini.value=innerWidth<600||navigator.hardwareConcurrency<=4})
 </script>
 <template>
-<main class="reel" ref="stage" :data-scene="s.key" :class="{still:c.reduced||c.paused,frozen:c.stopped}" :style="{'--accent':worlds[s.theme][1],'--deep':worlds[s.theme][0]}" @pointermove="move" data-lenis-prevent>
+<main class="reel" ref="stage" :data-scene="s.key" :class="{still:c.reduced||c.paused,frozen:c.stopped}" :style="{'--accent':worlds[s.theme][1],'--deep':worlds[s.theme][0]}" @pointermove="move">
  <World class="background" :key="s.key" :code="s.key==='hold'&&c.energy>.3?rows[0].subject:s.theme" :kind="s.style" :time="c.reduced?2:c.time" :energy="c.energy" :mini="mini"/>
  <header>
   <div class="segments" aria-hidden="true"><span v-for="(part,i) in slides" :key="part.key"><i :style="{transform:'scaleX('+(i<c.index?1:i>c.index?0:s.key==='hold'?c.energy:c.duration&&!c.reduced?c.time/c.duration:1)+')'}"/></span></div>
