@@ -7,6 +7,30 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+/* Shared community controls, including personal pages and dialogs. */
+body .mq .sheet {
+  border: 2px solid var(--learn-dark);
+  box-shadow: 3px 4px 0 #151b45;
+}
+body .mq :is(button.primary,.btn.primary,button.sun) {
+  border:2px solid #151b45;
+  box-shadow: 2px 3px #151b45;
+  font-weight:800;
+}
+body .mq :is(button.primary,.btn.primary,button.sun):active:not(:disabled) {
+  transform:translate(2px,2px);
+  box-shadow:none;
+}
+body .mq :is(input[type=checkbox],input[type=radio]){accent-color:#285bff;vertical-align:middle}
+body .mq .tabs button[aria-pressed=true] {
+  background:#ffc443!important;
+  color:#151b45!important;
+  border-radius:.65rem .65rem 0 0;
+  border-bottom:3px solid #151b45;
+}
+html[data-theme=dark] body .mq .sheet{border-color:var(--learn-border)}
+html[data-theme=dark] body .mq .person button.add{background:#ffc443!important;color:#151b45!important}
 .mq :is(h1, h2, h3) {
   font-weight: 800;
   line-height: 1.3;

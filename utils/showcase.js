@@ -20,7 +20,7 @@ export const profileLabels = {
 export function profileConfig(data) {
   const keys = Object.keys(profileLabels)
   return {
-    order: keys,
+    order: ['name','photo','cover','bio','friends','streak','level','campus','program','badges','achievements','xp','target','quiz','practice','matches','activity'],
     visibility: Object.fromEntries(keys.map((k) => [k, 'private'])),
     badges: [],
     achievements: [],

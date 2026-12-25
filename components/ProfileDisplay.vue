@@ -1,5 +1,7 @@
 <script setup>
 import { profileLabels } from '~/utils/showcase'
+import { GraduationCap, BookOpen, Target, Flame, Zap, Trophy, Award, Medal, Pencil, Check, Activity, Swords, Users } from 'lucide-vue-next'
+const icons = {campus:GraduationCap,program:BookOpen,target:Target,streak:Flame,xp:Zap,level:Trophy,badges:Award,achievements:Medal,practice:Pencil,quiz:Check,activity:Activity,matches:Swords,friends:Users}
 const props = defineProps({ data: Object })
 const values = computed(() => props.data.values)
 const sections = computed(() =>
@@ -12,8 +14,8 @@ const sections = computed(() =>
 )
 </script>
 <template>
-  <article class="overflow-hidden rounded-2xl border border-blue-100 bg-white">
-    <div data-reveal="fade" class="relative h-32 overflow-hidden bg-[#dbeafe] sm:h-48">
+  <article class="portrait overflow-hidden rounded-2xl bg-white">
+    <div data-reveal="fade" class="cover relative h-32 overflow-hidden sm:h-48">
       <img v-if="values.cover" :src="values.cover" alt="" class="h-full w-full object-cover" />
       <img
         v-else
@@ -23,17 +25,7 @@ const sections = computed(() =>
       />
     </div>
     <div class="relative -mt-12 px-5 pb-7 sm:px-10">
-      <img
-        v-if="values.photo"
-        :src="values.photo"
-        alt="Foto profil"
-        class="size-24 rounded-full border-4 border-white bg-white object-cover"
-      />
-      <span
-        v-else
-        class="grid size-24 place-items-center rounded-full border-4 border-white bg-[#ffda55] text-4xl font-extrabold"
-        >{{ (values.name || data.handle)?.[0]?.toUpperCase() }}</span
-      >
+      <MatriqAvatar class="portrait-photo" :src="values.photo" :name="values.name || data.handle" :size="96"/>
       <div class="line between mt-4">
         <div>
           <h1 :class="{handle:!values.name && data.handle.length>14}">{{ values.name || '@' + data.handle }}</h1>
@@ -42,14 +34,14 @@ const sections = computed(() =>
         <slot />
       </div>
       <p v-if="values.bio" class="mt-4 max-w-xl whitespace-pre-line">{{ values.bio }}</p>
-      <dl v-if="sections.length" class="mt-7 grid grid-cols-2 gap-x-4 sm:gap-x-10">
+      <dl v-if="sections.length" class="mt-7 grid grid-cols-2 sm:grid-cols-3">
         <div
           v-for="key in sections"
           :key="key"
-          class="border-t py-4" data-reveal="rise"
-          :class="{ 'col-span-2': ['matches', 'activity', 'badges', 'achievements', 'practice'].includes(key) }"
+          :data-stat="key" class="stat" data-reveal="rise"
+          :class="{ 'col-span-full': ['matches', 'activity', 'badges', 'achievements', 'practice','program','campus'].includes(key) }"
         >
-          <dt class="muted">{{ profileLabels[key] }}</dt>
+          <dt><component :is="icons[key]" :size="18"/><span class="muted">{{ profileLabels[key] }}</span></dt>
           <dd class="mt-1 font-bold">
             <template v-if="key === 'practice'"
               >{{ values.practice.count }} sesi
@@ -66,7 +58,7 @@ const sections = computed(() =>
               </li>
             </ul>
             <ul v-else-if="Array.isArray(values[key])" class="line">
-              <li v-for="a in values[key]" class="rounded-lg bg-amber-100 px-3 py-2">
+              <li v-for="a in values[key]" class="award rounded-lg px-3 py-2">
                 {{ a.name }} <small v-if="key === 'achievements'">{{ communityDate(a.date) }}</small>
               </li>
             </ul>
@@ -79,4 +71,19 @@ const sections = computed(() =>
 </template>
 <style scoped>
 .mq h1.handle {font-size:clamp(1rem,4.6vw,1.5rem)}
+.portrait{border:2px solid #151b45;box-shadow:4px 5px #151b45}
+.cover{background-color:#285bff;background-image:radial-gradient(#ffffff38 1.4px,transparent 1.6px);background-size:12px 12px;border-bottom:2px solid #151b45}
+.portrait-photo{box-shadow:0 0 0 4px var(--learn-surface),3px 6px 0 3px #151b45}
+.portrait dl{border-top:2px solid var(--learn-border)}
+.stat{min-width:0;padding:1.1rem .5rem;border-bottom:1px solid var(--learn-border)}
+.stat dt{display:flex;align-items:center;gap:.45rem;font-weight:700}
+.stat dt svg{flex:none;color:#285bff}
+.stat:nth-child(3n+2) svg{color:#bd5800}
+.stat:nth-child(3n) svg{color:#087661}
+.stat dd{font-size:1.08rem}
+.stat:not(.col-span-full) dd{font-size:1.5rem;font-weight:900}
+.stat[data-stat=activity] li{border-left:3px solid #78dcc2;padding-left:.85rem;font-size:.95rem}
+.award{background:#ffc443;border:2px solid #151b45;color:#151b45;box-shadow:2px 2px #151b45}
+.award small{display:block;color:#151b45}
+:global(html[data-theme=dark]) .stat dt svg{color:#78dcc2}
 </style>

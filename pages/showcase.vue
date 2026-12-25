@@ -42,11 +42,17 @@ onMounted(load)
   <div class="mq stack">
     <div class="line between">
       <h1>Edit profil</h1>
-      <NuxtLink to="/account">Ganti foto, PTN dan prodi</NuxtLink>
+      <NuxtLink to="/profile">Lihat profil</NuxtLink>
     </div>
     <CommunityState shape="profile" :ready="!!data" :busy="busy" :error="error" :notice="notice" @retry="load" />
-    <form v-if="config" class="stack" @submit.prevent="save">
+    <form v-if="config" class="stack editor" @submit.prevent="save">
       <div class="sheet stack">
+        <div class="line">
+          <MatriqAvatar :src="data.values.photo" :name="data.values.name || data.handle" :size="72"/>
+          <div class="min-w-0 flex-1"><h2>{{data.values.name || '@'+data.handle}}</h2>
+            <NuxtLink to="/account">Ganti foto, PTN dan prodi</NuxtLink>
+          </div>
+        </div>
         <div class="fields">
           <label class="field"
             >Username<input
@@ -57,7 +63,7 @@ onMounted(load)
               pattern="@?[a-zA-Z][a-zA-Z0-9._]{2,23}"
               aria-describedby="handle-rule"
           /><small id="handle-rule">Awali dengan huruf. Gunakan 3–24 huruf, angka, titik atau garis bawah. Awalan @ opsional.</small></label>
-          <label class="field">Nama tampilan<input v-model.trim="config.name" maxlength="60" /></label>
+          <label class="field">Nama tampilan<input v-model.trim="config.name" placeholder="Nama yang ingin ditampilkan" maxlength="60" /><small>Kosongkan jika tidak ingin menampilkan nama.</small></label>
         </div>
         <label class="field">Bio<textarea v-model.trim="config.bio" maxlength="280" /></label>
         <CommunityImage v-model="config.cover" v-model:uploading="uploading" label="Gambar sampul" />
@@ -72,7 +78,7 @@ onMounted(load)
       </div>
       <section class="sheet">
         <h2>Siapa yang dapat melihatnya?</h2>
-        <div v-for="(k, i) in config.order" :key="k" class="line between row">
+        <div v-for="(k, i) in config.order" :key="k" class="line between row permission">
           <strong>{{ profileLabels[k] }}</strong>
           <div class="line">
             <select v-app-select
@@ -125,7 +131,7 @@ onMounted(load)
         </select>
       </div>
       <ProfileDisplay :data="preview" />
-      <div class="line">
+      <div class="line save">
         <button class="primary" :disabled="busy || uploading">Simpan profil</button
         ><NuxtLink to="/profile">Kembali</NuxtLink>
       </div>
@@ -133,3 +139,15 @@ onMounted(load)
     </form>
   </div>
 </template>
+<style scoped>
+.editor .fields{align-items:start}
+.editor .field{align-content:start}
+.editor .field input{height:46px}
+.editor textarea{min-height:100px}
+.editor .permission{gap:.65rem;padding-block:.8rem}
+.permission>.line:not(.w-full){display:grid;grid-template-columns:8rem 44px 44px;gap:.45rem}
+.permission :deep(.app-select){min-width:0}
+.save{justify-content:flex-end;padding-block:.6rem}
+.save button{min-width:160px}
+@media(max-width:540px){.permission>.line:not(.w-full){width:100%;grid-template-columns:1fr 44px 44px}.save{justify-content:space-between}}
+</style>
