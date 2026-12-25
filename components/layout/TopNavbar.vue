@@ -57,7 +57,10 @@
         <span>{{ role === 3 ? 'Simulasi Impor AI' : 'Import AI Soal' }}</span>
       </button>
 
-      <NuxtLink v-if="role === 2" to="/analytics" class="hidden items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 md:inline-flex"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }} Hari</NuxtLink>
+      <NuxtLink v-if="role === 2" to="/analytics" :aria-label="`Streak ${streakDays} hari`" class="inline-flex min-h-10 items-center gap-1 rounded-full px-1 text-xs font-bold text-blue-700"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }}<span class="hidden sm:inline">Hari</span></NuxtLink>
+      <NuxtLink v-if="role === 2 || role === 3" to="/classroom" aria-label="Classroom" title="Classroom" class="classroom-link">
+        <GraduationCap :size="21" aria-hidden="true" />
+      </NuxtLink>
 
       <NotificationPopover />
 
@@ -102,46 +105,19 @@
 
         <!-- Profile Menu Dropdown -->
         <FlyoutPanel v-model="showProfileMenu" :anchor="profileButton" label="Menu profil" class="mq-profile">
-          <div v-if="role === 2 && currentUser?.target" class="pb-3 border-b border-slate-100">
-            <p
-              class="text-xs font-bold text-slate-400 uppercase tracking-wider"
-            >
-              Target PTN & Jurusan
-            </p>
-            <p class="text-sm font-bold text-slate-800 mt-0.5">
-              {{ currentUser.target.pilihan?.[0]?.program || currentUser.target.program || "Target" }} - {{ currentUser.target.pilihan?.[0]?.campus || currentUser.target.campus || "PTN" }}
-            </p>
-            <p class="text-xs text-emerald-600 font-semibold mt-1">
-              Target skor: {{ currentUser.target.target_score ?? "—" }}
-            </p>
-          </div>
-          <div class="pt-3 space-y-1 text-xs font-semibold text-slate-600">
-            <ThemeSelector />
-            <label v-if="role === 2" class="flex min-h-11 items-center gap-2 p-2">
-              <input type="checkbox" v-model="shortcuts">
-              Pintasan kuis dan latihan
-            </label>
-            <NuxtLink
-              to="/profile"
-              class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors"
-            >
-              <UserCircle class="w-4 h-4" /> Profil & Pengaturan
-            </NuxtLink>
-            <a
-              href="#"
-              class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors"
-            >
-              <Sparkles class="w-4 h-4 text-amber-500" /> Upgrade MatrIQ Pro
-            </a>
-            <button
-              type="button"
-              class="w-full flex items-center gap-2 p-2 rounded-xl text-red-600 hover:bg-red-50 transition-colors"
-              @click="handleLogout"
-              :disabled="authStore.loggingOut"
-            >
-              <LogOut class="w-4 h-4" /> Logout
-            </button>
-          </div>
+          <NuxtLink to="/profile"><UserCircle :size="18" /> Profil Saya</NuxtLink>
+          <NuxtLink v-if="role === 2" to="/friends?tab=search"><UserSearch :size="18" /> Cari Teman</NuxtLink>
+          <hr class="my-1">
+          <NuxtLink to="/account"><Settings :size="18" /> Pengaturan</NuxtLink>
+          <label v-if="role === 2" class="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-xs font-semibold">
+            <input type="checkbox" v-model="shortcuts"> Pintasan kuis dan latihan
+          </label>
+          <p class="px-3 pb-1 pt-2 text-xs font-bold">Tema</p>
+          <ThemeSelector />
+          <hr class="my-2">
+          <button type="button" class="text-red-600 hover:bg-red-50" @click="handleLogout" :disabled="authStore.loggingOut">
+            <LogOut :size="18" /> Keluar
+          </button>
         </FlyoutPanel>
       </div>
     </div>
@@ -156,6 +132,7 @@ import {
   Search,
   X,
   Flame,
+  GraduationCap, UserSearch, Settings,
   ChevronDown,
   Sparkles,
   UserCircle,

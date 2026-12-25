@@ -109,3 +109,58 @@ html[data-theme=dark] :is(.app-dialog-surface,.app-select){--learn-surface:inher
 [data-theme=dark] .study-tools button.primary:not(.bank-action){background:var(--cta)!important;color:white!important}
 [data-theme=dark] .study-tools a:hover:not([aria-current]){border-color:var(--focus)!important}
 [data-theme=dark] :is(.mq-pages,.study-tools .mq-pages) button[aria-current=page]{background:var(--action-yellow)!important;color:#142c51!important}
+
+/* Navigation and selection share the same ink and gold as the study controls. */
+.classroom-link {
+  display:inline-grid; place-items:center; width:42px; height:40px; flex:none;
+  color:#151b45; background:#78dcc2; border:2px solid #151b45; border-radius:12px;
+  box-shadow:1px 3px #151b45; transition:translate var(--mq-hover),var(--mq-shadow-motion);
+}
+@media (hover:hover) {
+  .classroom-link:hover {translate:0 var(--mq-lift);box-shadow:1px 5px #151b45}
+}
+.classroom-link:active {translate:0 var(--mq-down);box-shadow:0 1px #151b45}
+html[data-theme=dark] .classroom-link {color:#151b45!important;border-color:#a3f6e4}
+html[data-theme=dark] body :is(button,a,[role=tab],[role=switch]):is(
+  [aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[aria-checked=true],
+  .selected,.active,.is-active,.chosen
+):not(:disabled,.correct,.wrong,.danger,.app-select-option) {
+  background:#ffc443!important; color:#151b45!important; border-color:#151b45!important;
+  box-shadow:inset 0 0 0 2px #ffe9aa,0 3px #070e23!important;
+}
+html[data-theme=dark] body :is(button,a,[role=tab]):is([aria-current=page],[aria-pressed=true],[aria-selected=true],.selected,.active,.is-active) :is(span,svg,small,strong) {
+  color:#151b45!important
+}
+html[data-theme=dark] body :is(input[type=checkbox],input[type=radio]) {accent-color:#ffc443}
+html[data-theme=dark] body :is(.ut-answer label.chosen,.ut-answer label:has(input:checked),.kilat .staff article:has(input:checked),.exam label:has(input:checked),.deck .options button.selected) {
+  background-color:#204c55!important; color:#fff7de!important; border-color:#78dcc2!important;
+  box-shadow:inset 4px 0 #78dcc2,0 3px #070e23;
+}
+html[data-theme=dark] body :is(.mq,.study-tools,.admin-content,.member-ui) label:has(>input:is([type=checkbox],[type=radio]):checked) {
+  box-shadow:inset 0 -2px #78dcc2;
+}
+html[data-theme=dark] body .app-select-panel button.app-select-option[aria-selected=true] {
+  color:#151b45!important;background:#ffc443!important
+}
+html[data-theme=dark] body :is(button,a,[role=tab]):focus-visible {outline:3px solid #fff7de!important;outline-offset:3px}
+
+/* Feature accents follow the action, even when a dashboard feature is disabled. */
+[data-feature=practice]{--tile:#dae6ff;--tone:#285bff;--night:#1c3768;--edge:#87acff}
+[data-feature=tryout_recap]{--tile:#fff0b8;--tone:#ffc443;--night:#483821;--edge:#ffcf57}
+[data-feature=achievements]{--tile:#cff6ea;--tone:#78dcc2;--night:#133e3e;--edge:#78dcc2}
+[data-feature=roadmap]{--tile:#ffe0da;--tone:#ff8c7c;--night:#4b283a;--edge:#ffa696}
+body [data-purpose=features-grid] > [data-feature] {
+  min-width:0; border:2px solid #151b45!important; border-radius:18px;
+  background:var(--tile)!important;box-shadow:3px 4px #151b45;
+}
+body [data-purpose=features-grid] > [data-feature] :is(h3,p){color:#151b45!important}
+body [data-purpose=features-grid] > [data-feature] :is(.w-10,.w-9) {
+  background:var(--tone)!important;color:#151b45!important;border:2px solid #151b45;box-shadow:1px 2px #151b45;
+}
+body [data-purpose=features-grid] > [data-feature=practice] :is(.w-10,.w-9){color:white!important}
+body [data-purpose=features-grid] > [data-feature] img {filter:drop-shadow(3px 3px 0 var(--tone))}
+html[data-theme=dark] body [data-purpose=features-grid] > [data-feature] {
+  background:var(--night)!important;border-color:var(--edge)!important;box-shadow:3px 4px #070e23
+}
+html[data-theme=dark] body [data-purpose=features-grid] > [data-feature] :is(h3,p){color:#f5f8ff!important}
+html[data-theme=dark] body [data-purpose=features-grid] > [data-feature] h3 {color:var(--edge)!important}
