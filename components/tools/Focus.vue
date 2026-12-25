@@ -78,7 +78,7 @@ onBeforeUnmount(()=>{exit();const root=document.getElementById('__nuxt');if(root
 <h2>Riwayat fokus</h2>
 <p v-if="!c.data.history">Sesi akan tercatat saat waktunya habis.</p>
 <p v-for="x in c.data.history?.slice(0,10)" :key="x.id" class="border-t pt-2">{{date(x.ended)}} WIB · {{x.activity}} · {{x.duration/60000}} menit</p>
-<div class="actions"><button v-if="c.page" @click="c.send('summary',c.page-1)">Sebelumnya</button><button v-if="c.data.history?.length>10" @click="c.send('summary',c.page+1)">Berikutnya</button></div>
+<MatriqPagination v-if="c.page||c.data.history?.length>10" :page="c.page+1" :size="10" :count="Math.min(10,c.data.history?.length||0)" :more="c.data.history?.length>10" @change="c.send('summary',$event-1)"/>
 <NuxtLink to="/practice">Buka latihan</NuxtLink>
 </section>
 </div>

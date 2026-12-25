@@ -3,6 +3,7 @@ import RichText from './RichText.vue'
 const props=defineProps({kind:String,options:Array,modelValue:{type:String,default:''},locked:Boolean})
 const emit=defineEmits(['update:modelValue'])
 const letters='ABCDE'
+const shortcuts=useState('study-keys', () => true)
 const uid=useId()
 function set(value){emit('update:modelValue',value)}
 function multi(k){set([...letters].filter(c=>c===k?!props.modelValue.includes(k):props.modelValue.includes(c)).join(''))}
@@ -24,7 +25,7 @@ const formats={integer:'Bilangan bulat',decimal:'Desimal, misalnya 0,25',fractio
 </div></div></template>
 <template v-else>
 <label v-for="o in options" :key="o.key" :class="{chosen:modelValue.includes(o.key)}">
-<input :type="kind==='multi'?'checkbox':'radio'" :name="uid" :checked="modelValue.includes(o.key)" @change="kind==='multi'?multi(o.key):set(o.key)">
+<input :type="kind==='multi'?'checkbox':'radio'" :aria-keyshortcuts="shortcuts ? o.key : undefined" :name="uid" :checked="modelValue.includes(o.key)" @change="kind==='multi'?multi(o.key):set(o.key)">
 <b>{{o.key}}</b><RichText :text="o.text"/><img v-if="o.image_url" :src="o.image_url" alt="Gambar opsi" loading="lazy">
 </label>
 </template>

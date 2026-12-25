@@ -1,5 +1,5 @@
 // Field tuples bind URL codecs to writable refs, including Pinia-backed fields.
-export function useBoundFilters(fields,changed=()=>{},options={}){
+export function useBoundFilters(fields,changed=(_key)=>{},options={}){
  const keys=Object.keys(fields)
  const read=()=>Object.fromEntries(keys.map(k=>[k,fields[k][1].value]))
  let restoring=false,timer

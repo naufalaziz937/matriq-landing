@@ -70,11 +70,7 @@ async function load(target, remove = null, restoring=false) {
           </div>
         </article>
       </div>
-      <div v-if="result.total > 6" class="flex flex-wrap items-center gap-2">
-        <button :class="button" :disabled="page === 1" @click="load(page-1)">Sebelumnya</button>
-        {{ page }} / {{ Math.ceil(result.total/6) }}
-        <button :class="button" :disabled="page*6 >= result.total" @click="load(page+1)">Berikutnya</button>
-      </div>
+      <MatriqPagination v-if="result.total>6" :page="page" :size="6" :total="result.total" :busy="busy" @change="load($event)"/>
     </template>
   </section>
 </template>

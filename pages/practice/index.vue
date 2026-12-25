@@ -139,11 +139,7 @@ onMounted(async () => {
             <NuxtLink :to="{ path: `/practice/session/${session.session_id}`, query: { view: 'review' } }" class="learning-action learning-action--quiet">Review soal <ArrowRight class="size-4" /></NuxtLink>
           </li>
         </ul>
-        <nav v-if="pages > 1" class="mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="Halaman riwayat latihan">
-          <button class="learning-action learning-action--quiet" :disabled="page === 1" @click="page--">Sebelumnya</button>
-          <span aria-live="polite">{{ page }} / {{ pages }}</span>
-          <button class="learning-action learning-action--quiet" :disabled="page === pages" @click="page++">Berikutnya</button>
-        </nav>
+        <MatriqPagination v-if="pages>1" :page="page" :size="8" :total="data.history.length" @change="page=$event" />
       </section>
     </template>
   </div>

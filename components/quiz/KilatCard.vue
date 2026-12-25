@@ -1,5 +1,8 @@
 <script setup>
 import KilatPrompt from "./KilatPrompt.vue";
+import { studyKey } from "~/utils/studyKeys";
+const options = ref(null);
+const shortcuts=useState('study-keys', () => true)
 const props = defineProps({ card: Object, locked: Boolean });
 const emit = defineEmits(["answer", "flip"]);
 const input = ref(""),
@@ -94,21 +97,19 @@ watch(
   },
 );
 function key(e) {
-  if (
-    props.locked ||
-    e.repeat ||
-    e.ctrlKey ||
-    e.altKey ||
-    e.metaKey ||
-    e.target.closest("input,select,textarea")
-  )
-    return;
-  if (binary.value && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
-    e.preventDefault();
-    pick(Number(e.key === "ArrowRight"));
+  if (props.locked || !options.value || !options.value.getClientRects().length) return;
+  const key = studyKey(e);
+  if (!key || (e.target.closest?.('button') && !options.value.contains(e.target))) return;
+  const buttons = [...options.value.querySelectorAll('button')];
+  let i = /^[1-5]$/.test(key) ? Number(key)-1 : 'ABCDE'.indexOf(key);
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)) {
+    const current = buttons.indexOf(document.activeElement);
+    const step = ['ArrowLeft','ArrowUp'].includes(key) ? -1 : 1;
+    i = current < 0 ? (binary.value && step > 0 ? 1 : 0) : (current+step+buttons.length)%buttons.length;
   }
-  if ((binary.value || props.card.type === "choice") && /^[1-5]$/.test(e.key))
-    pick(Number(e.key) - 1);
+  if (!buttons[i]) return;
+  e.preventDefault();
+  buttons[i].focus();
 }
 onMounted(() => window.addEventListener("keydown", key));
 onUnmounted(() => window.removeEventListener("keydown", key));
@@ -154,6 +155,7 @@ function swap(i, j) {
       <KilatPrompt :text="card.q" />
       <div
         v-if="binary || card.type === 'choice'"
+        ref="options"
         class="options"
         :class="{ two: binary }"
       >
@@ -161,12 +163,15 @@ function swap(i, j) {
           v-for="(o, i) in card.options"
           :key="o"
           :disabled="locked"
+          :aria-keyshortcuts="shortcuts ? 'ABCDE'[i] : undefined"
+          @keydown.enter="$event.repeat && $event.preventDefault()"
           :class="{ lit: binary && (i ? dx > 45 : dx < -45) }"
           @click="pick(i)"
         >
-          <b>{{ binary ? (i ? "→" : "←") : i + 1 }}</b> {{ o }}
+          <b>{{ 'ABCDE'[i] }}</b> {{ o }}
         </button>
       </div>
+      <p v-if="binary || card.type === 'choice'" class="hint text-sm">{{ shortcuts ? 'Huruf atau panah untuk memilih, Enter untuk menjawab.' : 'Tab untuk memilih, Enter untuk menjawab.' }}</p>
       <template v-else-if="card.type === 'flash'">
         <button v-if="!card.back" :disabled="locked" @click="emit('flip')">
           Balik kartu ↻

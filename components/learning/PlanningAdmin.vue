@@ -235,10 +235,7 @@ async function apply(row) {
           </tbody>
         </table>
       </div>
-      <nav>
-        <button v-if="page" @click="load(page - 1)">Sebelumnya</button
-        ><button v-if="list.more" @click="load(page + 1)">Selanjutnya</button>
-      </nav>
+      <MatriqPagination v-if="page||list.more" :page="page+1" :size="20" :count="list.rows.length" :more="!!list.more" @change="load($event-1)"/>
       <details>
         <summary>Riwayat perubahan terbaru</summary>
         <p v-for="x in list.changes" :key="x.at">

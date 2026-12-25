@@ -28,6 +28,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!publicRoutes.has(to.path) && !authenticated) {
+    if (to.path === "/classroom" && /^[a-f0-9]{16}$/i.test(String(to.query.join))) {
+      return navigateTo({path:"/login",query:{join:to.query.join}},{replace:true})
+    }
+    if (to.path === "/profile" && to.query.u && /^[a-z][a-z0-9_]{2,23}$/i.test(String(to.query.u))) {
+      return navigateTo({path:"/login",query:{u:to.query.u}},{replace:true})
+    }
     if (to.path === "/play" && /^[a-f0-9]{10}$/i.test(String(to.query.room))) {
       return navigateTo({path:"/login",query:{room:to.query.room}},{replace:true})
     }

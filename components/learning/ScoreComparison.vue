@@ -359,11 +359,9 @@ function download() {
           </tbody>
         </table>
       </div>
+      <MatriqPagination v-if="rows.length>15" :page="page+1" :size="15" :total="rows.length" @change="page=$event-1" />
       <nav>
-        <button :disabled="!page" @click="page--">Sebelumnya</button
-        ><button :disabled="(page + 1) * 15 >= rows.length" @click="page++">
-          Selanjutnya</button
-        ><button @click="selected = []">Hapus pilihan</button
+        <button @click="selected = []">Hapus pilihan</button
         ><button
           class="learning-action"
           :disabled="!compare.length"

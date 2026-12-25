@@ -78,6 +78,6 @@ onUnmounted(()=>clearTimeout(timer))
 <span v-else>Selesaikan sesi dahulu.</span>
 <button :disabled="busy" @click="remove(x)">Hapus dari koleksi</button>
 </div></article>
-<div class="actions" v-if="q.page||data.rows.length>12"><button :disabled="!q.page" @click="load(q.page-1)">Sebelumnya</button>{{q.page+1}}<button :disabled="data.rows.length<=12" @click="load(q.page+1)">Berikutnya</button></div>
+<MatriqPagination v-if="q.page||data.rows.length>12" :page="q.page+1" :size="12" :count="Math.min(12,data.rows.length)" :more="data.rows.length>12" :busy="busy" @change="load($event-1)"/>
 </template>
 </template>

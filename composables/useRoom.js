@@ -91,7 +91,10 @@ export function useRoom(){
     error.value=""
     notice.value=""
     const before=room.value?.code
-    if(op==="create"){nonce||=crypto.randomUUID();extra.nonce=nonce}
+    if(op==="create"){
+      nonce||=crypto.randomUUID()
+      Object.assign(extra,{nonce,invite:route.query.invite,previous:route.query.previous})
+    }
     try{
       const data=await send(op,extra)
       if(disposed||room.value?.code!==before)return
