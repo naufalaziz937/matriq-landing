@@ -44,6 +44,37 @@ async function changeAnnouncement(event) {
 const applied = ref({});
 const tab = ref('general');
 const search = ref('');
+const filters = reactive({search:'',status:'',category:'',page:1,media:''})
+useBoundFilters({
+  tab:[listChoice(sections.map(s=>s.id),'general'),tab],
+  section:[listText,search],
+  search:[listText,toRef(filters,'search')],category:[listText,toRef(filters,'category')],
+  status:[listChoice(['published','draft']),toRef(filters,'status')],
+  media:[listChoice(['open']),toRef(filters,'media')],page:[listNumber(),toRef(filters,'page')]
+},undefined,{
+  before:key=>{if(key==='tab')Object.assign(filters,{search:'',status:'',category:'',page:1,media:''})},
+  normalize:s=>{
+    if(s.tab!=='support'){s.category='';s.status=''}
+    if(s.tab!=='general')s.media=''
+    if(!s.media){s.page=1;if(s.tab!=='support')s.search=''}
+    return s
+  }
+})
+async function applyAnnouncements(action,rows){
+  if(saving.value||dirty('announcement'))throw Error('Simpan atau batalkan draf pengumuman terlebih dahulu.')
+  const ids=new Set(rows.map(row=>row.id))
+  const items=announcementItems.value.flatMap(item=>!ids.has(item.id)?[item]:action==='delete'?[]:[{...item,enabled:action==='active'}])
+  saving.value=true
+  try{
+    const response=await store.request('/admin/settings',{method:'PUT',body:{system:{announcement_items:items}}})
+    store.original=structuredClone(response.data)
+    store.settings=structuredClone(response.data)
+    openAnnouncement('')
+    notice.value='Pengumuman diperbarui.'
+    void publicSettings.fetchOnce(true)
+    return true
+  }finally{saving.value=false}
+}
 const notice = ref('');
 const error = ref('');
 const saving = ref(false);
@@ -229,6 +260,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
     <p v-if="!visible.length" :class="panel" role="status">Tidak ada pengaturan yang cocok.</p>
     <section v-else :class="panel">
       <h2 class="text-xl font-bold text-blue-950">{{ current.label }}</h2>
+      <BulkLocal v-if="tab==='announcement'" resource="pengumuman" :rows="announcementItems" :actions="['active','draft','export','delete']" :disabled="saving" :apply="applyAnnouncements"/>
       <div v-if="tab === 'announcement'" class="mt-3 flex flex-wrap items-end gap-2">
         <div class="w-full max-w-xs">
           <label for="announcement-editor" class="text-sm font-semibold">Pengumuman tersimpan</label>
@@ -265,7 +297,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <textarea v-else-if="field.type === 'textarea'" :id="'preview-' + field.key" :value="values[field.key]" :aria-describedby="'hint-' + field.key" :class="input" rows="3" @input="setValue(field,$event)" />
             <input v-else :id="'preview-' + field.key" :type="field.type" :value="values[field.key]" :aria-describedby="'hint-' + field.key" :class="input" @input="setValue(field,$event)">
           </div>
-          <SupportEditor v-if="tab==='support'" :draft="values" :disabled="saving" @change="touched.add('support')" />
+          <SupportEditor :filters="filters" v-if="tab==='support'" :draft="values" :disabled="saving" @change="touched.add('support')" />
         </div>
 
         <aside class="min-w-0 self-start break-words rounded-2xl border border-soft-blue bg-blue-50/70 p-4" :class="{'xl:sticky xl:top-24':tab==='support'}">
@@ -327,7 +359,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
           <p role="status" class="text-sm text-slate-700">{{ dirty(tab) ? 'Draf belum diterapkan.' : notice }}</p>
         </footer>
       </form>
-      <MediaLibrary v-if="tab === 'general'" />
+      <MediaLibrary :filters="filters" v-if="tab === 'general'" />
     </section>
   </div>
 </template>

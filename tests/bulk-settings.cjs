@@ -1,0 +1,61 @@
+// Local isolated API only. Draft changes are discarded on exit.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
+const assert=require('node:assert/strict')
+const base='http://localhost:3000'
+const errors=[]
+const btn=(p,name)=>p.getByRole('button',{name,exact:true})
+async function login(b,name,width,url=base+'/login'){
+ const context=await b.newContext({viewport:{width,height:880},permissions:['clipboard-read','clipboard-write'],hasTouch:true})
+ const p=await context.newPage()
+ p.setDefaultTimeout(16000)
+
+ await p.route('**/*',r=>[base,'http://localhost:8001'].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+ p.on('pageerror',e=>errors.push(e.message.slice(0,120)))
+ p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED'))errors.push(m.text().slice(0,120))})
+ await p.goto(url)
+ await p.locator('[type=email]').fill(name+'@example.test')
+ await p.locator('[type=password]').fill(process.env.MATRIQ_TEST_PASSWORD.trim())
+ await p.locator('button[type=submit]').click()
+ if(url.endsWith('login'))await p.waitForURL('**/dashboard*')
+ else await btn(p,'Saya siap').waitFor()
+ return p
+}
+async function run(){
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await login(b,'admin',1366)
+ p.setDefaultTimeout(7000)
+ await p.goto(base+'/settings?tab=support&search=teks')
+ const input=p.getByLabel('Cari konten FAQ')
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'teks')
+ await input.fill('')
+ await p.waitForURL('**/settings?tab=support')
+ const group=p.locator('details').filter({has:p.locator('summary').getByText('Kelola beberapa FAQ')}).last()
+ await group.locator('summary').first().click()
+ await btn(group,'Pilih semua hasil').click()
+ const count=await group.locator(':scope > div:not(.bulk-tools) input[type=checkbox]:checked').count()
+ assert(count>1)
+ await btn(group,'Hapus').click()
+ await btn(p,'Batal').last().click()
+ assert.equal(await group.locator(':scope > div:not(.bulk-tools) input[type=checkbox]:checked').count(),count)
+ const download=p.waitForEvent('download')
+ await btn(group,'Ekspor').click()
+ await btn(p,'Ekspor').last().click()
+ const rows=JSON.parse(require('node:fs').readFileSync(await (await download).path(),'utf8'))
+ assert.equal(rows.length,count)
+ await input.fill('zzzztest')
+ await p.waitForURL('**search=zzzztest')
+ await p.reload()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'zzzztest')
+ await btn(p,'Pengumuman').click()
+ await p.waitForURL('**tab=announcement')
+ await p.goBack()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'zzzztest')
+ assert.deepEqual(errors,[])
+ console.log('PASS FAQ filters, selection, cancellation, export, refresh and Back')
+ }finally{await b.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

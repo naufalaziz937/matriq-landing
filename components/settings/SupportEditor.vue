@@ -8,12 +8,12 @@ import {
 } from "lucide-vue-next";
 import { platforms, destination } from "~/utils/supportChannels";
 import FaqAnswer from "../support/FaqAnswer.vue";
-const props = defineProps({ draft: Object, disabled: Boolean });
+const props = defineProps({ filters: Object, draft: Object, disabled: Boolean });
 const emit = defineEmits(["change"]);
 const dragging = ref(null);
-const search = ref(""),
-  filter = ref(""),
-  status = ref(""),
+const search = toRef(props.filters,'search'),
+  filter = toRef(props.filters,'category'),
+  status = toRef(props.filters,'status'),
   newCategory = ref(""),
   warning = ref("");
 function matches(c) {
@@ -93,6 +93,13 @@ let counter = 0;
 function id(c) {
   if (!ids.has(c)) ids.set(c, ++counter);
   return ids.get(c);
+}
+function applyFaq(action,rows){
+  const ids=new Set(rows.map(row=>row.id))
+  if(action==='delete')props.draft.faq=props.draft.faq.filter(c=>!ids.has(id(c)))
+  else for(const c of props.draft.faq)if(ids.has(id(c)))c.published=action==='active'
+  emit('change')
+  return true
 }
 </script>
 <template>
@@ -176,6 +183,7 @@ function id(c) {
             <option value="published">Terbit</option>
           </select>
         </div>
+        <BulkLocal resource="FAQ" :rows="draft.faq.filter(matches).map(c=>({...c,id:id(c)}))" :actions="['active','draft','export','delete']" :disabled="disabled" :apply="applyFaq">Simpan pengaturan bantuan untuk menerapkan perubahan.</BulkLocal>
         <p v-if="!draft.faq.some(matches)">Belum ada pertanyaan yang cocok.</p>
       </template>
       <p>

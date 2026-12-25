@@ -1,8 +1,20 @@
 <script setup>
 import { useAdminSettingsStore } from '~/stores/api/adminSettings'
 const store = useAdminSettingsStore()
-const page = ref(1)
-const query = ref('')
+const props=defineProps({filters:Object})
+const page = toRef(props.filters,'page')
+const query = ref(props.filters.search)
+let epoch=0
+function restore(){
+  query.value=props.filters.search
+  if(props.filters.media==='open')load(page.value,null,true)
+  else{epoch++;busy.value=false;result.value=null}
+}
+onMounted(restore)
+watch(()=>[props.filters.media,props.filters.search,page.value],()=>{
+  if(props.filters.media!==current.media||props.filters.search!==current.search||page.value!==current.page)restore()
+})
+let current={}
 const result = ref(null)
 const busy = ref(false)
 const selected = ref(null)
@@ -10,8 +22,10 @@ const error = ref('')
 const notice = ref('')
 const button = 'rounded-xl bg-blue-50 px-3 py-2 font-semibold text-blue-800 disabled:opacity-50'
 
-async function load(target, remove = null) {
-  if (busy.value) return
+async function load(target, remove = null, restoring=false) {
+  if (busy.value&&!restoring) return
+  const ticket=++epoch
+  const term=query.value.trim()
   busy.value = true
   error.value = notice.value = ''
   selected.value = null
@@ -21,11 +35,14 @@ async function load(target, remove = null) {
       notice.value = 'Gambar dihapus.'
       if (result.value.items.length === 1) target = Math.max(1, target - 1)
     }
-    result.value = (await store.request('/admin/media', { query: { q: query.value.trim(), page: target, limit: 6 } })).data
-    page.value = target
+    const response = (await store.request('/admin/media', { query: { q: term, page: target, limit: 6 } })).data
+    if(ticket!==epoch)return
+    result.value=response
+    current={media:'open',search:term,page:target}
+    Object.assign(props.filters,current)
   } catch (e) {
-    error.value = e.data?.message || 'Media tidak dapat diakses. Coba lagi.'
-  } finally { busy.value = false }
+    if(ticket===epoch)error.value = e.data?.message || 'Media tidak dapat diakses. Coba lagi.'
+  } finally { if(ticket===epoch)busy.value = false }
 }
 </script>
 <template>

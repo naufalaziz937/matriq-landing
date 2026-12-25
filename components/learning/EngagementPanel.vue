@@ -11,6 +11,9 @@ const clock = inject('focusClock')
 const goals = computed(()=>[
   ["Hari ini",data.value.today,data.value.dailyGoal],["Minggu ini",data.value.weekly,data.value.weeklyGoal]
 ])
+function updateBadges(action,rows){
+  return send('bulk_badges',{active:action==='active',selected:rows.map(({id,version})=>({id,version}))})
+}
 </script>
 <template>
   <section v-if="data?.enabled !== false" class="learning-card engagement my-4 min-w-0 text-sm">
@@ -57,6 +60,7 @@ const goals = computed(()=>[
         <p>Target harian bergilir dari angka dasar hingga dua soal tambahan.</p>
         <button type="button" class="learning-action" @click="send('rules',{settings:data.settings})">Simpan aturan</button>
         <template v-if="data.badges?.length">
+          <BulkLocal resource="pencapaian" :rows="data.badges" :apply="updateBadges" :actions="['active','draft','export']" :disabled="busy"/>
           <label>Pencapaian<select v-app-select v-model="selected"><option v-for="(item,i) in data.badges" :key="item.id" :value="i">{{ item.name }}</option></select></label>
           <div v-for="badge in [data.badges[selected]]" :key="badge.id">
             <p>{{ badge.detail }}</p>
