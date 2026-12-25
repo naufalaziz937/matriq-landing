@@ -104,6 +104,7 @@ async function run(){
         const p=await login(b,user,user==='admin'?390:user==='tutor'?900:375)
         for(const path of paths.split(' ')){
           await visit(p,'/'+path,'main')
+          assert.match(await p.locator('body').evaluate(el=>getComputedStyle(el).cursor),/normal.svg/,path)
           if(!p.url().includes('/'+path)) console.log('redirect',path,new URL(p.url()).pathname)
         }
         await p.close()

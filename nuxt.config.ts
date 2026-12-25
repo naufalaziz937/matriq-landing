@@ -50,7 +50,7 @@ export default defineNuxtConfig({
     }
   },
 
-  css: ['~/assets/css/main.css', '~/assets/css/learning.css','~/assets/css/community.css','~/assets/css/system.css','~/assets/css/motion.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/learning.css','~/assets/css/community.css','~/assets/css/system.css','~/assets/css/motion.css','~/assets/css/cursor.css'],
 
   runtimeConfig: {
     rustPreview: false,

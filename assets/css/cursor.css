@@ -1,0 +1,21 @@
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-cursor=sunburst], html[data-cursor=sunburst] body,
+  html[data-cursor=sunburst] .cursor-default {
+    cursor: url('/cursors/normal.svg') 3 2, auto;
+  }
+  html[data-cursor=sunburst] body :is(a[href],button,summary,label[for],label:has(:where(input[type=checkbox],input[type=radio])),input[type=color],[role=button],[role=tab],[role=menuitem],[role=option],select,input:is([type=radio],[type=checkbox],[type=submit],[type=button],[type=file],[type=range]),.cursor-pointer):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
+    cursor: url('/cursors/hand.svg') 13 2, pointer !important;
+  }
+  html[data-cursor=sunburst] body :is([draggable=true],.dragging input[type=file],.cursor-grab,.cursor-grabbing,[aria-grabbed=true]):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
+    cursor: url('/cursors/grab.svg') 16 16, grab !important;
+  }
+  html[data-cursor=sunburst] body .scratch canvas {
+    cursor: url('/cursors/pen.svg') 4 28, crosshair !important;
+  }
+  html[data-cursor=sunburst] body :is(input:not([type]),input[type=text],input[type=search],input[type=password],input[type=email],input[type=tel],input[type=url],input[type=number],[contenteditable=true],.cursor-text):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
+    cursor: text !important;
+  }
+  html[data-cursor=sunburst] body :is(:disabled,[aria-disabled=true],.cursor-not-allowed) {
+    cursor: not-allowed !important;
+  }
+}
