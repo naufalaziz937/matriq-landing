@@ -110,15 +110,6 @@ const adminStats = computed(() => [
 
 <template>
   <div class="mx-auto w-full max-w-[1500px] min-w-0 space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-    <ClientOnly>
-      <div v-if="!$matriqPwa.standalone" class="learning-card flex flex-wrap items-center justify-between gap-2 text-sm">
-        <strong>Pasang MatrIQ di perangkat ini</strong>
-        <button v-if="$matriqPwa.prompt" class="learning-action" @click="$matriqPwa.install()">Pasang aplikasi</button>
-        <details v-else><summary class="cursor-pointer font-bold text-blue-800">Cara memasang</summary>
-          <p>Buka menu browser dan pilih Instal aplikasi jika tersedia. Di Safari, buka Bagikan lalu pilih Tambahkan ke Layar Utama.</p>
-        </details>
-      </div>
-    </ClientOnly>
     <PageHero v-if="Number(auth.user?.role) === 2" title="Profil &amp; Pengaturan Akun" description="Atur informasi akun, target kampus, dan keamananmu." mascot="duduk-nobg" />
     <div v-else><p class="text-xs font-bold text-blue-600">Akun · Pengaturan Profil</p><h1 class="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">Profil & Pengaturan Akun</h1><p class="mt-1 text-sm text-slate-500">Kelola informasi dan keamanan akun MatrIQ.</p></div>
     <MatriqSkeleton v-if="store.isLoading && !store.profileData" shape="profile" />

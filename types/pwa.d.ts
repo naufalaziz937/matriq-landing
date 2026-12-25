@@ -4,10 +4,7 @@ declare module "vue" {
     $matriqPwa: {
       offline: boolean
       protectedSession: boolean
-      standalone: boolean
       waiting: ServiceWorker | null
-      prompt: Event | null
-      install(): Promise<void>
       update(): void
     }
   }

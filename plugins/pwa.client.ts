@@ -1,23 +1,11 @@
-interface InstallEvent extends Event {
-  prompt(): Promise<void>
-  userChoice: Promise<unknown>
-}
 export default defineNuxtPlugin(() => {
   const route = useRoute()
   const protectedSession = computed(() => /^\/(quiz|practice\/session|tryout-recap\/online|play|classrooms?|matches|exam)(\/|$)/.test(route.path))
-  const prompt = shallowRef<InstallEvent | null>(null), waiting = shallowRef<ServiceWorker | null>(null)
-  const offline = ref(!navigator.onLine), standalone = ref(matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && !!navigator.standalone))
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt.value=e as InstallEvent })
-  window.addEventListener("appinstalled", () => { standalone.value=true; prompt.value=null })
+  const waiting = shallowRef<ServiceWorker | null>(null)
+  const offline = ref(!navigator.onLine)
+  window.addEventListener("beforeinstallprompt", event => event.preventDefault())
   window.addEventListener("offline", () => { offline.value=true })
   window.addEventListener("online", () => { offline.value=false })
-  async function install(){
-    const e=prompt.value
-    if(!e) return
-    prompt.value=null
-    await e.prompt()
-    await e.userChoice
-  }
   function update(){
     if(!waiting.value || protectedSession.value || offline.value) return
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
@@ -46,5 +34,5 @@ export default defineNuxtPlugin(() => {
       })
     }).catch(()=>{})
   }
-  return {provide:{matriqPwa:reactive({prompt,offline,standalone,waiting,install,update,protectedSession})}}
+  return {provide:{matriqPwa:reactive({offline,waiting,update,protectedSession})}}
 })
