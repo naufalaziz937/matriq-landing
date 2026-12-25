@@ -13,7 +13,7 @@ import SupportEditor from './SupportEditor.vue';
 import { destination } from '~/utils/supportChannels';
 const clone = obj => JSON.parse(JSON.stringify(obj));
 
-const props = defineProps({ configured: Object, system: Object });
+const props = defineProps({ configured: Object, system: Object, settingsKeys:Array });
 const store = useAdminSettingsStore();
 const publicSettings = useSupportSettingsStore();
 const { $appDialog } = useNuxtApp();
@@ -44,8 +44,15 @@ async function changeAnnouncement(event) {
 const applied = ref({});
 const tab = ref('general');
 const search = ref('');
+const preview=defineModel('preview',{default:true})
+const settingsTab=defineModel('settingsTab',{default:'general'})
+const settingsView=computed({
+ get:()=>preview.value?'':settingsTab.value,
+ set:key=>{preview.value=!key;if(key)settingsTab.value=key}
+})
 const filters = reactive({search:'',status:'',category:'',page:1,media:''})
 useBoundFilters({
+  view:[listChoice(props.settingsKeys),settingsView],
   tab:[listChoice(sections.map(s=>s.id),'general'),tab],
   section:[listText,search],
   search:[listText,toRef(filters,'search')],category:[listText,toRef(filters,'category')],

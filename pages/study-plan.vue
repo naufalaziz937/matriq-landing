@@ -112,6 +112,10 @@ async function remove(plan) { await $appDialog.confirm({ title: 'Hapus Jadwal?',
 async function makePreview() { const result = await store.generatePlan({ week_start: weekStart(selected.value), availability }); if (result) { availabilityOpen.value = false; previewOpen.value = true; } }
 async function savePreview() { if (await store.saveGeneratedPlan()) { previewOpen.value = false; await refresh(); } }
 
+useBoundFilters({
+  type:[listChoice(Object.keys(typeLabels)),toRef(store.filters,'type')],
+  source:[listChoice(['roadmap']),ref('')],review:[listSubject(),ref('')]
+})
 onMounted(async () => {
   auth.initializeAuth();
   if (!auth.token) return navigateTo('/login');
