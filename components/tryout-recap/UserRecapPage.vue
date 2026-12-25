@@ -7,6 +7,7 @@ import { useUserTryoutRecapStore } from '~/stores/api/userTryoutRecap';
 
 const store = useUserTryoutRecapStore();
 const mode = ref('latest');
+useBoundFilters({sort:[listChoice(['latest','average'],'latest'),mode]})
 const detail = ref(null);
 const deleting = ref(null);
 const card = 'learning-card';

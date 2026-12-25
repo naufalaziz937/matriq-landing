@@ -28,8 +28,9 @@ const filterLabels={ role:'Role',status:'Status',province:'Provinsi',campus_id:'
 function request(path, options={}) { return $fetch(path,{baseURL:useRuntimeConfig().public.apiBase,headers:{Authorization:`Bearer ${auth.token}`},...options}); }
 async function loadCampuses() { try { const result=await request('/kampus',{query:{limit:500}}); campuses.value=result.data || []; } catch { campuses.value=[]; } }
 async function loadPrograms(id) { programs.value=[]; if (!id) return; try { const result=await request(`/admin/campuses/${id}/prodi`,{query:{limit:500}}); programs.value=result.data || []; } catch { programs.value=[]; } }
-function select(id) { selected.value=id; error.value=''; for (const key of Object.keys(filters)) filters[key]=key==='include_answers'?false:''; preview.value={rows:[],columns:[],total:0,available:true}; navigateTo({path:'/reports',query:{type:id}}, {replace:true}); loadPreview(); }
-async function loadPreview() { if (!selected.value) return; loading.value=true; error.value=''; try { preview.value=(await request(`/admin/reports/${selected.value}/preview`,{query:activeFilters.value})).data; } catch(e) { error.value=e?.data?.message || 'Gagal memuat preview laporan.'; } finally { loading.value=false; } }
+function select(id) { selected.value=id; error.value=''; for (const key of Object.keys(filters)) filters[key]=key==='include_answers'?false:''; preview.value={rows:[],columns:[],total:0,available:true}; link.write(); loadPreview(); }
+let previewRequest=0
+async function loadPreview() { if (!selected.value) return; const ticket=++previewRequest; loading.value=true; error.value=''; try { const response=(await request(`/admin/reports/${selected.value}/preview`,{query:activeFilters.value})).data; if(ticket===previewRequest)preview.value=response; } catch(e) { if(ticket===previewRequest)error.value=e?.data?.message || 'Gagal memuat preview laporan.'; } finally { if(ticket===previewRequest)loading.value=false; } }
 async function loadRecent() { try { recent.value=(await request('/admin/reports/recent')).data || []; } catch { recent.value=[]; } }
 function openExport() {
   exportError.value = '';
@@ -69,13 +70,40 @@ async function download() {
   } catch(e) { exportError.value=e.message || 'Gagal mengekspor laporan.'; } finally { downloading.value=false; }
 }
 function display(value) { if (value == null) return '—'; if (typeof value==='boolean') return value?'Ya':'Tidak'; if (typeof value==='object') return JSON.stringify(value); return String(value); }
-watch(() => route.query.type, id => { if (id && types.value.some(item=>item.id===id) && id!==selected.value) { selected.value=id; loadPreview(); } });
-watch(() => filters.campus_id, id => { filters.prodi_code=''; loadPrograms(id); });
+const names={campus_id:'campus',prodi_code:'program',date_from:'from',date_to:'to',subtest:'subject'}
+const codecs={campus_id:listId,role:listChoice(['1','2','3']),date_from:listDate,date_to:listDate,subtest:listSubject(),difficulty:listChoice(['easy','medium','hard']),min_score:['',v=>/^\d{1,4}$/.test(v)?v:''],max_score:['',v=>/^\d{1,4}$/.test(v)?v:'']}
+const keys=Object.keys(filters).filter(k=>k!=='include_answers')
+const name=k=>names[k]||k
+const link=useListQuery({
+  type:['',v=>types.value.some(t=>t.id===v)?v:''],
+  ...Object.fromEntries(keys.map(k=>[name(k),codecs[k]||listText]))
+},()=>({type:selected.value,...Object.fromEntries(keys.map(k=>[name(k),filters[k]]))}),s=>{
+  restoreReport(s)
+  loadPreview()
+},{normalize:s=>{
+  const type=types.value.find(t=>t.id===s.type)||types.value[0]
+  for(const k of keys)if(!type?.filters?.includes(k))s[name(k)]=''
+  if(!s.campus)s.program=''
+  return s
+}})
+function restoreReport(s){
+  selected.value=s.type||types.value[0]?.id||''
+  filters.include_answers=false
+  for(const k of keys)filters[k]=s[name(k)]
+  loadPrograms(filters.campus_id)
+}
+watch(()=>filters.campus_id,id=>{if(ready.value&&String(route.query.campus||'')!==String(id)){filters.prodi_code='';loadPrograms(id)}},{flush:'sync'})
+let timer
+watch(()=>keys.map(k=>filters[k]),()=>{
+  clearTimeout(timer)
+  timer=setTimeout(()=>link.write(true),300)
+})
+onBeforeUnmount(()=>clearTimeout(timer))
 onMounted(async () => {
   auth.initializeAuth(); if (!auth.token) return navigateTo('/login');
   const user=await auth.fetchCurrentUser(); if (Number(user?.role)!==1 || !canAccessPage(user?.role,'reports.read')) return navigateTo('/dashboard');
   ready.value=true;
-  try { types.value=(await request('/admin/reports/types')).data || []; selected.value=types.value.some(t=>t.id===route.query.type)?route.query.type:(types.value[0]?.id || ''); await Promise.all([loadPreview(),loadRecent(),loadCampuses(),settingsStore.fetchSettings()]); }
+  try { types.value=(await request('/admin/reports/types')).data || []; restoreReport(link.init()); await Promise.all([loadPreview(),loadRecent(),loadCampuses(),settingsStore.fetchSettings()]); }
   catch(e) { error.value=e?.data?.message || 'Gagal memuat daftar laporan.'; }
 });
 </script>

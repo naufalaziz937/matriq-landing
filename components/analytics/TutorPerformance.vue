@@ -8,8 +8,7 @@ const props = defineProps({ section: { type: String, required: true } })
 const store = useTutorInsightsStore()
 const insights = computed(() => props.section === 'student-insights')
 const data = computed(() => insights.value ? store.studentInsights : store.analytics)
-const period = ref('all')
-watch(period, value => store.fetchSection(props.section, value))
+const period = defineModel({default:'all'})
 const percent = n => n == null ? '—' : n.toLocaleString('id-ID') + '%'
 const days = computed(() => (data.value?.trend || []).map(row => ({ ...row, day: row.label })))
 const groups = computed(() => [

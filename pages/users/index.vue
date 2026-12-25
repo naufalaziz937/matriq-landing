@@ -166,15 +166,21 @@ function formatDate(value?: string) {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
-watch(search, () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    page.value = 1;
-    loadUsers();
-  }, 350);
-});
-watch(roleFilter, () => { page.value = 1; loadUsers(); });
-watch(page, loadUsers);
+let restoring=false
+const query=useListQuery({search:listText,type:listChoice(['1','2','3']),page:listNumber()},()=>({search:/\d{6}/.test(search.value)?'':search.value,type:roleFilter.value,page:page.value}),restoreUsers)
+function restoreUsers(s:any){
+ clearTimeout(searchTimer);restoring=true
+ search.value=/\d{6}/.test(s.search)?'':s.search;roleFilter.value=s.type;page.value=s.page
+ restoring=false;query.write(true);loadUsers()
+}
+function userFilter(replace=false){
+ clearTimeout(searchTimer);restoring=true;page.value=1;restoring=false
+ query.write(replace);loadUsers()
+}
+watch(search,()=>{if(!restoring){clearTimeout(searchTimer);searchTimer=setTimeout(()=>userFilter(true),350)}},{flush:'sync'})
+watch(roleFilter,()=>{if(!restoring)userFilter()},{flush:'sync'})
+watch(page,()=>{if(!restoring){query.write();loadUsers()}},{flush:'sync'})
+onBeforeUnmount(()=>clearTimeout(searchTimer))
 
 onMounted(async () => {
   authStore.initializeAuth();
@@ -182,7 +188,7 @@ onMounted(async () => {
   const currentUser = await authStore.fetchCurrentUser();
   if (Number(currentUser?.role) !== ROLES.ADMIN) return navigateTo('/dashboard');
   ready.value = true;
-  await loadUsers();
+  restoreUsers(query.init());
 });
 </script>
 

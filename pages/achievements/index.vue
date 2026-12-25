@@ -24,6 +24,11 @@ const cards = computed(() => [
   { label: 'Current Streak', value: `${number(store.summary?.current_streak)} hari`, icon: Flame },
   { label: 'XP pencapaian', value: `${number(store.summary?.total_xp)} XP`, icon: Star },
 ]);
+useBoundFilters({
+ search:[listText,search],status:[listChoice(['all','unlocked','locked'],'all'),toRef(store.filters,'status')],
+ category:[listChoice(Object.keys(categories)),toRef(store.filters,'category')],
+ rarity:[listChoice(Object.keys(rarityLabels)),toRef(store.filters,'rarity')]
+})
 onMounted(async () => { auth.initializeAuth(); if (!auth.token) return navigateTo('/login'); const user = await auth.fetchCurrentUser(); if (Number(user?.role) !== 2 || !canAccessPage(user?.role, 'achievements.self')) return navigateTo('/dashboard'); ready.value = true; await store.fetchAchievements(); });
 </script>
 <template>

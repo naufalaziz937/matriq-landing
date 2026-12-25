@@ -128,7 +128,26 @@ function strategy(x) {
       );
   return notes.join(" · ") || "Belum cukup data untuk membandingkan.";
 }
+const pageNumber=computed({get:()=>page.value+1,set:v=>page.value=v-1})
+const flag=[false,v=>v==='true']
+const amount=['',v=>/^\d{1,8}(?:[.]\d{1,3})?$/.test(v)?v:'']
+let pendingRoute=false
+watch(busy,value=>{
+  if(!value&&pendingRoute){pendingRoute=false;search(page.value)}
+})
+useBoundFilters({
+  search:[listText,toRef(filters,'search')],province:[listText,toRef(filters,'province')],
+  campus:[listId,toRef(filters,'campus')],level:[listText,toRef(filters,'level')],
+  field:[listText,toRef(filters,'field')],accreditation:[listText,toRef(filters,'accreditation')],
+  min:[amount,toRef(filters,'min')],max:[amount,toRef(filters,'max')],seats:[amount,toRef(filters,'seats')],
+  snbt:[flag,toRef(filters,'snbt')],favorites:[flag,favoritesOnly],page:[listNumber(),pageNumber]
+},key=>{
+  if(key!=='route'||!init.value)return
+  if(busy.value)pendingRoute=true
+  else search(page.value)
+},{before:key=>{if(key==='province')filters.campus=''}})
 async function search(n = 0) {
+  const initialPage=page.value
   if (favoritesOnly.value && !plan.value.favorites.length) {
     rows.value = [];
     total.value = 0;
@@ -140,7 +159,7 @@ async function search(n = 0) {
     page: n,
     ids: favoritesOnly.value ? plan.value.favorites : [],
   });
-  if (d) {
+  if (d&&page.value===initialPage) {
     page.value = n;
     rows.value = d.rows.map(flat);
     total.value = d.total;
@@ -183,7 +202,7 @@ async function restore(s) {
     chosen.value.length === s.codes.length
       ? ""
       : "Ada prodi yang sudah tidak aktif.";
-  await search();
+  await search(page.value);
 }
 async function saveScenario() {
   if (!name.value.trim() || !chosen.value.length) return;
@@ -231,7 +250,7 @@ onMounted(async () => {
   );
   if (ids.length)
     await restore({ codes: ids, year: year.value, name: name.value });
-  else await search();
+  else await search(page.value);
 });
 </script>
 <template>

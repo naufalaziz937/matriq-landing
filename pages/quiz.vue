@@ -394,7 +394,7 @@ onMounted(() => {
   window.addEventListener("beforeunload", guard);
   act(async () => {
     const state=query.init()
-    const initial=await api('catalog',{page:state.page,limit:Number(state.limit),search:state.search,filter:state.status,level:state.difficulty,sort:state.sort})
+    const initial=await api(state.subject||state.category||state.tab?'catalog_nodes':'catalog',{page:state.page,limit:Number(state.limit),search:state.search,filter:state.status,level:state.difficulty,sort:state.sort})
     nodes.value=initial.nodes
     const target=nodes.value.find(n=>!n.parent&&n.name===state.subject)
     if(target&&routeQuery.topic&&!state.category)state.category=String(nodes.value.find(n=>n.parent===target.id&&n.name===routeQuery.topic)?.id||'')

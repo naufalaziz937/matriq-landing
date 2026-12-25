@@ -10,16 +10,22 @@ const labels={'':'Semua',practice:'Soal',quiz:'Quiz',formula:'Rumus',word:'Kamus
 const q=reactive({kind:'',subject:'',category:'',search:'',sort:'new',page:0})
 const data=ref(),selected=ref(),card=ref(),result=ref(),input=ref('')
 let timer,queued=false
-async function load(page=0){
+const link=useListQuery({type:listChoice(Object.keys(labels)),subject:listSubject(),category:listText,search:listText,sort:listChoice(['newest','oldest','name_asc'],'newest'),page:listNumber()},
+ ()=>({...q,type:q.kind,sort:({new:'newest',old:'oldest',title:'name_asc'})[q.sort],page:q.page+1}),restore,{keep:['tab']})
+function restore(s){
+ Object.assign(q,{kind:s.type,subject:s.subject,category:s.category,search:s.search,sort:({newest:'new',oldest:'old',name_asc:'title'})[s.sort]})
+ card.value=null;load(s.page-1,true)
+}
+async function load(page=0,replace=false){
  clearTimeout(timer)
- q.page=page
+ q.page=page;link.write(replace)
  if(busy.value){queued=true;return}
  const res=await call('list',{...q})
  if(queued){queued=false;return load(q.page)}
  if(res)data.value=res
 }
 function filter(k){q.kind=k;q.subject='';q.category='';load()}
-function search(){clearTimeout(timer);timer=setTimeout(()=>load(),260)}
+function search(){clearTimeout(timer);timer=setTimeout(()=>load(0,true),300)}
 const id=x=>({kind:x.kind,ref:x.ref})
 async function remove(x){
  if(await call('remove',id(x))===false)load(q.page&&data.value.rows.length===1?q.page-1:q.page)
@@ -34,7 +40,7 @@ async function answer(v){
  input.value=v
  result.value=await call('check',{...id(selected.value),input:v})
 }
-onMounted(()=>load())
+onMounted(()=>restore(link.init()))
 onUnmounted(()=>clearTimeout(timer))
 </script>
 <template>
@@ -59,7 +65,7 @@ onUnmounted(()=>clearTimeout(timer))
 <div class="actions"><button v-for="(label,k) in labels" :key="k" :class="{sun:q.kind===k}" @click="filter(k)">{{label}}</button></div>
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 <label>Cari di koleksi<input v-model="q.search" type="search" @input="search"></label>
-<label>Subtes<select v-app-select v-model="q.subject" @change="load()"><option value="">Semua</option><option v-for="s in data.subjects" :key="s">{{s}}</option></select></label>
+<label>Subtes<select v-app-select v-model="q.subject" @change="q.category='';load()"><option value="">Semua</option><option v-for="s in data.subjects" :key="s">{{s}}</option></select></label>
 <label>Kategori<select v-app-select v-model="q.category" @change="load()"><option value="">Semua</option><option v-for="c in data.categories" :key="c">{{c}}</option></select></label>
 <label>Urutan<select v-app-select v-model="q.sort" @change="load()"><option value="new">Terbaru</option><option value="old">Terlama</option><option value="title">A–Z</option></select></label>
 </div></section>

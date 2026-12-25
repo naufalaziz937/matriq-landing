@@ -34,14 +34,31 @@ async function loadMasters() {
   campuses.value = results[0].status==='fulfilled' ? results[0].value?.data || [] : [];
   provinces.value = results[1].status==='fulfilled' ? results[1].value?.data || [] : [];
 }
-watch(() => store.filters.campus_id, async id => {
-  store.filters.prodi_code = ''; programs.value = [];
-  if (!id) return;
-  try { const result = await store.request(`/admin/campuses/${id}/prodi`, { query:{ limit:100 } }); programs.value = result?.data || []; } catch { programs.value = []; }
-});
-watch(() => store.filters.period, period => {
-  if (period !== 'custom') { store.filters.date_from = ''; store.filters.date_to = ''; }
-});
+const filters=store.filters
+async function programsForCampus(){
+  const id=filters.campus_id
+  programs.value=[]
+  if(!id)return
+  try{
+    const result=await store.request('/admin/campuses/'+id+'/prodi',{query:{limit:100}})
+    if(id===filters.campus_id)programs.value=result?.data||[]
+  }catch{if(id===filters.campus_id)programs.value=[]}
+}
+useBoundFilters({
+  period:[listChoice(['7d','30d','3m','6m','1y','custom'],'30d'),toRef(filters,'period')],
+  role:[listChoice(['2','3']),toRef(filters,'role')],province:[listText,toRef(filters,'province')],
+  campus:[listId,toRef(filters,'campus_id')],program:[listText,toRef(filters,'prodi_code')],
+  from:[listDate,toRef(filters,'date_from')],to:[listDate,toRef(filters,'date_to')]
+},(key,old)=>{
+  if(key==='campus'||(key==='route'&&old.campus!==filters.campus_id))programsForCampus()
+  if(key==='route')applyFilters()
+},{
+  before:key=>{
+    if(key==='campus')filters.prodi_code=''
+    if(key==='period'&&filters.period!=='custom')filters.date_from=filters.date_to=''
+  },
+  normalize:s=>{if(!s.campus)s.program='';if(s.period!=='custom')s.from=s.to='';return s}
+})
 function applyFilters() { store.fetchAllAnalytics(); }
 async function retry(key) { try { await store.fetchEndpoint(key); store.widgetErrors[key] = ''; } catch { store.widgetErrors[key] = 'Gagal memuat data.'; } }
 onUnmounted(() => store.cancelAnalytics());
@@ -49,7 +66,7 @@ onMounted(async () => {
   auth.initializeAuth(); if (!auth.token) return navigateTo('/login');
   const user = await auth.fetchCurrentUser();
   if (Number(user?.role)!==1 || !canAccessPage(user?.role,'analytics.read')) return navigateTo('/dashboard');
-  ready.value=true; await Promise.all([store.fetchAllAnalytics(),loadMasters()]);
+  ready.value=true; await Promise.all([store.fetchAllAnalytics(),loadMasters(),programsForCampus()]);
 });
 </script>
 

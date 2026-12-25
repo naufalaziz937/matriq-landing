@@ -30,9 +30,23 @@ const date = (d) =>
         timeZone: "Asia/Jakarta",
       })
     : "—";
-async function load(n = 0) {
+const query=useListQuery({subject:listSubject(),type:listChoice(Object.keys(learningSources)),group:listGroup,category:listText,status:listChoice(['active','due','late','mastered','history'],'active'),difficulty:listChoice(['1','2','3','4','5']),search:listText,page:listNumber()},
+ ()=>({subject:filter.subject,type:filter.source,group:['SAINTEK','SOSHUM'].includes(filter.topic)?filter.topic:'',category:['SAINTEK','SOSHUM'].includes(filter.topic)?'':filter.topic,status:filter.filter,difficulty:filter.level,search:filter.search,page:page.value+1}),restore)
+let queued=false,delay
+function restore(s){
+ Object.assign(filter,{subject:s.subject,source:s.type,topic:s.group||s.category,filter:s.status,level:s.difficulty,search:s.search})
+ return load(s.page-1,true)
+}
+function schedule(){clearTimeout(delay);delay=setTimeout(()=>load(0,true),350)}
+onUnmounted(()=>clearTimeout(delay))
+async function load(n = 0,replace=false) {
+  clearTimeout(delay)
+  page.value=n
+  query.write(replace)
+  if(busy.value){queued=true;return}
   const selection = { ...filter };
   const data = await ask("book", { ...selection, page: n });
+  if(queued){queued=false;return load(page.value,true)}
   if (data) {
     rows.value = data.rows;
     applied.value = selection;
@@ -66,7 +80,10 @@ onMounted(async () => {
   if (!(await authorize())) return;
   const data = await ask("summary");
   summary.value = data?.topics || [];
-  await load();
+  const incoming={...route.query}
+  const state=query.init()
+  if(incoming.topic||incoming.source||incoming.filter)Object.assign(state,query.decode({...incoming,type:incoming.source,category:incoming.topic,status:incoming.filter}))
+  await restore(state)
 });
 </script>
 <template>
@@ -85,11 +102,11 @@ onMounted(async () => {
         >Ulangi {{ Math.min(total, 100) }} soal</NuxtLink
       >
     </header>
-    <form class="learning-card filters" @submit.prevent="load()">
+    <form @change="e=>{if(e.target.tagName==='SELECT')load()}" class="learning-card filters" @submit.prevent="load()">
       <input
         aria-label="Cari soal"
         type="search"
-        v-model.trim="filter.search"
+        v-model.trim="filter.search" @input="schedule"
         placeholder="Cari soal atau catatan"
       />
       <select v-app-select aria-label="Sumber" v-model="filter.source">

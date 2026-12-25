@@ -53,7 +53,6 @@ async function load() {
   const id = ++requestId;
   loading.value = true;
   error.value = '';
-  page.value = 1;
   try {
     const { data: result } = await store.request('/analytics', { query: { range: range.value } });
     if (id === requestId) data.value = result;
@@ -63,7 +62,11 @@ async function load() {
     if (id === requestId) loading.value = false;
   }
 }
-watch(range, load);
+if(!route.query.subtest)useBoundFilters({
+  period:[listChoice(periods.map(([k])=>k),'30d'),range],
+  type:[listChoice(Object.keys(trends),'accuracy'),trendKey],
+  page:[listNumber(),page]
+},(key,old)=>{if(key==='period'||(key==='route'&&old.period!==range.value))load()})
 onMounted(async () => {
   if (!await authorize()) return;
   if (route.query.subtest) return navigateTo('/practice/configure/'+encodeURIComponent(String(route.query.subtest)), { replace: true });

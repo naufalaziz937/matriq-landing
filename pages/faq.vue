@@ -11,6 +11,7 @@ const route = useRoute();
 const query = ref(""),
   category = ref("");
 const loading = ref(true);
+useBoundFilters({search:[listText,query],category:[listText,category]})
 onMounted(async () => {
   try {
     await store.fetchOnce();

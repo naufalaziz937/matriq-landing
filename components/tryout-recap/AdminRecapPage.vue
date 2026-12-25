@@ -11,7 +11,7 @@ const campuses = ref([]);
 const programs = ref([]);
 const detailOpen = ref(false);
 const ready = ref(false);
-let timer;
+let programRequest=0;
 const card = 'min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6';
 const input = 'min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container';
 const metrics = computed(() => [
@@ -33,22 +33,28 @@ async function loadMaster() {
   } catch { campuses.value = []; }
 }
 async function loadPrograms() {
+  const ticket=++programRequest
   programs.value = [];
   if (!store.filters.campus_id) return;
   try {
     const result = await store.request(`/admin/campuses/${store.filters.campus_id}/prodi`, { query: { limit: 500 } });
-    programs.value = Array.isArray(result?.data) ? result.data : [];
-  } catch { programs.value = []; }
+    if(ticket===programRequest)programs.value = Array.isArray(result?.data) ? result.data : [];
+  } catch { if(ticket===programRequest)programs.value = []; }
 }
-function applyFilters() {
-  store.pagination.page = 1;
-  store.fetchRecaps().catch(() => { store.error = 'Gagal memuat data rekap tryout.'; });
-  store.fetchRanking().catch(() => { store.error = 'Gagal memuat ranking.'; });
-}
-watch(() => store.filters.search, () => { clearTimeout(timer); timer = setTimeout(applyFilters, 350); });
-watch(() => store.filters.campus_id, async () => { store.filters.prodi_code = ''; await loadPrograms(); applyFilters(); });
-watch(() => [store.filters.platform, store.filters.prodi_code, store.filters.date_from, store.filters.date_to, store.filters.sort], applyFilters);
-async function changePage(page) { store.pagination.page = page; try { await store.fetchRecaps(); } catch { store.error = 'Gagal memuat data rekap tryout.'; } }
+const filters=store.filters
+useBoundFilters({
+  search:[listPrivateSearch,toRef(filters,'search')],platform:[listText,toRef(filters,'platform')],
+  campus:[listId,toRef(filters,'campus_id')],program:[listText,toRef(filters,'prodi_code')],
+  from:[listDate,toRef(filters,'date_from')],to:[listDate,toRef(filters,'date_to')],
+  sort:[listChoice(['latest','oldest','score_desc','score_asc'],'latest'),toRef(filters,'sort')],
+  page:[listNumber(),computed({get:()=>store.pagination.page,set:v=>store.pagination.page=v})]
+},(key,old)=>{
+  const campusChanged=key==='campus'||(key==='route'&&old.campus!==filters.campus_id)
+  if(campusChanged)loadPrograms()
+  store.fetchRecaps().catch(()=>{store.error='Gagal memuat data rekap tryout.'})
+  if(campusChanged||key==='program'||key==='route')store.fetchRanking().catch(()=>{store.error='Gagal memuat peringkat.'})
+},{before:key=>{if(key==='campus')filters.prodi_code=''},normalize:s=>{if(!s.campus)s.program='';return s}})
+function changePage(page){store.pagination.page=page}
 async function openDetail(id) { detailOpen.value = true; await store.fetchUserDetail(id); }
 onMounted(async () => {
   auth.initializeAuth();
@@ -56,7 +62,7 @@ onMounted(async () => {
   const user = await auth.fetchCurrentUser();
   if (Number(user?.role) !== 1 || !canAccessPage(user?.role, 'tryout-recap')) return navigateTo('/dashboard');
   ready.value = true;
-  await Promise.all([store.fetchAll(), loadMaster()]);
+  await Promise.all([store.fetchAll(), loadMaster(), loadPrograms()]);
 });
 </script>
 

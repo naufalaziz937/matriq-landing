@@ -29,6 +29,12 @@ const heatMax = computed(() => Math.max(1, ...store.studyConsistency.map(row => 
 const heatColor = row => { const value = row.study_minutes || row.questions; return value ? `rgba(37,99,235,${.18 + .82 * value / heatMax.value})` : '#e2e8f0'; };
 const hasData = computed(() => Boolean(store.practice?.questions_attempted || store.tryout?.trend?.length || store.studyPlan?.planned || store.studyTime?.total_minutes));
 const card = 'learning-card';
+useBoundFilters({
+  period:[listChoice(['7d','30d','3m','6m','all'],'30d'),toRef(store,'range')],
+  from:[listDate,toRef(store,'dateFrom')],to:[listDate,toRef(store,'dateTo')],
+  type:[listChoice(['questions','study_minutes'],'questions'),activityMode],
+  sort:[listChoice(['latest','average'],'latest'),tryoutMode]
+},(key,old)=>{if(key==='route'&&(old.period!==store.range||old.from!==store.dateFrom||old.to!==store.dateTo))store.fetchAnalytics()})
 onMounted(() => store.fetchAnalytics());
 </script>
 <template>

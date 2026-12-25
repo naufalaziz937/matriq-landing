@@ -11,7 +11,7 @@ const store = useAdminStudentProgressStore();
 const ready = ref(false);
 const campuses = ref([]);
 const detailOpen = ref(false);
-let searchTimer;
+
 const card = 'min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6';
 const input = 'min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container';
 const metrics = computed(() => [
@@ -26,11 +26,14 @@ function target(row) { return [row?.campus_short || row?.campus_name, row?.prodi
 function change(row) { return row.score_change == null ? '—' : `${Number(row.score_change) > 0 ? '+' : ''}${score(row.score_change)}`; }
 function changeTone(row) { return row.score_change == null ? 'text-outline' : Number(row.score_change) > 0 ? 'text-success-emerald' : Number(row.score_change) < 0 ? 'text-danger-rose' : 'text-on-surface-variant'; }
 async function loadCampuses() { try { const result = await store.request('/kampus'); campuses.value = Array.isArray(result?.data) ? result.data : []; } catch { campuses.value = []; } }
-function applyFilters() { store.pagination.page = 1; store.fetchStudents(); }
-watch(() => store.filters.search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(applyFilters, 350); });
-watch(() => [store.filters.campus_id, store.filters.status, store.filters.sort], applyFilters);
-onBeforeUnmount(() => clearTimeout(searchTimer));
-async function changePage(page) { store.pagination.page = page; await store.fetchStudents(); }
+useBoundFilters({
+  search:[listPrivateSearch,toRef(store.filters,'search')],
+  campus:[listId,toRef(store.filters,'campus_id')],
+  status:[listChoice(['with_recap','without_recap','improving','needs_attention']),toRef(store.filters,'status')],
+  sort:[listChoice(['recent','name','highest','lowest','improvement'],'recent'),toRef(store.filters,'sort')],
+  page:[listNumber(),computed({get:()=>store.pagination.page,set:value=>store.pagination.page=value})]
+},()=>store.fetchStudents())
+function changePage(page){store.pagination.page=page}
 async function openDetail(id) { detailOpen.value = true; await store.fetchDetail(id); }
 onMounted(async () => {
   auth.initializeAuth();
