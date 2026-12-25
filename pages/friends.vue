@@ -1,6 +1,6 @@
 <script setup>
 import { Plus, Search, Check, ShieldCheck } from 'lucide-vue-next'
-const { api, busy, error, notice, copy } = useCommunity('/showcase')
+const { api, busy, error, notice, copy, role } = useCommunity('/showcase')
 const tabs = {
   friends: 'Teman',
   incoming: 'Masuk',
@@ -9,7 +9,7 @@ const tabs = {
   blocked: 'Diblokir',
 }
 const route = useRoute()
-const filter = computed(() => Object.hasOwn(tabs,route.query.tab) ? route.query.tab : 'friends')
+const filter = computed(() => role.value===1 ? "search" : Object.hasOwn(tabs,route.query.tab) ? route.query.tab : 'friends')
 const handle = ref(''),
   rows = ref([]),
   page = ref(0),
@@ -84,20 +84,20 @@ async function change(op, p) {
   <div class="mq stack people">
     <div class="line between">
       <h1>Teman</h1>
-      <NuxtLink to="/profile#matches">Riwayat pertandingan</NuxtLink>
+      <NuxtLink v-if="role===2" to="/profile#matches">Riwayat pertandingan</NuxtLink>
     </div>
-    <details v-if="me" class="privacy">
+    <details v-if="me && role===2" class="privacy">
       <summary><ShieldCheck :size="18"/> {{open?'Profil dapat dicari':'Pencarian profil nonaktif'}} <span class="ml-auto">Atur</span></summary>
       <div class="stack p-4">
         <NuxtLink to="/profile">@{{me.handle}}</NuxtLink>
-        <p>{{open?'Nama dan foto mengikuti izin di Edit profil.':'Aktifkan agar teman bisa menemukanmu dan kamu bisa mengirim permintaan.'}}</p>
+        <p>{{open?'Identitas profil dapat dilihat saat pencarian aktif. Periksa Edit profil sebelum berbagi.':'Aktifkan agar teman bisa menemukanmu dan kamu bisa mengirim permintaan.'}}</p>
         <div class="line">
           <button v-if="open" @click="copy('/profile?u=' + me.handle)">Salin profil</button>
-          <button :disabled="busy" @click="change(open ? 'private' : 'public')">{{open?'Nonaktifkan pencarian':'Aktifkan pencarian'}}</button>
+          <label><MatriqSwitch :checked="open" :disabled="busy" @change="change(open ? 'private' : 'public')"/> Izinkan pencarian profil</label>
         </div>
       </div>
     </details>
-    <nav class="tabs">
+    <nav v-if="role===2" class="tabs">
       <button v-for="(label, k) in tabs" :key="k" :aria-pressed="filter === k" @click="tab(k)">
         {{ label }}
       </button>
@@ -121,21 +121,22 @@ async function change(op, p) {
             <MatriqAvatar :src="p.photo" :name="p.name||p.handle" :size="48"/>
             <span>@{{p.handle}}<small class="block font-normal">{{p.name || 'Nama privat'}}</small></span>
           </NuxtLink>
-          <button v-if="!p.status" class="add" aria-label="Tambah teman" :disabled="busy || !open" @click="change('request',p)">
+          <ManageAccount v-if="role===1" :id="p.manageId"/>
+          <button v-else-if="!p.status" class="add" aria-label="Tambah teman" :disabled="busy || !open" @click="change('request',p)">
             <Plus :size="20"/><span class="hidden sm:inline">Tambah teman</span>
           </button>
           <button v-else-if="p.status==='pending'&&!p.outgoing" class="primary" :disabled="busy" @click="change('accept',p)">Terima</button>
           <span v-else-if="p.status!=='blocked'" class="state"><Check :size="16"/>{{p.status==='friends'?'Teman':'Terkirim'}}</span>
         </div>
-        <p v-if="!open && !p.status" class="muted mt-2">Aktifkan pencarian profil untuk menambah teman.</p>
+        <p v-if="role===2 && !open && !p.status" class="muted mt-2">Aktifkan pencarian profil untuk menambah teman.</p>
         <p v-if="p.activity">{{p.activity.source}} · {{ communityDate(p.activity.at) }}</p>
         <p v-if="p.achievement">{{p.achievement}}</p>
         <div v-if="p.status==='friends'" class="line mt-2">
           <NuxtLink :to="'/profile?opponent='+p.handle+'#matches'">Head-to-head</NuxtLink>
           <NuxtLink class="btn primary" :to="'/play?invite='+p.handle">Ajak tanding</NuxtLink>
         </div>
-        <details v-if="open || p.status==='blocked'" class="more">
-          <summary>Kelola akun</summary>
+        <details v-if="role===2 && (open || p.status==='blocked')" class="more">
+          <summary>Opsi pertemanan</summary>
           <div class="line">
             <button v-if="p.status" :disabled="busy" @click="change('remove',p)">{{p.status==='blocked'?'Buka blokir':p.status==='friends'?'Hapus teman':p.outgoing?'Batalkan':'Tolak'}}</button>
             <button v-if="p.status!=='blocked'" class="danger" :disabled="busy" @click="change('block',p)">Blokir</button>

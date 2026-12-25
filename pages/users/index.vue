@@ -5,7 +5,7 @@ import {
   Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
-import { getRoleLabel, ROLES } from '~/utils/roles';
+import { canAccessPage, getRoleLabel, ROLES } from '~/utils/roles';
 
 definePageMeta({ layout: 'default' });
 
@@ -184,12 +184,22 @@ watch(roleFilter,()=>{if(!restoring)userFilter()},{flush:'sync'})
 watch(page,()=>{if(!restoring){query.write();loadUsers()}},{flush:'sync'})
 onBeforeUnmount(()=>clearTimeout(searchTimer))
 
+const route=useRoute()
+async function manage(value:unknown){
+  if(!ready.value || !canAccessPage(Number(authStore.user?.role),'users.update') || !/^\d+$/.test(String(value)))return
+  try{
+    const result=await $fetch<{data:UserRow}>('/admin/users/'+Number(value),{baseURL:apiBase,headers:{Authorization:'Bearer '+authStore.token}})
+    if(String(result.data.user_id)===String(route.query.manage))openEdit(result.data)
+  }catch{error.value='Akun tidak tersedia.'}
+}
+watch(()=>route.query.manage, manage)
 onMounted(async () => {
   authStore.initializeAuth();
   if (!authStore.token) return navigateTo('/login');
   const currentUser = await authStore.fetchCurrentUser();
   if (Number(currentUser?.role) !== ROLES.ADMIN) return navigateTo('/dashboard');
   ready.value = true;
+  await manage(route.query.manage);
   restoreUsers(query.init());
 });
 </script>
@@ -262,7 +272,7 @@ onMounted(async () => {
           <label class="text-xs font-bold text-slate-700">Gender <select v-app-select v-model="form.gender" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
           <label class="text-xs font-bold text-slate-700">Role <select v-app-select v-model.number="form.role" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option :value="1">Admin</option><option :value="2">Siswa</option><option :value="3">Tutor</option></select></label>
           <label class="text-xs font-bold text-slate-700">{{ isEditing ? 'Password Baru (opsional)' : 'Password' }} <input v-model="form.password" type="password" :required="!isEditing" minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
-          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><input v-model="form.is_activate" type="checkbox" class="h-4 w-4 accent-blue-600"> Akun aktif</label>
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><MatriqSwitch v-model="form.is_activate" /> Akun aktif</label>
           <p v-if="error" role="alert" class="flex items-center gap-2 text-sm font-semibold text-red-600 sm:col-span-2"><AlertCircle class="h-4 w-4" />{{ error }}</p>
           </div><footer><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></footer>
       </form>

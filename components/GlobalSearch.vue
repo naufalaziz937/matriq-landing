@@ -90,7 +90,7 @@ watch([term,open,role],([q,active,r],_,cleanup)=>{
         }).catch(()=>{if(!signal.aborted) failed.value=true}))
     }
     const prefix = ['', 'admin','user','tutor'][r]
-    if(r===2 && allowed('/friends')) source('Pengguna','/showcase',{op:'search',handle:q},null,
+    if([1,2].includes(r) && allowed('/friends')) source('Pengguna','/showcase',{op:'search',handle:q},null,
       x=>({label:'@'+x.handle,detail:x.name,photo:x.photo,path:'/profile?u='+x.handle}))
     if(!q.startsWith('@')) {
       if(allowed('/quiz')) source('Quiz Kilat','/quiz',{op:'catalog',search:q,page:1,limit:12},null,
