@@ -45,7 +45,8 @@ async function run(action){
 defineExpose({toggle,has:id=>selection.value.has(id),clear})
 </script>
 <template>
-<div class="bulk-tools flex flex-wrap items-center gap-2 py-2" v-if="rows.length||count">
+<div class="bulk-tools py-2" v-if="rows.length||count">
+<div class="bulk-row" :style="{'--actions':actions.length}">
 <label class="inline-flex items-center gap-2"><input type="checkbox" class="size-5 accent-blue-800" :checked="all" :indeterminate="!all&&rows.some(r=>selection.has(r.id))" :disabled="pending||loading" @change="rows.forEach(r=>toggle(r,$event.target.checked))">Pilih halaman ini</label>
 <button type="button" :disabled="pending||loading" @click="run('selection')">Pilih semua hasil</button>
 <template v-if="count">
@@ -53,15 +54,38 @@ defineExpose({toggle,has:id=>selection.value.has(id),clear})
 <button v-for="action in actions" :key="action" type="button" :disabled="pending||loading" :class="{sun:action==='active'}" @click="run(action)">
 <component :is="({active:Check,draft:Archive,archive:Archive,submit:Send,delete:Trash2,export:Download})[action]" :size="16"/>{{labels[action]}}
 </button>
-<button type="button" :disabled="pending" @click="clear"><X :size="16"/>Batalkan pilihan</button>
+<button class="cancel" type="button" :disabled="pending" @click="clear"><X :size="16"/>Batalkan pilihan</button>
 </template>
+</div>
 <p v-if="error" role="alert" class="text-red-800">{{error}}</p>
 </div>
 </template>
 <style scoped>
-.bulk-tools{font-size:.875rem;font-weight:700}
+.bulk-tools{font-size:.875rem;font-weight:700;container-type:inline-size;width:100%;min-width:0}
+.bulk-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bulk-tools .bulk-row label{display:inline-flex;align-items:center;gap:8px;font-size:inherit;min-height:44px;cursor:pointer}
+.bulk-row strong{padding-inline:6px;color:#184bb5}
 .bulk-tools button{display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid #18305a;border-radius:.8rem;min-height:42px;padding:.45rem .75rem;background:white;color:#18305a;box-shadow:0 2px #18305a}
 .bulk-tools button.sun{background:#ffdf71}
 .bulk-tools button:disabled{opacity:.55}
-.bulk-tools input{width:1.25rem;min-height:1.25rem}
+.bulk-tools .bulk-row button{justify-content:center;min-width:0;min-height:44px;line-height:1.25}
+.bulk-tools input{width:1.25rem;min-height:1.25rem;flex-shrink:0;margin:0;cursor:pointer}
+@container (max-width: 1080px) {
+  .bulk-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}
+  .bulk-row .cancel{grid-row:1;grid-column:4}
+  .bulk-row strong{text-align:center}
+}
+@container (min-width:721px) and (max-width:1080px) {
+  .bulk-row:has(strong){grid-template-columns:repeat(calc(4 * var(--actions)),minmax(0,1fr))}
+  .bulk-row:has(strong) > *{grid-column:span 4}
+  .bulk-row:has(strong) :is(label,button:first-of-type,strong){grid-column:span var(--actions)}
+  .bulk-row:has(strong) .cancel{grid-column:span var(--actions) / -1}
+}
+@container (max-width: 720px) {
+  .bulk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bulk-row .cancel{grid-row:2;grid-column:2}
+  .bulk-row strong{text-align:left;padding:0}
+  .bulk-tools .bulk-row button{padding:6px;font-size:13px}
+  .bulk-row button:nth-last-child(2):nth-child(even){grid-column:1/-1}
+}
 </style>

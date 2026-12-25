@@ -201,8 +201,10 @@ onUnmounted(()=>clearTimeout(timer))
 </div>
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 <article v-for="row in data.rows" :key="row.id" class="learning-card flex flex-col items-start gap-2">
-<input v-if="!student" type="checkbox" class="size-5 accent-blue-800" :aria-label="'Pilih '+row.title" :checked="bulk?.has(row.id)" @change="bulk.toggle(row,$event.target.checked)">
+<div class="reference-heading" :class="{ selectable: !student }">
 <small class="font-bold text-blue-800">{{row.subject}} · {{row.category}} {{student?'':' · '+states[row.status]}} {{row.reports?' · Ada laporan':''}}</small>
+<BulkCheck v-if="!student" :label="row.title" :checked="bulk?.has(row.id)" @toggle="bulk.toggle(row,$event)" />
+</div>
 <h2>{{row.title}}</h2>
 <p v-if="row.notation" class="rounded-lg bg-amber-100 px-3 py-2 font-serif text-xl"><RichText :text="row.notation" math/></p>
 <p class="mb-2 line-clamp-3">{{row.meaning}}</p>
@@ -213,6 +215,22 @@ onUnmounted(()=>clearTimeout(timer))
 </template>
 </template>
 <style scoped>
+.reference-heading.selectable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  width: 100%;
+  align-items: start;
+  gap: 16px;
+  line-height: 24px;
+}
+.results article:has(.selectable) {
+  overflow-wrap: anywhere;
+}
+.results article:has(.selectable input:checked) {
+  border-color: #184bb5;
+  box-shadow: inset 0 0 0 1px #184bb5;
+  background: #edf5ff;
+}
 @media(prefers-reduced-motion:no-preference){
 .results{animation:appear .2s ease-out}
 @keyframes appear{from{opacity:.5;transform:translateY(4px)}}

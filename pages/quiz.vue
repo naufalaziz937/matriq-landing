@@ -792,7 +792,7 @@ onBeforeRouteLeave((to) => {
         </p>
         <div class="shelf" :class="{ staff: !student }">
           <article v-for="p in rows" :key="p.id" class="panel">
-            <input v-if="!student" type="checkbox" class="size-5 accent-blue-800" :aria-label="'Pilih '+p.title" :checked="bulk?.has(p.id)" @change="bulk.toggle(p,$event.target.checked)">
+            <BulkCheck v-if="!student" :label="p.title" :checked="bulk?.has(p.id)" @toggle="bulk.toggle(p,$event)" />
             <b class="subject">{{ code(p) }}</b>
             <div>
               <h2>{{ p.title }}</h2>
@@ -1192,7 +1192,15 @@ onBeforeRouteLeave((to) => {
   padding: 9px 6px;
 }
 .kilat .staff article {
-  padding-block: 9px;
+  grid-template-columns: 20px 56px minmax(0, 1fr) minmax(140px, 20%) auto;
+  gap: 16px;
+  padding: 14px 16px;
+}
+.kilat .staff article:has(input:checked) {
+  background: #edf5ff;
+}
+.kilat .staff article > button {
+  white-space: nowrap;
 }
 .kilat .staff h2 {
   font-size: 16px;
@@ -1224,6 +1232,16 @@ onBeforeRouteLeave((to) => {
     justify-content: start;
     padding-right: 42px;
   }
+  .kilat .staff article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "code check" "title title" "stats studio";
+    gap: 12px;
+  }
+  .kilat .staff .bulk-check { grid-area: check; justify-self: end; }
+  .kilat .staff .subject { grid-area: code; }
+  .kilat .staff article > div:first-of-type { grid-area: title; }
+  .kilat .staff article > div:last-of-type { grid-area: stats; }
+  .kilat .staff article > button { grid-area: studio; }
 }
 @media(max-width:1023px){
  .kilat{padding-bottom:100px}
