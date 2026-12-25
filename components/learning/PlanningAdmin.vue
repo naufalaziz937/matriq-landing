@@ -106,7 +106,7 @@ async function apply(row) {
         </button>
         <label
           >Impor Excel
-          <AppFileField
+          <AppFileField :busy="busy" @clear="preview = null"
             accept=".xlsx"
             :disabled="busy"
             @change="

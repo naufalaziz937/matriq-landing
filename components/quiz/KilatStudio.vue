@@ -405,7 +405,7 @@ const demoCard = computed(() => ({
           </p>
           <label>Pembahasan<textarea v-model="current.why" /></label>
           <label
-            >Ilustrasi Cloudinary<AppFileField
+            >Ilustrasi Cloudinary<AppFileField :busy="busy" :key="index"
               accept="image/png,image/jpeg,image/webp"
               @change="upload" /></label
           ><button v-if="current.media" @click="current.media = ''">

@@ -37,13 +37,10 @@ async function upload(e) {
 </script>
 <template>
   <div class="stack">
-    <label class="field"
-      >{{ label }} · PNG, JPG atau WebP hingga 5 MB<input
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        :disabled="uploading"
-        @change="upload"
-    /></label>
+    <div class="field">{{ label }} · PNG, JPG atau WebP hingga 5 MB
+      <AppFileField :key="url" :label="'Pilih ' + label.toLowerCase()" accept="image/png,image/jpeg,image/webp"
+        :busy="uploading" @change="upload" @clear="error = ''" />
+    </div>
     <div v-if="url" class="line">
       <img :src="url" alt="Pratinjau" class="h-20 w-36 rounded-lg object-cover" /><button
         type="button"

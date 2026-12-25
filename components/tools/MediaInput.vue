@@ -20,4 +20,4 @@ async function upload(e){
  finally{busy.value=false;emit('busy',false);e.target.value=''}
 }
 </script>
-<template><label>{{label}} · maks. 4 MB<AppFileField :disabled="busy" :multiple="multiple" :accept="video?'video/mp4':'image/png,image/jpeg,image/webp'" @change="upload"/><progress v-if="busy"/><span v-if="error" role="alert">{{error}}</span></label></template>
+<template><label>{{label}} · maks. 4 MB<AppFileField :busy="busy" :multiple="multiple" :accept="video?'video/mp4':'image/png,image/jpeg,image/webp'" @change="upload"/><span v-if="error" role="alert">{{error}}</span></label></template>
