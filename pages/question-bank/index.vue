@@ -48,7 +48,7 @@ const startRow = computed(() => bank.pagination.total ? (bank.pagination.page - 
 const endRow = computed(() => Math.min(bank.pagination.page * bank.pagination.limit, bank.pagination.total));
 const pageIds = computed(() => bank.questions.map(questionId).map(Number).filter(Number.isSafeInteger));
 const pageSelected = computed(() => pageIds.value.length > 0 && pageIds.value.every(id => selectedIds.value.has(id)));
-const selectedCount = computed(() => selectionScope.value === 'page' ? selectedIds.value.size : bank.pagination.total);
+const selectedCount = computed(() => selectionScope.value === 'page' ? selectedIds.value.size : snapshot.value.length);
 const hasFilters = computed(() => Object.values(bank.filters).some(value => String(value).trim()));
 
 function questionId(item: any) { return item.id ?? item.question_id ?? item.soal_id; }
@@ -89,17 +89,65 @@ function detailsPath(item: any, edit = false) {
   return id == null ? '/question-bank' : `/question-bank/${encodeURIComponent(id)}${edit ? '?edit=1' : ''}`;
 }
 async function refresh() { clearSelection(); await Promise.all([bank.fetchQuestions(), bank.fetchSummary()]); }
-function clearSelection() { destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
+let generation=0
+const snapshot=ref<number[]>([])
+function clearSelection() { generation++;snapshot.value=[]; destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
 function changePage(next: number) {
   if (next < 1 || next > bank.pagination.totalPages) return;
   scopeFilter.move(next);
 }
 function toggleOne(id: number, checked: boolean) { const next = new Set(selectedIds.value); checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
 function togglePage(checked: boolean) { const next = new Set(selectedIds.value); for (const id of pageIds.value) checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
-function selectAllMatching() { selectedIds.value = new Set(); selectionScope.value = hasFilters.value ? 'filter' : 'all'; }
-function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
+async function capture(all=false){
+  if(busy.value)return false
+  const ticket=++generation
+  actionBusy.value=true
+  actionError.value=''
+  try{
+    const query={...(all?{}:questionQuery(bank.filters)),selection:'ids'}
+    const result=await bank.request('/admin/questions',{query}) as {data:number[]}
+    if(ticket!==generation)return false
+    if(!result.data.length||(!all&&result.data.length!==bank.pagination.total)){
+      clearSelection()
+      actionError.value='Daftar soal berubah. Periksa kembali pilihanmu.'
+      await bank.fetchQuestions()
+      return false
+    }
+    snapshot.value=result.data
+    return true
+  }catch(e:any){
+    actionError.value=e.data?.message||'Pilihan belum dapat diperiksa.'
+    return false
+  }finally{actionBusy.value=false}
+}
+async function selectAllMatching(){
+  if(!await capture())return
+  selectedIds.value=new Set()
+  selectionScope.value=hasFilters.value?'filter':'all'
+}
+async function exportSelection(){
+  const expected=selectedCount.value
+  const scope=selectionScope.value
+  const ticket=generation
+  if(busy.value||!expected||!await $appDialog.confirm({title:'Ekspor '+expected+' soal?',message:scope==='page'?'Unduh soal yang dicentang sebagai JSON.':'Unduh seluruh pilihan lintas halaman sebagai JSON.',confirmText:'Ekspor'})||generation!==ticket)return
+  actionBusy.value=true
+  try{
+    const selection=scope==='page'?{selection:'ids',ids:[...selectedIds.value]}:
+      scope==='all'?{selection:scope,confirmation:'STATUS',snapshot:snapshot.value}:
+      {selection:scope,filters:questionQuery(bank.filters),snapshot:snapshot.value}
+    const result=await bank.bulkStatus({...selection,action:'export',expected}) as {data:unknown[]}
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)],{type:'application/json'}))
+    a.download='matriq-soal.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }catch{actionError.value=bank.error||'Ekspor gagal.';bank.error=''}
+  finally{actionBusy.value=false}
+}
+async function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
+  if(selection==='all'&&!await capture(true))return
   const resolved = selection || (selectionScope.value === 'page' ? 'ids' : selectionScope.value);
-  const count = resolved === 'ids' ? selectedIds.value.size : bank.pagination.total;
+  const count = resolved === 'ids' ? selectedIds.value.size : snapshot.value.length;
   if (!count) return;
   confirmationText.value = '';
   actionError.value = '';
@@ -119,8 +167,8 @@ async function changeStatus(status:'active'|'draft'|'classify') {
   const action = status==='classify'?'Kelompokkan':status === 'active' ? 'Aktifkan' : 'Nonaktifkan';
   const scope = selectionScope.value;
   const selection = scope === 'page' ? { selection:'ids', ids:[...selectedIds.value] }
-    : scope === 'filter' ? { selection:scope, filters:questionQuery(bank.filters) }
-    : { selection:scope, confirmation:'STATUS' };
+    : scope === 'filter' ? { selection:scope, snapshot:snapshot.value, filters:questionQuery(bank.filters) }
+    : { selection:scope, snapshot:snapshot.value, confirmation:'STATUS' };
   const context = scope === 'filter' ? filterSummary() : scope === 'all' ? 'Seluruh Bank Soal' : 'Soal yang dicentang';
   const note = status==='classify'?`Topik baru ${target?.name}. Status soal tetap.`: status === 'active' ? 'Soal yang belum valid atau masih perlu persetujuan akan dilewati.'
     : 'Soal aktif akan menjadi draf. Riwayat latihan tetap tersimpan.';
@@ -151,7 +199,7 @@ async function confirmBulkDelete() {
   actionBusy.value = true; actionError.value = '';
   try {
     const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: questionQuery(bank.filters) } : { selection: 'all', confirmation: confirmationText.value };
-    const response = await bank.bulkDelete(body) as { data?: { deleted?: number } } | undefined;
+    const response = await bank.bulkDelete({...body,...(body.selection==='ids'?{}:{snapshot:snapshot.value})}) as { data?: { deleted?: number } } | undefined;
     const deleted = Number(response?.data?.deleted || bulkDialog.value.count);
     bulkDialog.value = null; clearSelection();
     await refresh();
@@ -241,6 +289,7 @@ onMounted(async () => {
           <strong class="ml-auto">{{ selectedCount }} soal dipilih</strong>
           <button type="button" class="rounded-xl bg-primary-container px-3 py-2 font-semibold text-white" @click="changeStatus('active')">Aktifkan</button>
           <button type="button" class="rounded-xl bg-soft-orange px-3 py-2 font-semibold text-on-secondary-container" @click="changeStatus('draft')">Nonaktifkan</button>
+          <button type="button" class="rounded-xl bg-pale-blue px-3 py-2 font-semibold text-primary-container" @click="exportSelection">Ekspor pilihan</button>
           <button type="button" class="rounded-xl bg-danger-rose px-3 py-2 font-semibold text-white" @click="openBulkDelete()">Hapus Terpilih</button>
           <button type="button" class="rounded-xl border border-soft-blue px-3 py-2" @click="clearSelection">Batal Pilih</button>
         </template>
