@@ -9,8 +9,9 @@ async function load() {
   if (data.value?.mine) data.value.order = profileConfig(data.value).order
 }
 async function request() {
+  if(busy.value || data.value.pending!=null) return
   const v = await api('request', { code: data.value.code, compact: true }, '/user/social')
-  if (v) notice.value = 'Permintaan dikirim.'
+  if (v) {data.value.pending=true;notice.value='Permintaan dikirim.'}
 }
 onMounted(load)
 </script>
@@ -20,6 +21,8 @@ onMounted(load)
     <ProfileDisplay v-if="data" :data="data">
       <div class="line">
         <NuxtLink v-if="data.mine" class="btn primary" to="/showcase">Edit profil</NuxtLink>
+        <span v-else-if="data.pending===true" role="status">Permintaan terkirim</span>
+        <NuxtLink v-else-if="data.pending===false" to="/friends?tab=incoming">Lihat permintaan</NuxtLink>
         <button v-else-if="role === 2 && !data.friend && data.code" :disabled="busy" @click="request">
           Tambah teman
         </button>
