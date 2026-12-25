@@ -127,8 +127,7 @@ async function proceed(){
         <h2>Pemain {{room.players.length===5?'· Ruang penuh':''}}</h2>
         <TransitionGroup name="roster" tag="ul">
          <li v-for="p in room.players" :key="p.id" class="flex flex-wrap items-center gap-2 border-b py-3">
-           <img v-if="p.avatar" :src="p.avatar" class="size-10 rounded-full object-cover" alt=""/>
-           <b v-else class="initial">{{p.name[0]}}</b>
+           <MatriqAvatar :src="p.avatar" :name="p.name"/>
            <strong class="mr-auto">{{p.name}} {{p.id===room.me?'(kamu)':''}}</strong>
            <span :class="{'text-green-800':p.ready}">{{p.id===room.host?'Host':p.ready?'Siap':'Belum siap'}}</span>
            <button v-if="host&&p.id!==room.me" :disabled="busy" @click="act('kick',{target:p.id})">Keluarkan</button>

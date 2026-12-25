@@ -597,9 +597,6 @@ const adminActivePercentage = computed(() => {
   return Math.round((adminActiveUsers.value / adminTotalUsers.value) * 100);
 });
 
-function adminUserInitial(user: any) {
-  return (user.nama ?? user.name ?? user.email ?? "U").charAt(0).toUpperCase();
-}
 
 function adminRoleLabel(role: number | string) {
   const value = Number(role);
@@ -824,18 +821,7 @@ function adminRoleLabel(role: number | string) {
                 :key="user.user_id ?? user.id"
                 class="flex items-center gap-3 rounded-2xl p-2.5 transition-colors hover:bg-pale-blue"
               >
-                <img
-                  v-if="user.foto_profile"
-                  :src="user.foto_profile"
-                  :alt="user.nama ?? user.email"
-                  class="h-10 w-10 shrink-0 rounded-full object-cover"
-                />
-                <div
-                  v-else
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale-blue font-label-sm text-label-sm font-bold text-primary-container"
-                >
-                  {{ adminUserInitial(user) }}
-                </div>
+                <MatriqAvatar :src="user.foto_profile" :name="user.nama || user.name" />
 
                 <div class="min-w-0 flex-1">
                   <h3

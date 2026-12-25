@@ -48,7 +48,7 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
         <div v-else-if="store.error" class="py-5 text-center text-xs text-red-600">{{ store.error }} <button class="ml-1 font-bold underline" @click="store.fetchNotifications()">Coba Lagi</button></div>
         <div v-else-if="!store.notifications.length" class="py-5 text-center"><p class="text-xs font-bold text-slate-700">Belum ada notifikasi</p><p class="mt-1 text-[11px] text-slate-500">Aktivitas dan pembaruan terbaru akan muncul di sini.</p></div>
         <button v-for="item in store.notifications" :key="item.notification_id" type="button" class="flex w-full gap-2 rounded-xl p-2.5 text-left transition-colors hover:bg-slate-50" :class="item.is_read ? '' : 'bg-blue-50/70'" @click="select(item)">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600"><component :is="icon(item.type)" class="h-4 w-4" /></span>
+          <MatriqAvatar v-if="'author_photo' in item && typeof item.author_photo==='string'" :src="item.author_photo" :size="32"/><span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600"><component :is="icon(item.type)" class="h-4 w-4" /></span>
           <span class="min-w-0 flex-1 text-xs"><span class="flex items-center gap-1 font-bold text-slate-800"><Circle v-if="!item.is_read" class="h-2 w-2 fill-blue-600 text-blue-600" />{{ item.title }}</span><span class="mt-0.5 block text-[11px] leading-snug text-slate-500">{{ item.message }}</span><span class="mt-1 block text-[10px] text-slate-400">{{ timeAgo(item.created_at) }}</span></span>
         </button>
       </div>

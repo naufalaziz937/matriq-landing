@@ -51,7 +51,7 @@ onMounted(async () => {
       <article v-for="(m, i) in data.rows" :key="i" class="row stack">
         <div class="line between">
           <h2>{{ result(m.outcome) }} · {{ m.hits }} vs {{ m.rival }}</h2>
-          <NuxtLink v-if="m.handle" :to="'/profile?opponent=' + m.handle + '#matches'">@{{ m.handle }}</NuxtLink
+          <MatriqAvatar v-if="m.handle" :src="m.photo" :name="m.handle" :size="32" class="mr-2"/><NuxtLink v-if="m.handle" :to="'/profile?opponent=' + m.handle + '#matches'">@{{ m.handle }}</NuxtLink
           ><span v-else>Pemain privat</span>
         </div>
         <p>{{ m.title }} · {{ communityDate(m.ended) }} · Akurasi {{ m.accuracy }}%</p>

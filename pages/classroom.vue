@@ -214,7 +214,7 @@ async function share() {
         </div>
         <div v-for="p in rows" :key="p.uid" class="row line between">
           <div>
-            <strong>{{ p.name }}</strong>
+            <MatriqAvatar :src="p.photo" :name="p.name" class="mr-2"/><strong>{{ p.name }}</strong>
             <p>{{ p.approved ? 'Aktif' : 'Menunggu' }} · {{ communityDate(p.joined) }}</p>
           </div>
           <div class="line" v-if="!info.archived">

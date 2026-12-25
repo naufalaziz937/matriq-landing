@@ -12,6 +12,7 @@ definePageMeta({ layout: 'default' });
 type UserRow = {
   user_id: number;
   nama: string;
+  foto_profile?: string;
   email: string;
   no_hp: string | null;
   gender: 'L' | 'P' | null;
@@ -237,7 +238,7 @@ onMounted(async () => {
           <thead class="border-b border-slate-100"><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Terdaftar</th><th class="text-right">Aksi</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="user in users" :key="user.user_id" class="hover:bg-slate-50">
-              <td class="px-3 py-4"><div class="flex items-center gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><UserRound class="h-5 w-5" /></div><div class="min-w-0"><p class="font-bold text-slate-900">{{ user.nama }}</p><p class="max-w-[240px] truncate text-xs text-slate-500">{{ user.email }}</p></div></div></td>
+              <td class="px-3 py-4"><div class="flex items-center gap-3"><MatriqAvatar :name="user.nama" :src="user.foto_profile"/><div class="min-w-0"><p class="font-bold text-slate-900">{{ user.nama }}</p><p class="max-w-[240px] truncate text-xs text-slate-500">{{ user.email }}</p></div></div></td>
               <td class="px-3 py-4"><span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"><ShieldCheck class="h-3.5 w-3.5" />{{ getRoleLabel(user.role) }}</span></td>
               <td class="px-3 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" :class="user.is_activate ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">{{ user.is_activate ? 'Aktif' : 'Belum Aktif' }}</span></td>
               <td class="px-3 py-4 text-xs font-medium text-slate-500">{{ formatDate(user.created_at) }}</td>

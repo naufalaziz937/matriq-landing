@@ -13,7 +13,7 @@ const text=(q,v)=>v&&q.question_type&&q.question_type!=="multiple_choice"?descri
     <h2 class="flex items-center gap-2"><Trophy color="#b55704"/> Hasil pertandingan</h2>
     <div class="podium" aria-label="Podium">
       <div v-for="p in order.filter(x=>x.place<=3)" :key="p.id" :data-rank="p.place">
-        <img v-if="p.avatar" :src="p.avatar" alt="" width="40" height="40"/>
+        <MatriqAvatar :src="p.avatar" :name="p.name" :size="40"/>
         <b>{{p.name}}</b><span>{{p.hits}} benar</span><strong>{{p.place}}</strong>
       </div>
     </div>
@@ -22,7 +22,7 @@ const text=(q,v)=>v&&q.question_type&&q.question_type!=="multiple_choice"?descri
     <div class="mt-4 divide-y">
       <article v-for="p in order" :key="p.id" class="py-3" :class="{'bg-blue-50':p.id===room.me}">
         <div class="flex items-center gap-2"><strong>#{{p.place}}</strong>
-          <img v-if="p.avatar" :src="p.avatar" width="28" height="28" alt=""/>
+          <MatriqAvatar :src="p.avatar" :name="p.name" :size="28"/>
           <b>{{p.name}} {{p.id===room.me?'(kamu)':''}}</b>
           <span v-if="p.left">Keluar</span>
         </div>

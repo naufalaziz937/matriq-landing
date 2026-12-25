@@ -132,27 +132,7 @@
                     <div
                       class="w-16 h-16 rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center flex-shrink-0"
                     >
-                      <img
-                        v-if="photoPreview"
-                        :src="photoPreview"
-                        alt="Preview foto profil"
-                        class="w-full h-full object-cover"
-                      />
-
-                      <svg
-                        v-else
-                        class="w-7 h-7 text-slate-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="1.8"
-                          d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 19h10a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                        />
-                      </svg>
+                      <MatriqAvatar :size="62" :src="photoPreview || account.user?.foto_profile" :name="account.user?.nama" />
                     </div>
 
                     <div class="min-w-0 flex-1">
@@ -574,60 +554,14 @@ const form = reactive({
 // FOTO PROFILE
 // ======================================================
 
-const photoInput = ref(null);
-const { $appDialog } = useNuxtApp();
-
-const photoPreview = ref("");
-
-async function handlePhotoChange(event) {
-  const file = event.target.files?.[0];
-
-  if (!file) {
-    return;
-  }
-
-  const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-  if (!allowedTypes.includes(file.type)) {
-    await $appDialog.alert({ type: 'warning', title: 'Format foto tidak didukung', message: 'Pilih foto berformat JPG, JPEG, PNG, atau WEBP.' });
-
-    event.target.value = "";
-
-    return;
-  }
-
-  const maxSize = 5 * 1024 * 1024;
-
-  if (file.size > maxSize) {
-    await $appDialog.alert({ type: 'warning', title: 'Ukuran foto terlalu besar', message: 'Ukuran foto maksimal 5 MB.' });
-
-    event.target.value = "";
-
-    return;
-  }
-
-  form.foto_profile = file;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = URL.createObjectURL(file);
-}
-
-function removePhoto() {
-  form.foto_profile = null;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = "";
-
-  if (photoInput.value) {
-    photoInput.value.value = "";
-  }
-}
+import { useAuthStore } from '~/stores/api/auth'
+const account = useAuthStore()
+const { $appDialog } = useNuxtApp()
+const photoPreview = ref('')
+watch(() => form.foto_profile, file => {
+  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
+  photoPreview.value = file instanceof Blob ? URL.createObjectURL(file) : ''
+})
 
 // ======================================================
 // PROVINSI CHANGE

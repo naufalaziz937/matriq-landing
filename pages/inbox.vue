@@ -73,7 +73,7 @@ onMounted(() => load())
     <section v-if="rows.length" class="sheet">
       <article v-for="n in rows" :key="n.notification_id" class="row stack">
         <div class="line">
-          <component :is="icons[n.icon] || Bell" :size="20" /><strong v-if="!n.is_read" class="text-blue-800"
+          <MatriqAvatar v-if="n.author_photo" :src="n.author_photo" :size="36"/><component v-else :is="icons[n.icon] || Bell" :size="20" /><strong v-if="!n.is_read" class="text-blue-800"
             >Baru</strong
           ><small>{{ n.category }} · {{ n.priority }} · {{ communityDate(n.created_at) }}</small>
         </div>

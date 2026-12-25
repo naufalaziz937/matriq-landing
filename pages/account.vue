@@ -18,7 +18,6 @@ const { user, studentProfile, target, tutorProfile, summary, performance, recent
 const role = computed(() => Number(store.profileData?.role));
 const roleLabel = computed(() => getRoleLabel(role.value));
 const sunburst = useState('sunburst', () => true)
-const initials = computed(() => (user.value?.nama || '?').split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase());
 const editing = ref('');
 const success = ref('');
 const formError = ref('');
@@ -123,7 +122,7 @@ const adminStats = computed(() => [
       <section class="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
         <div class="h-24 bg-gradient-to-r from-blue-100 via-slate-50 to-amber-100 sm:h-28" />
         <div class="flex flex-wrap items-end gap-4 px-5 pb-5 sm:px-6">
-          <div class="relative -mt-11 h-24 w-24 shrink-0 rounded-2xl border-4 border-white bg-blue-600 shadow-md"><img v-if="user.foto_profile" :src="user.foto_profile" :alt="`Foto profil ${user.nama}`" class="h-full w-full rounded-xl object-cover" /><div v-else class="flex h-full w-full items-center justify-center text-3xl font-extrabold text-white">{{ initials }}</div><button type="button" class="absolute -bottom-2 -right-2 rounded-xl border border-blue-100 bg-white p-2 text-blue-600 shadow-sm" v-if="profileEditable" aria-label="Ganti foto profil" @click="photoInput?.click()"><Camera class="h-4 w-4" /></button><input ref="photoInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="photoSelected" /></div>
+          <div class="relative -mt-11 h-24 w-24 shrink-0 rounded-full border-4 border-white shadow-md"><MatriqAvatar :src="user.foto_profile" :name="user.nama" :size="88" /><button type="button" class="absolute -bottom-2 -right-2 rounded-xl border border-blue-100 bg-white p-2 text-blue-600 shadow-sm" v-if="profileEditable" aria-label="Ganti foto profil" @click="photoInput?.click()"><Camera class="h-4 w-4" /></button><input ref="photoInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="photoSelected" /></div>
           <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="break-words text-xl font-bold text-slate-900">{{ user.nama }}</h2><span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{{ roleLabel }}</span></div><p class="mt-1 break-all text-sm text-slate-500">{{ user.email }}</p><p class="mt-1 text-xs text-slate-400">Bergabung sejak {{ date(user.created_at) }}</p></div>
           <button class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700" v-if="profileEditable" @click="begin('common')"><Pencil class="h-4 w-4" /> Edit Profil</button>
         </div>
