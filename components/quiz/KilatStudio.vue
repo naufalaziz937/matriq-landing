@@ -264,13 +264,13 @@ const demoCard = computed(() => ({
       </div>
       <div class="actions">
         <label
-          ><input type="checkbox" v-model="spec.flex" /> Bebas jumlah
+          ><MatriqSwitch v-model="spec.flex" /> Bebas jumlah
           kartu</label
         ><label
-          ><input type="checkbox" v-model="spec.shuffle" /> Acak kartu dan
+          ><MatriqSwitch v-model="spec.shuffle" /> Acak kartu dan
           pilihan</label
         ><label
-          ><input type="checkbox" v-model="spec.delayed" /> Pembahasan Speed di
+          ><MatriqSwitch v-model="spec.delayed" /> Pembahasan Speed di
           akhir</label
         >
       </div>

@@ -49,7 +49,7 @@ onMounted(() => load())
       <p class="my-4">Pilih kategori yang ingin dibisukan.</p>
       <div class="fields">
         <label v-for="c in communityCategories" :key="c"
-          ><input v-model="muted" type="checkbox" :value="c" /> {{ c }}</label
+          ><MatriqSwitch :checked="muted.includes(c)" @change="muted=muted.includes(c)?muted.filter(x=>x!==c):[...muted,c]" /> {{ c }}</label
         >
       </div>
       <button class="primary mt-4" :disabled="busy" @click="load(0, 'preferences', { muted })">
@@ -61,7 +61,7 @@ onMounted(() => load())
         <option value="">Semua kategori</option>
         <option v-for="c in communityCategories">{{ c }}</option>
       </select>
-      <label><input v-model="unread" type="checkbox" @change="load()" /> Belum dibaca</label>
+      <label><MatriqSwitch v-model="unread" @change="load()" /> Belum dibaca</label>
     </div>
     <CommunityState
       :busy="busy" :ready="!!rows.length" :paging="paging"

@@ -294,8 +294,7 @@ const statusLabels = { api:'API', database:'Database', cloudinary:'Cloudinary', 
             <p v-if="field.type !== 'upload'" :id="'hint-' + field.key" class="mt-1 mb-2 text-xs text-slate-600">{{ field.help }}</p>
             <BrandingUpload v-if="field.type === 'upload'" :kind="field.key" :label="field.label" :current="values[field.key]" :file="files[field.key]" @choose="file => setImage(field.key,file)" @reset="setImage(field.key,null)" />
             <label v-else-if="field.type === 'boolean'" class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
-              <input :id="'preview-' + field.key" :checked="values[field.key]" :aria-describedby="'hint-' + field.key" role="switch" type="checkbox" class="peer sr-only" @change="setValue(field, $event)">
-              <span aria-hidden="true" class="relative h-6 w-11 rounded-full bg-slate-400 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-blue-700 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-700 peer-focus-visible:ring-offset-2" />
+              <MatriqSwitch :id="'preview-' + field.key" :checked="values[field.key]" :aria-describedby="'hint-' + field.key" @change="setValue(field, $event)" />
               {{ values[field.key] ? 'Aktif' : 'Nonaktif' }}
             </label>
             <select v-else-if="field.type === 'select'" :id="'preview-' + field.key" v-app-select v-model="values[field.key]" :aria-describedby="'hint-' + field.key" :class="input" @change="touched.add(tab)">

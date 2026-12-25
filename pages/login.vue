@@ -290,12 +290,9 @@ async function handleForgotPassword() {
           <!-- Remember Me Checkbox -->
           <div class="flex items-center pt-0.5">
             <label class="flex min-h-10 cursor-pointer select-none items-center gap-2">
-              <input
+              <MatriqSwitch
                 id="rememberMe"
-                v-model="remember"
-                type="checkbox"
-                class="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 transition"
-              />
+                v-model="remember" />
               <span
                 class="text-xs font-medium text-slate-600 hover:text-slate-800"
                 >Ingat saya</span

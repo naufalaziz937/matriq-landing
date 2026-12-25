@@ -68,7 +68,7 @@
           <hr class="my-1">
           <NuxtLink to="/account"><Settings :size="18" /> Pengaturan</NuxtLink>
           <label v-if="role === 2" class="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-xs font-semibold">
-            <input type="checkbox" v-model="shortcuts"> Pintasan kuis dan latihan
+            <MatriqSwitch v-model="shortcuts" /> Pintasan kuis dan latihan
           </label>
           <p class="px-3 pb-1 pt-2 text-xs font-bold">Tema</p>
           <ThemeSelector />

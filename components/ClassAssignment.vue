@@ -95,9 +95,9 @@ async function save() {
         >Durasi (menit)<input v-model.number="form.minutes" type="number" min="1" max="720" required
       /></label>
     </div>
-    <label><input v-model="form.late" type="checkbox" /> Terima pengumpulan terlambat</label>
-    <label><input v-model="form.show_key" type="checkbox" /> Tampilkan kunci setelah pengumpulan</label>
-    <label><input v-model="form.show_why" type="checkbox" /> Tampilkan pembahasan setelah pengumpulan</label>
+    <label><MatriqSwitch v-model="form.late" /> Terima pengumpulan terlambat</label>
+    <label><MatriqSwitch v-model="form.show_key" /> Tampilkan kunci setelah pengumpulan</label>
+    <label><MatriqSwitch v-model="form.show_why" /> Tampilkan pembahasan setelah pengumpulan</label>
     <CommunityState ready :busy="busy" :error="error" />
     <div>
       <button

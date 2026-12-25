@@ -127,7 +127,7 @@ async function share() {
       <label class="field">Nama kelas<input v-model.trim="editor.name" required maxlength="100" /></label>
       <label class="field">Deskripsi<textarea v-model="editor.description" maxlength="1500" /></label>
       <CommunityImage v-model="editor.image" v-model:uploading="uploading" label="Gambar kelas" />
-      <label><input v-model="editor.approval" type="checkbox" /> Tutor menyetujui setiap siswa baru</label>
+      <label><MatriqSwitch v-model="editor.approval" /> Tutor menyetujui setiap siswa baru</label>
       <div class="line">
         <button class="primary" :disabled="busy || uploading">Simpan kelas</button
         ><button type="button" @click="editor = null">Batal</button>

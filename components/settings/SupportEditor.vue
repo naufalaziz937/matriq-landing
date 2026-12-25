@@ -242,7 +242,7 @@ function applyFaq(action,rows){
         </header>
         <template v-if="key === 'channels'">
           <label class="check"
-            ><input type="checkbox" v-model="c.enabled" />Aktif</label
+            ><MatriqSwitch v-model="c.enabled" />Aktif</label
           >
           <div class="pair">
             <label
@@ -318,7 +318,7 @@ function applyFaq(action,rows){
         </template>
         <template v-else>
           <label class="check"
-            ><input type="checkbox" v-model="c.published" />Terbitkan</label
+            ><MatriqSwitch v-model="c.published" />Terbitkan</label
           >
           <div class="roles">
             <label

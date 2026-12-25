@@ -76,7 +76,7 @@ onMounted(async()=>{
     <header><h2>Kartu Wrapped</h2><button aria-label="Tutup pratinjau" @click="dialog.close()"><X/></button></header>
     <label v-if="options.length>1">Ilustrasi<select v-app-select v-model="hero" class="block w-full rounded-lg border border-blue-200 p-2"><option v-for="option in options" :key="option.key" :value="option">{{option.label}}</option></select></label>
     <label>Ukuran gambar<select v-app-select v-model="ratio" aria-label="Ukuran gambar"><option value="story">Instagram Story · 9:16</option><option value="tiktok">TikTok · 9:16</option><option value="feed">Instagram Feed · 4:5</option><option value="square">Persegi · 1:1</option></select></label>
-    <label><input type="checkbox" v-model="name"> Sertakan nama</label>
+    <label><MatriqSwitch v-model="name" /> Sertakan nama</label>
     <details><summary>Pilih hingga empat statistik</summary>
     <label v-for="m in metrics.filter(x=>x.key!==hero.key&&!['personality','reveal'].includes(x.key))" :key="m.key"><input v-model="chosen" type="checkbox" :value="m.key" :disabled="chosen.length>=4&&!chosen.includes(m.key)"> {{m.label}}</label></details>
     <p v-if="error" role="alert">{{error}}</p>

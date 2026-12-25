@@ -60,10 +60,10 @@ onMounted(()=>load())
 <template v-if="x.banner.destination==='wrapped'">
 <fieldset class="grid grid-cols-2 gap-2"><legend class="font-bold">Statistik</legend>
 <label class="!flex items-center" v-for="(label,k) in labels" :key="k"><input v-model="x.scenes" :value="k" type="checkbox">{{label}}</label></fieldset>
-<label class="!flex"><input type="checkbox" v-model="x.celebrate">Konfeti pada penutup</label>
+<label class="!flex"><MatriqSwitch v-model="x.celebrate" />Konfeti pada penutup</label>
 </template>
 <label v-if="!x.enabled">Status<select v-app-select v-model="x.banner.inactive"><option :value="false">Draf</option><option :value="true">Nonaktif</option></select></label>
-<label class="!flex"><input type="checkbox" v-model="x.enabled" @change="x.banner.inactive=false">Tayangkan sesuai jadwal</label>
+<label class="!flex"><MatriqSwitch v-model="x.enabled" @change="x.banner.inactive=false" />Tayangkan sesuai jadwal</label>
 <div class="actions"><button class="primary" :disabled="busy||!!uploading||(x.banner.destination==='wrapped'&&!x.scenes.length)">Simpan kampanye</button><button type="button" :disabled="!!uploading" @click="x=null">Batal</button></div>
 </form>
 <aside class="min-w-0 space-y-3 lg:sticky lg:top-24">

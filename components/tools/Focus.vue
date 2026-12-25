@@ -59,14 +59,14 @@ onBeforeUnmount(()=>{exit();const root=document.getElementById('__nuxt');if(root
 <fieldset v-if="!c.active" class="space-y-3 text-left">
 <div class="actions justify-center"><button v-for="n in [15,25,50]" :key="n" :class="{sun:p.minutes===n}" @click="p.minutes=n;p.short=n===50?10:5">{{n}} menit</button></div>
 <label>Mode fokus<select v-app-select v-model="p.strict"><option :value="false">Normal</option><option :value="true">Fokus ketat</option></select></label>
-<label v-if="p.strict" class="!flex"><input type="checkbox" v-model="p.pauseOnLeave">Jeda saat pindah tab atau keluar layar penuh</label>
+<label v-if="p.strict" class="!flex"><MatriqSwitch v-model="p.pauseOnLeave" />Jeda saat pindah tab atau keluar layar penuh</label>
 <div class="grid grid-cols-2 gap-2"><label>Jeda pendek<input type="number" min="1" max="120" v-model.number="p.short"></label><label>Jeda panjang<input type="number" min="1" max="120" v-model.number="p.long"></label></div>
 <label>Durasi sendiri (menit)<input v-model.number="p.minutes" type="number" min="1" max="120"></label>
 <label>Kegiatan<select v-app-select v-model="p.activity"><option v-for="a in ['Latihan Soal','Quiz Kilat','Bank Rumus','Kamus UTBK','Baca materi','Review kesalahan']" :key="a">{{a}}</option></select></label>
 </fieldset>
-<label class="!flex items-center text-left"><input v-model="p.auto" type="checkbox">Mulai otomatis setelah jeda sampai target tercapai</label>
+<label class="!flex items-center text-left"><MatriqSwitch v-model="p.auto" />Mulai otomatis setelah jeda sampai target tercapai</label>
 <button v-if="c.current" @click="enter">Buka layar fokus</button>
-<label class="!flex"><input type="checkbox" v-model="p.notify" @change="sound">Suara notifikasi perangkat</label>
+<label class="!flex"><MatriqSwitch v-model="p.notify" @change="sound" />Suara notifikasi perangkat</label>
 <p role="status">{{permission}}</p>
 <p class="text-sm">Jeda panjang setiap empat sesi. Biarkan Matriq terbuka untuk mulai otomatis.</p>
 </section>

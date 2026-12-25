@@ -52,8 +52,8 @@ function updateBadges(action,rows){
     <template v-else-if="data && scope==='admin'">
       <h2 class="text-lg font-black">Tantangan dan XP</h2>
       <fieldset :disabled="busy">
-        <label><input type="checkbox" v-model="data.settings.enabled" /> Aktifkan tantangan dan XP</label>
-        <label><input type="checkbox" v-model="data.settings.friends" /> Izinkan belajar bersama teman</label>
+        <label><MatriqSwitch v-model="data.settings.enabled" /> Aktifkan tantangan dan XP</label>
+        <label><MatriqSwitch v-model="data.settings.friends" /> Izinkan belajar bersama teman</label>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="(label,k) in fields" :key="k">{{ label }}<input type="number" v-model.number="data.settings[k]" /></label>
         </div>
@@ -66,7 +66,7 @@ function updateBadges(action,rows){
             <p>{{ badge.detail }}</p>
             <label>Nama<input v-model.trim="badge.name" /></label>
             <label>XP untuk perolehan baru<input type="number" v-model.number="badge.xp" /></label>
-            <label><input type="checkbox" v-model="badge.active" /> Tampilkan pencapaian</label>
+            <label><MatriqSwitch v-model="badge.active" /> Tampilkan pencapaian</label>
             <button type="button" class="learning-action" @click="send('badge',badge)">Simpan pencapaian</button>
           </div>
         </template>
