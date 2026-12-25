@@ -12,37 +12,7 @@
       <Menu class="h-5 w-5" />
     </button>
 
-    <!-- Search Input Container -->
-    <div class="relative order-3 w-full lg:order-none lg:max-w-md lg:flex-1">
-      <span
-        class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"
-      >
-        <Search class="w-4 h-4" />
-      </span>
-      <input
-        ref="searchInput"
-        role="searchbox"
-        v-model="searchQuery"
-        @keydown.enter="openFirstMatch"
-        @input="menuSearch=true; $emit('search', searchQuery)"
-        class="w-full min-h-11 pl-11 pr-11 py-2 bg-white border border-slate-500 rounded-lg text-base text-slate-800 placeholder-slate-600 focus:ring-2 focus:ring-blue-700"
-        aria-label="Cari soal atau topik"
-        placeholder="Cari soal atau topik..."
-        type="text"
-      />
-      <button
-        v-if="searchQuery"
-        @click="clearSearch"
-        aria-label="Hapus pencarian"
-        class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
-      >
-        <X class="w-4 h-4" />
-      </button>
-      <FlyoutPanel v-if="role!==1 && searchQuery.trim()" v-model="menuSearch" :anchor="searchInput" :width="0" search label="Hasil pencarian menu" class="mq-quick-search">
-        <NuxtLink v-for="item in matches" :key="item.path" :to="item.path" class="block rounded-lg px-3 py-3 hover:bg-blue-50" @click="clearSearch">{{ item.label }}</NuxtLink>
-        <p v-if="!matches.length" class="p-3 text-slate-600">Menu tidak ditemukan.</p>
-      </FlyoutPanel>
-    </div>
+    <GlobalSearch @search="emit('search',$event)" :compact="route.path==='/friends'" />
 
     <!-- Right Header Actions (AI Parser, Notification & Profile) -->
     <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-4">
@@ -74,19 +44,7 @@
           :aria-expanded="showProfileMenu"
           aria-label="Buka menu profil"
         >
-          <div
-            class="w-10 h-10 rounded-full bg-sky-300 text-blue-900 font-bold flex items-center justify-center text-base shadow-sm ring-2 ring-white group-hover:ring-blue-400 transition-all overflow-hidden"
-          >
-            <img
-              v-if="profilePhoto && !avatarLoadFailed"
-              :src="profilePhoto"
-                width="40" height="40" decoding="async"
-              :alt="`Foto profil ${displayName}`"
-              class="w-full h-full object-cover"
-              @error="avatarLoadFailed = true"
-            />
-            <span v-else>{{ avatarInitial }}</span>
-          </div>
+          <MatriqAvatar :src="currentUser?.foto_profile" :name="displayName" />
           <div class="text-left hidden sm:block">
             <h4
               class="text-sm font-bold text-slate-800 leading-tight group-hover:text-blue-600 transition-colors"
@@ -129,7 +87,6 @@ const profileButton = ref<HTMLButtonElement>()
 const shortcuts=useState('study-keys', () => true)
 import { computed, onMounted, ref, watch } from "vue";
 import {
-  Search,
   X,
   Flame,
   GraduationCap, UserSearch, Settings,
@@ -141,7 +98,7 @@ import {
 } from "lucide-vue-next";
 import { useAuthStore } from "~/stores/api/auth";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
-import { canAccessPage, getRoleLabel, getMenuByRole } from "~/utils/roles";
+import { canAccessPage, getRoleLabel } from "~/utils/roles";
 import NotificationPopover from "~/components/layout/NotificationPopover.vue";
 
 const props = defineProps<{
@@ -167,63 +124,30 @@ const emit = defineEmits<{
   (e: "toggle-sidebar"): void;
 }>();
 
-const searchQuery = defineModel<string>('searchQuery', { default: '' });
 const route = useRoute();
 watch(() => route.fullPath, () => {
   showProfileMenu.value = false;
 });
 const showProfileMenu = ref(false);
-const avatarLoadFailed = ref(false);
 
 const currentUser = computed(() => authStore.user || props.user);
-const profilePhoto = computed(() => {
-  const url = currentUser.value?.foto_profile || "";
-  // Only transform original versioned uploads. Leave signed URLs intact.
-  return url.replace(
-    /^(https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/)(?=v\d+\/[^?#]+$)/,
-    "$1c_fit,w_120,h_120,f_auto,q_auto/",
-  );
-});
 const displayName = computed(
   () => currentUser.value?.nama || currentUser.value?.name || "Pengguna",
 );
 const role = computed(() => Number(currentUser.value?.role));
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
-const menuSearch = ref(false);
-const searchInput = ref<HTMLInputElement>()
-type SearchItem = { path: string; label: string };
-const matches = computed<SearchItem[]>(() => getMenuByRole(role.value).filter(item => item.type !== 'divider').filter(item =>
-  item.path && item.label?.toLowerCase().includes(searchQuery.value.trim().toLowerCase())));
-function openFirstMatch() {
-  if (role.value === 1 || !menuSearch.value || !searchQuery.value.trim() || !matches.value[0]?.path) return;
-  navigateTo(matches.value[0].path);
-  clearSearch();
-}
 const dashboardStore = useUserDashboardStore();
 const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0));
 const displayRole = computed(() => getRoleLabel(role.value));
 const displayClass = computed(() => currentUser.value?.profile?.kelas || currentUser.value?.class_level || "");
 const profileSubtitle = computed(() => role.value === 2 && displayClass.value ? `${displayRole.value} · ${displayClass.value}` : displayRole.value);
-const avatarInitial = computed(
-  () =>
-    currentUser.value?.avatar_initial ||
-    displayName.value.charAt(0).toUpperCase(),
-);
-
-function clearSearch() {
-  searchQuery.value = "";
-  emit("search", "");
-}
-
 async function handleLogout() {
   if (authStore.loggingOut) return;
   showProfileMenu.value = false;
   await authStore.logout();
 }
 
-watch(profilePhoto, () => {
-  avatarLoadFailed.value = false;
-});
+
 
 onMounted(async () => {
   await authStore.restoreAuth();

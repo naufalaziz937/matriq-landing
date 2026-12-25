@@ -60,7 +60,6 @@ async function openAiParser() {
     <div class="flex min-h-screen min-w-0 flex-col lg:ml-[260px]">
       <TopNavbar
         v-if="navigationReady"
-        v-model:search-query="searchQuery"
         :user="currentUser"
         @search="handleSearch"
         @open-ai-parser="openAiParser"
