@@ -1,0 +1,134 @@
+<script setup>
+definePageMeta({ layout: 'personal' })
+import { profileLabels, profileConfig } from '~/utils/showcase'
+const { api, error, notice, busy, role } = useCommunity('/showcase')
+const data = ref(),
+  handle = ref(''),
+  config = ref(),
+  viewer = ref('public')
+const uploading = ref(false)
+const fixed = ['name','photo','cover','bio']
+async function load() {
+  const d = await api('own')
+  if (d) {
+    data.value = d
+    handle.value = d.handle
+    config.value = profileConfig(d)
+    config.value.order = [...fixed, ...config.value.order.filter(k=>!fixed.includes(k))]
+  }
+}
+async function save() {
+  const d = await api('save', { handle: handle.value, config: config.value })
+  if (d) {
+    data.value = d
+    handle.value = d.handle
+    notice.value = 'Profil disimpan.'
+  }
+}
+function move(i, n) {
+  const a = config.value.order
+  a.splice(i + n, 0, ...a.splice(i, 1))
+}
+const preview = computed(() => {
+  const c = config.value,
+    v = { ...data.value.values, name: c.name, bio: c.bio, cover: c.cover }
+  for (const k of ['badges', 'achievements']) v[k] = data.value.earned.filter((x) => c[k].includes(x.id))
+  for (const k of c.order) if (c.visibility[k] !== 'public' && c.visibility[k] !== viewer.value) delete v[k]
+  return { values: v, handle: handle.value, order: c.order }
+})
+onMounted(load)
+</script>
+<template>
+  <div class="mq stack">
+    <div class="line between">
+      <h1>Edit profil</h1>
+      <NuxtLink to="/account">Ganti foto, PTN dan prodi</NuxtLink>
+    </div>
+    <CommunityState shape="profile" :ready="!!data" :busy="busy" :error="error" :notice="notice" @retry="load" />
+    <form v-if="config" class="stack" @submit.prevent="save">
+      <div class="sheet stack">
+        <div class="fields">
+          <label class="field"
+            >Username<input
+              v-model.trim="handle"
+              required
+              minlength="3"
+              maxlength="24"
+              pattern="[a-zA-Z][a-zA-Z0-9_]{2,23}"
+          /></label>
+          <label class="field">Nama tampilan<input v-model.trim="config.name" maxlength="60" /></label>
+        </div>
+        <label class="field">Bio<textarea v-model.trim="config.bio" maxlength="280" /></label>
+        <CommunityImage v-model="config.cover" v-model:uploading="uploading" label="Gambar sampul" />
+        <p class="muted">
+          Nama pengguna terlihat saat profil dapat dicari. Jangan sertakan kontak pribadi.
+          <NuxtLink v-if="role === 2" to="/friends">Atur pencarian teman</NuxtLink>
+        </p>
+        <label v-if="role !== 2"
+          ><input type="checkbox" v-model="config.listed" /> Izinkan pengguna MatrIQ membuka tautan
+          profil</label
+        >
+      </div>
+      <section class="sheet">
+        <h2>Siapa yang dapat melihatnya?</h2>
+        <div v-for="(k, i) in config.order" :key="k" class="line between row">
+          <strong>{{ profileLabels[k] }}</strong>
+          <div class="line">
+            <select v-app-select
+              v-model="config.visibility[k]"
+              class="!w-auto"
+              :aria-label="'Privasi ' + profileLabels[k]"
+            >
+              <option value="public">Publik</option>
+              <option value="friends">Teman</option>
+              <option value="private">Privat</option>
+            </select>
+            <button
+              v-if="!fixed.includes(k)"
+              type="button"
+              :disabled="i===fixed.length"
+              :aria-label="'Naikkan ' + profileLabels[k]"
+              @click="move(i, -1)"
+            >
+              ↑
+            </button>
+            <button
+              v-if="!fixed.includes(k)"
+              type="button"
+              :disabled="i === config.order.length - 1"
+              :aria-label="'Turunkan ' + profileLabels[k]"
+              @click="move(i, 1)"
+            >
+              ↓
+            </button>
+          </div>
+          <div v-if="['badges', 'achievements'].includes(k)" class="line w-full">
+            <small v-if="!data.earned.length">Belum ada pencapaian terbuka.</small>
+            <label v-for="a in data.earned" :key="a.id"
+              ><input
+                v-model="config[k]"
+                type="checkbox"
+                :value="a.id"
+                :disabled="config[k].length >= 6 && !config[k].includes(a.id)"
+              />
+              {{ a.name }}</label
+            >
+          </div>
+        </div>
+      </section>
+      <div class="line between">
+        <h2>Pratinjau</h2>
+        <select v-app-select v-model="viewer" aria-label="Lihat sebagai" class="!w-auto">
+          <option value="public">Publik</option>
+          <option value="friends">Teman</option>
+        </select>
+      </div>
+      <ProfileDisplay :data="preview" />
+      <div class="line">
+        <button class="primary" :disabled="busy || uploading">Simpan profil</button
+        ><NuxtLink to="/profile">Kembali</NuxtLink>
+      </div>
+      <CommunityState :error="error" :notice="notice" />
+    </form>
+  </div>
+</template>
