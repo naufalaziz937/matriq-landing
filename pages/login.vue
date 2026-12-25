@@ -84,7 +84,7 @@ async function handleLogin() {
       await navigateTo({path:"/play",query:{room:route.query.room}});
     } else if (/^[a-f0-9]{16}$/i.test(String(route.query.join))) {
       await navigateTo({path:"/classroom",query:{join:route.query.join}})
-    } else if (route.query.u && /^[a-z][a-z0-9_]{2,23}$/i.test(String(route.query.u))) {
+    } else if (route.query.u && /^@?[a-z][a-z0-9._]{2,23}$/i.test(String(route.query.u))) {
       await navigateTo({path:"/profile",query:{u:route.query.u}})
     } else await navigateTo("/dashboard");
   } else {

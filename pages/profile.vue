@@ -23,7 +23,7 @@ onMounted(load)
         <button v-else-if="role === 2 && !data.friend && data.code" :disabled="busy" @click="request">
           Tambah teman
         </button>
-        <NuxtLink v-if="data.friend" :to="'/history?u=' + data.handle">Head-to-head</NuxtLink>
+        <NuxtLink v-if="data.friend" :to="'/profile?opponent=' + data.handle + '#matches'">Head-to-head</NuxtLink>
         <button v-if="!data.mine || data.listed" @click="copy('/profile?u=' + data.handle)">
           Salin tautan
         </button>
@@ -37,6 +37,6 @@ onMounted(load)
       Tautan profil masih privat. Aktifkan
       {{ role === 2 ? 'pencarian di halaman Teman' : 'tautan di Edit profil' }} untuk berbagi.
     </p>
-    <NuxtLink v-if="role === 2" to="/friends">Teman dan pengaturan pencarian</NuxtLink>
+    <MatchHistory v-if="data?.mine && role === 2" />
   </div>
 </template>

@@ -7,7 +7,8 @@ const tabs = {
   search: 'Cari',
   blocked: 'Diblokir',
 }
-const filter = ref('friends'),
+const route = useRoute()
+const filter = ref(route.query.tab === 'search' ? 'search' : 'friends'),
   handle = ref(''),
   rows = ref([]),
   page = ref(0),
@@ -19,9 +20,14 @@ const paging = ref(false)
 async function load(n = 0) {
   paging.value = n !== page.value
   const id = ++version
-  if (filter.value === 'search' && handle.value.replace(/^@/, '').length < 2) {
+  if (filter.value === 'search') {
+    error.value = handle.value && !/^@?[a-zA-Z0-9._]{0,24}$/.test(handle.value)
+      ? 'Gunakan huruf, angka, titik atau garis bawah tanpa spasi.' : ''
+  }
+  if (filter.value === 'search' && (error.value || handle.value.replace(/^@/, '').length < 2)) {
     page.value = 0
     rows.value = []
+    paging.value = false
     return
   }
   const data = await api(filter.value === 'search' ? 'search' : 'friends', {
@@ -41,6 +47,7 @@ function tab(k) {
   notice.value = ''
   load()
 }
+watch(() => route.query.tab, value => tab(value === 'search' ? 'search' : 'friends'))
 watch(handle, () => {
   clearTimeout(timer)
   version++
@@ -49,6 +56,7 @@ watch(handle, () => {
 onBeforeUnmount(() => clearTimeout(timer))
 onMounted(async () => {
   me.value = await api('own')
+  open.value = !!me.value?.listed
   await load()
 })
 async function change(op, p) {
@@ -71,7 +79,7 @@ async function change(op, p) {
   <div class="mq stack">
     <div class="line between">
       <h1>Teman</h1>
-      <NuxtLink to="/history">Riwayat pertandingan</NuxtLink>
+      <NuxtLink to="/profile#matches">Riwayat pertandingan</NuxtLink>
     </div>
     <section v-if="me" class="line between sheet">
       <div>
@@ -98,7 +106,7 @@ async function change(op, p) {
     </nav>
     <label v-if="filter === 'search'" class="field"
       >Username<input
-        v-model.trim="handle"
+        v-model="handle"
         type="search"
         placeholder="Ketik minimal dua karakter"
         maxlength="25"
@@ -120,7 +128,7 @@ async function change(op, p) {
         </div>
         <div class="line" v-if="open">
           <template v-if="p.status === 'friends'"
-            ><NuxtLink :to="'/history?u=' + p.handle">Head-to-head</NuxtLink
+            ><NuxtLink :to="'/profile?opponent=' + p.handle + '#matches'">Head-to-head</NuxtLink
             ><NuxtLink class="btn primary" :to="'/play?invite=' + p.handle">Ajak tanding</NuxtLink></template
           >
           <button v-if="!p.status" :disabled="busy" @click="change('request', p)">Tambah teman</button>

@@ -90,7 +90,8 @@ async function run() {
     await visit(s, '/friends')
     await button(s, 'Cari').click()
     await s.locator('.mq input[type=search]').fill('uji')
-    await visit(s, '/history')
+    await visit(s, '/history', '#matches')
+    assert.equal(new URL(s.url()).pathname, '/profile')
     await visit(s, '/inbox')
     await s.setViewportSize({width:320,height:800})
     await visit(s, '/profile', '.mq article')
@@ -129,7 +130,8 @@ async function run() {
     await b.close()
   }
 }
-run().catch((e) => {
+module.exports = { login, visit, base, button, errors }
+if (require.main === module) run().catch((e) => {
   console.error(e)
   process.exitCode = 1
 })

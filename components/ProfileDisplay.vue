@@ -47,7 +47,7 @@ const sections = computed(() =>
           v-for="key in sections"
           :key="key"
           class="border-t py-4" data-reveal="rise"
-          :class="{ 'col-span-2': ['activity', 'badges', 'achievements', 'practice'].includes(key) }"
+          :class="{ 'col-span-2': ['matches', 'activity', 'badges', 'achievements', 'practice'].includes(key) }"
         >
           <dt class="muted">{{ profileLabels[key] }}</dt>
           <dd class="mt-1 font-bold">
@@ -58,7 +58,7 @@ const sections = computed(() =>
               ></template
             >
             <template v-else-if="key === 'matches'"
-              >{{ values.matches.count }} kali · {{ values.matches.wins }} menang</template
+              >{{ values.matches.count }} kali · {{ values.matches.wins }} menang · {{ values.matches.count ? Math.round(1000 * values.matches.wins / values.matches.count) / 10 : 0 }}% kemenangan</template
             >
             <ul v-else-if="key === 'activity'">
               <li v-for="a in values.activity" class="line between py-1">

@@ -34,7 +34,7 @@ const preview = computed(() => {
     v = { ...data.value.values, name: c.name, bio: c.bio, cover: c.cover }
   for (const k of ['badges', 'achievements']) v[k] = data.value.earned.filter((x) => c[k].includes(x.id))
   for (const k of c.order) if (c.visibility[k] !== 'public' && c.visibility[k] !== viewer.value) delete v[k]
-  return { values: v, handle: handle.value, order: c.order }
+  return { values: v, handle: handle.value.replace(/^@/, '').toLowerCase(), order: c.order }
 })
 onMounted(load)
 </script>
@@ -50,19 +50,20 @@ onMounted(load)
         <div class="fields">
           <label class="field"
             >Username<input
-              v-model.trim="handle"
+              v-model="handle"
               required
               minlength="3"
-              maxlength="24"
-              pattern="[a-zA-Z][a-zA-Z0-9_]{2,23}"
-          /></label>
+              maxlength="25"
+              pattern="@?[a-zA-Z][a-zA-Z0-9._]{2,23}"
+              aria-describedby="handle-rule"
+          /><small id="handle-rule">Awali dengan huruf. Gunakan 3–24 huruf, angka, titik atau garis bawah. Awalan @ opsional.</small></label>
           <label class="field">Nama tampilan<input v-model.trim="config.name" maxlength="60" /></label>
         </div>
         <label class="field">Bio<textarea v-model.trim="config.bio" maxlength="280" /></label>
         <CommunityImage v-model="config.cover" v-model:uploading="uploading" label="Gambar sampul" />
         <p class="muted">
           Nama pengguna terlihat saat profil dapat dicari. Jangan sertakan kontak pribadi.
-          <NuxtLink v-if="role === 2" to="/friends">Atur pencarian teman</NuxtLink>
+
         </p>
         <label v-if="role !== 2"
           ><input type="checkbox" v-model="config.listed" /> Izinkan pengguna MatrIQ membuka tautan

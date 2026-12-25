@@ -96,7 +96,7 @@ async function proceed(){
      <section class="learning-card">
        <h2>Buat ruang untuk 2–5 pemain</h2>
        <p v-if="$route.query.invite">Ruang khusus bersama @{{ $route.query.invite }}. Undangan akan dikirim saat ruang dibuat.</p>
-       <NuxtLink class="font-bold text-blue-800 underline" to="/history">Riwayat pertandingan</NuxtLink>
+       <NuxtLink class="font-bold text-blue-800 underline" to="/profile#matches">Riwayat pertandingan</NuxtLink>
        <RoomSetup :materials="catalog.materials" :busy="busy" @save="config=>act('create',{config})"/>
      </section>
     </div>
