@@ -103,7 +103,7 @@ async function run() {
     const admin = await login(b, 'admin', 390)
     await visit(admin, '/duplicates')
     await visit(admin, '/broadcasts')
-    await button(admin, 'Tulis pesan').click()
+    await admin.locator('main').getByRole('button',{name:/^(Tulis pesan|Kirim Notifikasi)$/}).last().click()
     await admin.getByLabel('Judul', { exact: true }).fill('Catatan')
     await admin.getByLabel('Pesan', { exact: true }).fill('Pesan untuk siswa')
     await choose(admin,'Penerima','Peran')
