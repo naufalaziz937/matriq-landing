@@ -1,5 +1,5 @@
 <script setup>
-import { Plus, Search, Check, ShieldCheck } from 'lucide-vue-next'
+import { Search, ShieldCheck } from 'lucide-vue-next'
 const { api, busy, error, notice, copy, role } = useCommunity('/showcase')
 const tabs = {
   friends: 'Teman',
@@ -55,7 +55,8 @@ watch(handle, () => {
   version++
   timer = setTimeout(() => load(), 350)
 })
-onBeforeUnmount(() => clearTimeout(timer))
+const undoPerson=ref(null)
+onBeforeUnmount(()=>{clearTimeout(timer)})
 onMounted(async () => {
   me.value = await api('own')
   open.value = !!me.value?.listed
@@ -63,20 +64,16 @@ onMounted(async () => {
 })
 async function change(op, p) {
   if (busy.value || (op==="request" && p.status)) return
-  if (
-    ['private', 'block'].includes(op) &&
-    !confirm(
-      op === 'block'
-        ? 'Blokir akun ini dan putuskan pertemanan?'
-        : 'Nonaktifkan kode, batalkan permintaan dan keluar dari grup belajar?',
-    )
-  )
-    return
+  if(op==='private'&&!confirm('Nonaktifkan pencarian, batalkan permintaan dan keluar dari grup belajar?'))return
+  const removed=op==='unfriend'
+  undoPerson.value=null
   if (await api(op, { code: p?.code, compact: true }, '/user/social')) {
     if(op==='request'){ p.status='pending';p.outgoing=true }
     if(op==='public'||op==='private') open.value=op==='public'
-    notice.value = op === 'request' ? 'Permintaan dikirim ke @'+p.handle+'.' : op==='accept' ? 'Kamu dan @'+p.handle+' sekarang berteman.' : 'Perubahan disimpan.'
-    await load(page.value)
+    notice.value=removed?'Pertemanan dengan @'+p.handle+' dihapus.':op==='block'?'Pengguna diblokir.':op==='request'?'Permintaan dikirim ke @'+p.handle+'.':op==='accept'?'Kamu dan @'+p.handle+' sekarang berteman.':'Perubahan disimpan.'
+    if(removed)undoPerson.value=p
+    if(op==='undo')notice.value='Pertemanan dipulihkan.'
+    await load(rows.value.length===1&&page.value>0&&filter.value!=='search'?page.value-1:page.value)
   }
 }
 </script>
@@ -84,8 +81,8 @@ async function change(op, p) {
   <div class="mq stack people">
     <div class="line between">
       <h1>Teman</h1>
-      <NuxtLink v-if="role===2" to="/profile#matches">Riwayat pertandingan</NuxtLink>
     </div>
+    <p class="muted">Nama tampilan, username, foto, dan bio kini publik untuk semua profil yang dapat dibuka, termasuk akun lama.</p>
     <details v-if="me && role===2" class="privacy">
       <summary><ShieldCheck :size="18"/> {{open?'Profil dapat dicari':'Pencarian profil nonaktif'}} <span class="ml-auto">Atur</span></summary>
       <div class="stack p-4">
@@ -106,10 +103,11 @@ async function change(op, p) {
       <Search class="absolute left-4 top-3.5" :size="20"/>
       <input v-model="handle" type="search" aria-label="Cari teman" placeholder="Nama atau @username" maxlength="60" class="!pl-12 !h-12"/>
     </label>
+    <FriendToast :message="notice" :undo="!!undoPerson" :busy="busy" @close="notice='';undoPerson=null" @undo="change('undo',undoPerson)"/>
     <CommunityState
       :busy="busy" :ready="!!rows.length" :paging="paging"
       :error="error"
-      :notice="notice"
+
       :empty="rows.length ? '' : filter === 'search' ? handle.trim().replace(/^@/,'').length<2 ? 'Masukkan minimal dua karakter.' : 'Akun tidak ditemukan atau tidak tersedia.' : 'Belum ada akun di daftar ini.'"
       @retry="load(page)"
     />
@@ -119,14 +117,9 @@ async function change(op, p) {
           <strong v-if="p.status==='blocked'">@{{p.handle}} · Diblokir</strong>
           <NuxtLink v-else class="identity" :to="'/profile?u='+p.handle">
             <MatriqAvatar :src="p.photo" :name="p.name||p.handle" :size="48"/>
-            <span>@{{p.handle}}<small class="block font-normal">{{p.name || 'Nama privat'}}</small></span>
+            <span>@{{p.handle}}<small class="block font-normal">{{p.name || p.handle}}</small></span>
           </NuxtLink>
-          <ManageAccount v-if="role===1" :id="p.manageId"/>
-          <button v-else-if="!p.status" class="add" aria-label="Tambah teman" :disabled="busy || !open" @click="change('request',p)">
-            <Plus :size="20"/><span class="hidden sm:inline">Tambah teman</span>
-          </button>
-          <button v-else-if="p.status==='pending'&&!p.outgoing" class="primary" :disabled="busy" @click="change('accept',p)">Terima</button>
-          <span v-else-if="p.status!=='blocked'" class="state"><Check :size="16"/>{{p.status==='friends'?'Teman':'Terkirim'}}</span>
+          <FriendActions v-if="role===2" :status="p.status" :outgoing="p.outgoing" :can-request="open" :busy="busy" @change="change($event,p)"/>
         </div>
         <p v-if="role===2 && !open && !p.status" class="muted mt-2">Aktifkan pencarian profil untuk menambah teman.</p>
         <p v-if="p.activity">{{p.activity.source}} · {{ communityDate(p.activity.at) }}</p>
@@ -135,13 +128,6 @@ async function change(op, p) {
           <NuxtLink :to="'/profile?opponent='+p.handle+'#matches'">Head-to-head</NuxtLink>
           <NuxtLink class="btn primary" :to="'/play?invite='+p.handle">Ajak tanding</NuxtLink>
         </div>
-        <details v-if="role===2 && (open || p.status==='blocked')" class="more">
-          <summary>Opsi pertemanan</summary>
-          <div class="line">
-            <button v-if="p.status" :disabled="busy" @click="change('remove',p)">{{p.status==='blocked'?'Buka blokir':p.status==='friends'?'Hapus teman':p.outgoing?'Batalkan':'Tolak'}}</button>
-            <button v-if="p.status!=='blocked'" class="danger" :disabled="busy" @click="change('block',p)">Blokir</button>
-          </div>
-        </details>
       </article>
     </section>
     <CommunityPager :page="page" :count="rows.length" @change="load" />
@@ -152,13 +138,9 @@ async function change(op, p) {
 .privacy{border-radius:14px;background:var(--learn-surface)}
 .privacy summary{width:100%;justify-content:flex-start}
 .people .results{padding:0 1rem}
-.person,.identity,.state{display:flex;align-items:center;gap:.65rem}
-.person{justify-content:space-between}
+.person,.identity{display:flex;align-items:center;gap:.65rem}
+.person{justify-content:space-between;flex-wrap:wrap}
+.person .identity{flex:1 1 7rem}
 .people .identity{text-decoration:none;min-width:0;font-size:1rem}
-.person .add,.state{flex:none;min-width:44px;background:#ffc443;color:#151b45!important;border:2px solid #151b45;box-shadow:3px 3px #151b45}
-.state{background:#78dcc2;font-weight:800;padding:.3rem .55rem;gap:.2rem;border-radius:.7rem;font-size:.78rem;box-shadow:none}
-.add:hover:enabled{transform:translate(-1px,-2px)}
-.add:active:enabled{transform:translate(2px,2px);box-shadow:none}
-.more summary{padding:0;background:none;border:none;box-shadow:none;color:var(--learn-muted);font-size:.8rem}
-@media(max-width:480px){.person .add{padding:.45rem}.people .tabs button{padding-inline:.38rem;font-size:.79rem}}
+@media(max-width:480px){.people .tabs button{padding-inline:.38rem;font-size:.79rem}}
 </style>

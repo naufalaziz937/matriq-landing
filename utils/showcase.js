@@ -21,12 +21,12 @@ export function profileConfig(data) {
   const keys = Object.keys(profileLabels)
   return {
     order: ['name','photo','cover','bio','friends','streak','level','campus','program','badges','achievements','xp','target','quiz','practice','matches','activity'],
-    visibility: Object.fromEntries(keys.map((k) => [k, 'private'])),
     badges: [],
     achievements: [],
     name: '',
     cover: '',
     bio: '',
     ...data.config,
+    visibility:{...Object.fromEntries(keys.map(k=>[k,'private'])),...data.config?.visibility,name:'public',photo:'public',bio:'public'},
   }
 }

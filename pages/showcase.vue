@@ -85,7 +85,7 @@ onMounted(load)
       <nav class="tabs" aria-label="Pengaturan profil">
         <button v-for="t in ['Identitas','Showcase','Privasi']" :key="t" type="button" :aria-pressed="tab===t" @click="tab=t">{{t}}</button>
       </nav>
-      <p class="public-info">Saat kamu menyimpan, nama tampilan, username, foto, dan bio menjadi publik bagi siapa pun yang bisa membuka profilmu. Jangan sertakan kontak pribadi.</p>
+      <p class="public-info">Nama tampilan, username, foto, dan bio bersifat publik bagi siapa pun yang bisa membuka profilmu. Jangan sertakan kontak pribadi.</p>
       <section v-show="tab==='Identitas'" class="sheet stack">
         <div class="line">
           <MatriqAvatar :src="data.values.photo" :name="config.name||handle" :size="72"/>

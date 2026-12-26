@@ -6,6 +6,11 @@ const { scope, data, busy, message, send } = useEngagement("social")
 const code = ref(""), group = ref(""), title = ref(""), goal = ref(20), days = ref(7)
 const friends = computed(()=>data.value?.links?.filter(x=>x.status==="friends")||[])
 const { $appDialog } = useNuxtApp()
+const undo=ref()
+async function action(op,person){
+  undo.value=null
+  if(await send(op,{code:person.code}) && op==='unfriend')undo.value=person
+}
 async function report(code){
   const reason = await $appDialog.input({
     title:'Laporkan masalah',message:'Jangan sertakan data pribadi.',
@@ -38,19 +43,18 @@ function date(value){return new Date(value).toLocaleString("id-ID",{day:"numeric
         </div>
       </template>
       <template v-else-if="!data.open">
-        <p>Aktifkan kode agar teman bisa mengirim permintaan. Teman hanya melihat kode dan progres tim.</p>
+        <p>Aktifkan kode agar teman bisa mengirim permintaan. Nama tampilan, username, foto dan bio publik bagi pengunjung profil.</p>
         <button class="primary" @click="send('public')">Aktifkan kode teman</button>
       </template>
       <template v-else>
+        <FriendToast v-if="undo" message="Pertemanan dihapus." undo :busy="busy" @close="undo=null" @undo="action('undo',undo)"/>
         <p>Kode temanmu <code>{{ data.code }}</code> <button @click="disable">Nonaktifkan</button></p>
         <form @submit.prevent="send('request',{code})">
           <label>Kode teman<input v-model.trim="code" required maxlength="36" /></label><button>Kirim permintaan</button>
         </form>
         <div v-for="person in data.links" :key="person.code">
           <b>{{ person.code.slice(0,8) }}</b> · {{ person.status==='friends'?'Teman':person.status==='blocked'?'Diblokir':person.outgoing?'Menunggu jawaban':'Permintaan baru' }}
-          <button v-if="person.status==='pending'&&!person.outgoing" @click="send('accept',person)">Terima</button>
-          <button @click="send('remove',person)">{{ person.status==='blocked'?'Buka blokir':person.status==='friends'?'Hapus teman':person.outgoing?'Batalkan':'Tolak' }}</button>
-          <button v-if="person.status!=='blocked'" @click="send('block',person)">Blokir</button>
+          <FriendActions :status="person.status" :outgoing="person.outgoing" :busy="busy" @change="action($event,person)"/>
           <button @click="report(person.code)">Laporkan</button>
         </div>
         <p>Anggota tim melihat delapan karakter awal kode peserta. Setiap soal berbeda yang benar sejak bergabung dihitung sekali sehari, maksimal 30 per orang.</p>

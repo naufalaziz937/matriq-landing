@@ -5,7 +5,7 @@ import {
   Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
-import { canAccessPage, getRoleLabel, ROLES } from '~/utils/roles';
+import { getRoleLabel, ROLES } from '~/utils/roles';
 
 definePageMeta({ layout: 'default' });
 
@@ -184,22 +184,12 @@ watch(roleFilter,()=>{if(!restoring)userFilter()},{flush:'sync'})
 watch(page,()=>{if(!restoring){query.write();loadUsers()}},{flush:'sync'})
 onBeforeUnmount(()=>clearTimeout(searchTimer))
 
-const route=useRoute()
-async function manage(value:unknown){
-  if(!ready.value || !canAccessPage(Number(authStore.user?.role),'users.update') || !/^\d+$/.test(String(value)))return
-  try{
-    const result=await $fetch<{data:UserRow}>('/admin/users/'+Number(value),{baseURL:apiBase,headers:{Authorization:'Bearer '+authStore.token}})
-    if(String(result.data.user_id)===String(route.query.manage))openEdit(result.data)
-  }catch{error.value='Akun tidak tersedia.'}
-}
-watch(()=>route.query.manage, manage)
 onMounted(async () => {
   authStore.initializeAuth();
   if (!authStore.token) return navigateTo('/login');
   const currentUser = await authStore.fetchCurrentUser();
   if (Number(currentUser?.role) !== ROLES.ADMIN) return navigateTo('/dashboard');
   ready.value = true;
-  await manage(route.query.manage);
   restoreUsers(query.init());
 });
 </script>
