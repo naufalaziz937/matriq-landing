@@ -1,5 +1,5 @@
 <script setup>
-import {Pencil,Eraser,Undo2,Redo2,X,Trash2} from 'lucide-vue-next'
+import {PenTool,Highlighter,Pencil,Eraser,Undo2,Redo2,X,Trash2} from 'lucide-vue-next'
 const props=defineProps({storageKey:String})
 function save(){
  if(props.storageKey)try{sessionStorage.setItem(props.storageKey,JSON.stringify(strokes))}catch{}
@@ -12,7 +12,7 @@ function restore(){
 }
 onMounted(restore)
 watch(()=>props.storageKey,restore)
-const open=ref(false),paper=ref('grid'),pen=ref('#142c51'),width=ref(4),erase=ref(false)
+const open=ref(false),paper=ref('grid'),pen=ref('#142c51'),width=ref(4),tool=ref('pen')
 const canvas=ref(),launch=ref(),closeBtn=ref(),count=ref(0),future=ref(0)
 const strokes=[],undone=[]
 let pointer=null,stroke
@@ -38,7 +38,7 @@ function down(e){
  if(pointer!==null||e.button!==0)return
  canvas.value.setPointerCapture(e.pointerId);pointer=e.pointerId
  const [x,y]=point(e)
- stroke={erase:erase.value,color:pen.value,width:erase.value?width.value*6:width.value,points:[[x+.01,y]]}
+ stroke={erase:tool.value==='eraser',color:tool.value==='highlighter'?pen.value+'40':pen.value,width:width.value*({pen:1,pencil:.5,highlighter:4,eraser:6}[tool.value]),points:[[x+.01,y]]}
  undone.length=0;future.value=0;strokes.push(stroke);count.value=strokes.length
  move(e)
 }
@@ -67,16 +67,15 @@ async function toggle(){
 <aside v-show="open" aria-label="Kertas coretan" class="scratch" @keydown.esc="toggle">
 <div class="flex items-center justify-between"><strong>Kertas coretan</strong><button ref="closeBtn" aria-label="Tutup coretan" @click="toggle"><X/></button></div>
 <div class="flex flex-wrap items-center gap-1">
-<button aria-label="Pena" :aria-pressed="!erase" @click="erase=false"><Pencil/></button>
-<button aria-label="Penghapus" :aria-pressed="erase" @click="erase=true"><Eraser/></button>
+<button v-for="[id,label,icon] in [['pen','Pena',PenTool],['pencil','Pensil',Pencil],['highlighter','Stabilo',Highlighter],['eraser','Penghapus',Eraser]]" :key="id" :aria-label="label" :title="label" :aria-pressed="tool===id" @click="tool=id"><component :is="icon"/></button>
 <button aria-label="Urungkan" :disabled="!count" @click="action('undo')"><Undo2/></button>
 <button aria-label="Ulangi" :disabled="!future" @click="action('redo')"><Redo2/></button>
 <button aria-label="Bersihkan" :disabled="!count" @click="action('clear')"><Trash2/></button>
-<input v-model="pen" type="color" aria-label="Warna pena" @input="erase=false">
+<input v-model="pen" type="color" aria-label="Warna pena" @input="tool==='eraser'&&(tool='pen')">
 <input v-model.number="width" type="range" min="2" max="18" aria-label="Ketebalan">
 <select v-app-select v-model="paper" aria-label="Kertas"><option value="blank">Polos</option><option value="grid">Kotak</option><option value="lines">Garis</option></select>
 </div>
-<canvas ref="canvas" width="960" height="720" :data-paper="paper" aria-label="Area menggambar" @pointerdown="down" @pointermove="move" @lostpointercapture="release"/>
+<canvas ref="canvas" :data-tool-cursor="tool" width="960" height="720" :data-paper="paper" aria-label="Area menggambar" @pointerdown="down" @pointermove="move" @lostpointercapture="release"/>
 </aside></Teleport>
 </template>
 <style>
