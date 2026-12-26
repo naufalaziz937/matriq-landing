@@ -1,12 +1,12 @@
 {
-  "name": "MatrIQ Belajar UTBK",
-  "short_name": "MatrIQ",
+  "name": "Matriq Belajar UTBK",
+  "short_name": "Matriq",
   "description": "Latihan soal, Quiz Kilat, dan catatan belajar UTBK.",
   "id": "/",
   "scope": "/",
   "start_url": "/dashboard",
   "display": "standalone",
-  "lang": "id",
+  "lang": "id-ID",
   "theme_color": "#1548a0",
   "background_color": "#fff9e7",
   "icons": [
