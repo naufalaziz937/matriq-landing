@@ -27,20 +27,14 @@ html[data-theme=dark]{
 @media(min-width:1024px){:root{--mq-fab-offset:calc(24px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:no-preference){
   [data-enter]{
-    animation:mq-rise var(--mq-reveal) var(--mq-ease) backwards;
-    animation-delay:calc(var(--mq-order,0) * var(--mq-stagger));
+    animation:mq-rise 310ms cubic-bezier(.2,.72,.28,1) backwards;
+    transition:none!important;
   }
-  [data-enter=heading]{animation-name:mq-heading;animation-duration:280ms}
-  [data-enter=scale]{animation-name:mq-scale}
-  [data-enter=fade]{animation-name:mq-fade}
-  [data-enter=pop]{animation-name:mq-pop;animation-timing-function:var(--mq-spring);animation-duration:355ms}
-  [data-enter]:is(:active,:focus-within){animation-duration:1ms;animation-delay:0ms}
+  [data-enter=heading]{animation-name:mq-heading;animation-duration:260ms}
+  [data-enter]:is(:active,:focus-within){animation:none}
 }
-@keyframes mq-rise{from{opacity:.36;translate:0 var(--mq-distance)}}
-@keyframes mq-heading{from{opacity:.56;translate:-7px 0}}
-@keyframes mq-scale{from{opacity:.5;scale:.976;translate:0 6px}}
-@keyframes mq-fade{from{opacity:.36}}
-@keyframes mq-pop{from{opacity:.48;scale:.89;rotate:-3deg}to{opacity:1;scale:1;rotate:0deg}}
+@keyframes mq-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mq-heading{from{opacity:.75;transform:translateY(4px)}}
 
 /* Main actions keep a firm baseline. Quiet controls only move their border and icon. */
 body :is(.learning-action:not(.learning-action--quiet),.bank-action,.mq .primary,.entry-page button[type=submit],
@@ -177,13 +171,13 @@ body .mq select.app-select-native{min-height:0}
 .mq-scroll-marker{position:absolute;inset:0 auto auto 0;width:1px;height:min(85svh,760px);pointer-events:none}
 .mq-to-top{
   position:fixed;z-index:38;display:grid;place-items:center;
-  right:calc(20px + env(safe-area-inset-right));bottom:var(--mq-fab-offset);
+  right:calc(20px + env(safe-area-inset-right));bottom:calc(var(--mq-fab-offset) + var(--avoid,0px));
   width:48px;height:48px;border:2px solid #132647;border-radius:.875rem;
   background:var(--action-yellow);color:#132647;box-shadow:2px 3px 0 var(--mq-shadow);
   transition:translate var(--mq-return) var(--mq-spring),opacity var(--mq-return),scale var(--mq-return) var(--mq-spring)
 }
-body:has(.support-dial:not(.sample)) .mq-to-top{bottom:calc(var(--mq-fab-offset) + 65px)}
-body:has([data-focus-session],.strict-view,.reel,.scratch,.calc-panel,[data-mq-toast],
+body:has(.support-dial:not(.sample)) .mq-to-top{bottom:calc(var(--mq-fab-offset) + 65px + var(--avoid,0px))}
+body:has([data-focus-session],.strict-view,.reel,.scratch,.calc-panel,[data-mq-toast],[role=alertdialog],[role=dialog],
   [data-sheet-backdrop],[aria-modal=true],dialog:modal,.support-dial:not(.sample) .main[aria-expanded=true],
   .mq-flyout,.app-select-open) .mq-to-top{display:none}
 .mq-to-top.mq-return-enter-from,.mq-to-top.mq-return-leave-to{opacity:0;scale:.88;translate:0 6px}
