@@ -82,7 +82,7 @@ export default defineNuxtPlugin(nuxt=>{
      if(!el.isConnected||(!repeat&&i===sequence.length)||document.hidden){stop();return}
      if(repeat&&i>0&&(!el.matches(':hover')||!el.matches('[data-tool-cursor="'+name+'"],.cursor-'+name+',[aria-busy=true],[role=progressbar],.mq-bones'))){stop();return}
      el.style.setProperty('--sun-frame',sequence[i++%sequence.length]!)
-     el.dataset.sunFrame=name
+     if(i===1)el.dataset.sunFrame=name
      timer=window.setTimeout(tick,repeat?45:28)
    }
    tick()
@@ -106,7 +106,8 @@ export default defineNuxtPlugin(nuxt=>{
  const opts={signal:events.signal,capture:true}
  for(const event of ['pointerover','pointerdown'] as const)document.addEventListener(event,enter,opts)
  document.addEventListener('pointerout',stop,opts)
- window.addEventListener('blur',stop,opts)
+ // Focus changes between controls must not cancel the click animation.
+ window.addEventListener('blur',stop,{signal:events.signal})
  supported.addEventListener('change',apply,opts)
  motion.addEventListener('change',stop,opts)
  watch([enabled,animated,size],apply,{immediate:true})

@@ -26,6 +26,20 @@ async function run(){
  await p.screenshot({path:'.artifacts/community-test/cursors-'+theme+'.png'})
  console.log('PASS 30 decoded SVGs and hotspots',theme)
  }
+ // Clicking away from a focused control should complete the pop.
+ await p.locator('details summary').filter({hasText:'Pratinjau 30'}).focus()
+ const pointer=p.locator('[data-tool-cursor=pointer]')
+ await pointer.hover()
+ await pointer.evaluate(el=>{
+   el.dataset.frames='0'
+   const watcher=new MutationObserver(()=>{if(el.dataset.sunFrame==='pointer')el.dataset.frames=String(Number(el.dataset.frames)+1)})
+   watcher.observe(el,{attributes:true,attributeFilter:['style']})
+   setTimeout(()=>watcher.disconnect(),2000)
+ })
+ await p.mouse.down()
+ await p.mouse.up()
+ await p.waitForFunction(()=>Number(document.querySelector('[data-tool-cursor=pointer]').dataset.frames)>=4,null,{timeout:3000})
+ console.log('PASS click animation through focus change')
  const wait=p.locator('[data-tool-cursor=wait]')
  await wait.hover()
  await p.waitForSelector('[data-sun-frame=wait]')
