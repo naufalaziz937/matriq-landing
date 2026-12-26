@@ -2,7 +2,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-const rustBranchPreview = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "dev-rust"
+import { rustDeployment } from './utils/rustDeployment.mjs'
+const rustBranchPreview = rustDeployment(process.env.VERCEL_ENV, process.env.VERCEL_GIT_COMMIT_REF)
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',

@@ -1,11 +1,12 @@
+import { rustHost } from '../../utils/rustDeployment.mjs'
 // Keep Strict refresh cookies first-party and the upstream fixed.
 export default defineEventHandler(event => {
   const config = useRuntimeConfig(event)
   const host = getRequestHeader(event, 'host')
   const local = String(config.rustPreview) === 'true' && config.public.apiBase === '/api'
     && host === 'localhost:3000'
-  const preview = config.public.rustBranchPreview && host?.endsWith('.vercel.app')
-  if (!local && !preview) {
+  const deployed = config.public.rustBranchPreview && rustHost(host)
+  if (!local && !deployed) {
     throw createError({ statusCode: 404 })
   }
 
