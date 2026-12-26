@@ -27,7 +27,7 @@
             <h5 class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
               {{ activity.title }}
             </h5>
-            <p class="text-[11px] text-slate-400 font-medium">
+            <p class="text-[11px] text-slate-600 font-medium">
               {{ activity.subtitle }}
             </p>
           </div>
@@ -35,7 +35,7 @@
 
         <span
           class="text-xs font-semibold"
-          :class="activity.badge_type === 'success' ? 'text-emerald-600' : 'text-slate-400 font-medium'"
+          :class="activity.badge_type === 'success' ? 'text-emerald-600' : 'text-slate-600 font-medium'"
         >
           {{ activity.time_ago }}
         </span>

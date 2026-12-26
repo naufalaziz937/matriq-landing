@@ -74,7 +74,7 @@ async function fetchAdminSummary() {
 
 async function fetchAdminUsers() {
   try {
-    const res = await fetch(`${apiBase}/admin/users?limit=100`, {
+    const res = await fetch(`${apiBase}/admin/users?limit=5`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -312,13 +312,13 @@ async function handleOnboardingSubmit(data: OnboardingData) {
       throw new Error(result.message || "Gagal menyimpan profil");
     }
 
+    recordStage('onboarded')
     showOnboardingModal.value = false;
 
     showToast("Profil berhasil dilengkapi.");
 
     await fetchDashboard();
   } catch (error: any) {
-    console.error("ONBOARDING ERROR:", error);
 
     onboardingError.value =
       error?.data?.message ||
@@ -631,7 +631,7 @@ function adminRoleLabel(role: number | string) {
       <!-- Summary -->
       <AdminMetricGrid :items="adminStatCards" class="admin-summary sm:grid-cols-3" aria-label="Ringkasan admin" />
 
-      <AdminDashboardActivity />
+      <AdminDashboardActivity @activated="adminActiveUsers = $event" />
 
       <div class="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-7">
         <!-- Main -->

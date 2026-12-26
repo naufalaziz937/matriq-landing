@@ -17,14 +17,6 @@ definePageMeta({ layout: false });
 
 useHead({
   title: "Masuk - MatrIQ UTBK Companion",
-  link: [
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-    {
-      rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-    },
-  ],
 });
 
 const route = useRoute();
@@ -181,7 +173,7 @@ async function handleForgotPassword() {
           Masuk ke {{ branding.name }}
         </h1>
         <p class="mt-0.5 text-xs font-medium text-slate-500">
-          Gunakan email yang kamu pakai saat mendaftar.
+          Latihan UTBK, coba Quiz Kilat, dan pantau progresmu.
         </p>
       </div>
 

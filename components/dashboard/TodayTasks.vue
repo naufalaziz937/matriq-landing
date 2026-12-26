@@ -36,11 +36,11 @@
           <div>
             <h5
               class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors"
-              :class="{ 'line-through text-slate-400': task.is_completed }"
+              :class="{ 'line-through text-slate-600': task.is_completed }"
             >
               {{ task.title }}
             </h5>
-            <p class="text-[11px] text-slate-400 font-medium">
+            <p class="text-[11px] text-slate-600 font-medium">
               {{ task.questions_count }} soal · {{ task.accuracy_pct }}%
             </p>
           </div>
@@ -74,7 +74,7 @@
       <div role="dialog" aria-modal="true" aria-label="Tambah target hari ini" v-app-modal="() => showAddModal = false" class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <h4 class="text-base font-bold text-slate-900">Tambah Target Hari Ini</h4>
-          <button aria-label="Tutup form target" @click="showAddModal = false" class="text-slate-400 hover:text-slate-600">
+          <button aria-label="Tutup form target" @click="showAddModal = false" class="text-slate-600 hover:text-slate-600">
             <X class="w-5 h-5" />
           </button>
         </div>

@@ -82,9 +82,8 @@
         </svg>
       </div>
 
-      <!-- Mascot image: duduk-bg.svg -->
       <img
-        src="/mascot/duduk-bg.svg"
+        src="/mascot/duduk-bg-448.webp" loading="lazy" fetchpriority="low"
         alt="MatrIQ Mascot"
         width="2000" height="2000" decoding="async"
         class="w-full h-auto aspect-square object-contain object-bottom hover:scale-105 transition-transform duration-300 cursor-pointer"

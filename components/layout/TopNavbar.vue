@@ -31,7 +31,7 @@
         <span>Simulasi Impor AI</span>
       </button>
 
-      <NuxtLink v-if="role === 2" to="/analytics" :aria-label="`Streak ${streakDays} hari`" class="inline-flex min-h-10 items-center gap-1 rounded-full px-1 text-xs font-bold text-blue-700"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }}<span class="hidden sm:inline">Hari</span></NuxtLink>
+      <NuxtLink v-if="role === 2" to="/analytics" :aria-label="`${streakDays} Hari streak belajar`" class="inline-flex min-h-10 items-center gap-1 rounded-full px-1 text-xs font-bold text-blue-700"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }}<span aria-hidden="true" class="hidden sm:inline">Hari</span></NuxtLink>
       <NuxtLink v-if="!personal && (role === 2 || role === 3)" to="/classroom" aria-label="Classroom" title="Classroom" class="classroom-link">
         <GraduationCap :size="21" aria-hidden="true" />
       </NuxtLink>
@@ -61,7 +61,7 @@
             >
               {{ displayName }}
             </h4>
-            <p class="text-xs text-slate-400 font-medium">
+            <p class="text-xs text-slate-600 font-medium">
               {{ profileSubtitle }}
             </p>
           </div>
@@ -172,7 +172,8 @@ watch(role,checkQueue)
 onBeforeUnmount(()=>{clearInterval(poll);document.removeEventListener('visibilitychange',checkQueue)})
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
 const dashboardStore = useUserDashboardStore();
-const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0));
+const initialStreak = ref<number | null>(null);
+const streakDays = computed(() => dashboardStore.stats?.streak_days ?? initialStreak.value ?? '–');
 const displayRole = computed(() => getRoleLabel(role.value));
 const displayClass = computed(() => currentUser.value?.profile?.kelas || currentUser.value?.class_level || "");
 const profileSubtitle = computed(() => role.value === 2 && displayClass.value ? `${displayRole.value} · ${displayClass.value}` : displayRole.value);
@@ -191,7 +192,15 @@ onMounted(async () => {
   await authStore.restoreAuth();
 
   if (authStore.isAuthenticated && !authStore.loggingOut) {
-    if (role.value === 2 && route.path !== '/dashboard' && !dashboardStore.stats) await dashboardStore.fetchUserDashboard();
+    if (role.value === 2 && route.path !== '/dashboard' && !dashboardStore.stats) {
+      const token = authStore.token;
+      const result = await $fetch<{data:{streak_days:number}}>('/user/dashboard/streak', {
+        baseURL: useRuntimeConfig().public.apiBase,
+        headers: { Authorization: 'Bearer ' + token },
+        retry: 0, timeout: 10000
+      }).catch(() => null);
+      if (authStore.token === token && result) initialStreak.value = result.data.streak_days;
+    }
   }
 });
 </script>

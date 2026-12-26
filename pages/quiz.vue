@@ -306,6 +306,7 @@ function start(p, m, n) {
   if (m === "Endless") return act(() => freePlay(p));
   act(async () => {
     receive(await api("start", { pack: p.id, mode: m, count: n }));
+    recordStage('started');
     window.scrollTo(0, 0);
   });
 }
@@ -332,7 +333,10 @@ function answer(value) {
       );
     }
     receive(v);
-    if (v.done) await loadResult();
+    if (v.done) {
+      recordStage('result');
+      await loadResult();
+    }
   });
 }
 function retry() {
@@ -797,7 +801,7 @@ onBeforeRouteLeave((to) => {
                 : "Belum ada kuis. Pilih Buat Quiz untuk menulis soal atau Ekspor Quiz untuk mengimpor file Excel."
           }}
         </p>
-        <div class="shelf" :class="{ staff: !student }">
+        <div v-if="rows.length" class="shelf" :class="{ staff: !student }">
           <article v-for="p in rows" :key="p.id" class="panel">
             <BulkCheck v-if="!student" :label="p.title" :checked="bulk?.has(p.id)" @toggle="bulk.toggle(p,$event)" />
             <b class="subject">{{ code(p) }}</b>
@@ -1156,7 +1160,9 @@ onBeforeRouteLeave((to) => {
   .kilat .subjects {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(44px, auto));
   }
+  .kilat .subjects button { min-width: 0; }
 }
 .kilat :is(.subjects, .lengths) button[aria-pressed="true"] {
   background: #ffdf71;

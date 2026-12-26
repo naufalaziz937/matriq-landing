@@ -263,7 +263,7 @@ onMounted(async () => {
   max-width: 1050px;
   margin: auto;
   overflow-wrap: anywhere;
-  color: #102656;
+  color: var(--learn-ink);
 }
 header,
 h1,
@@ -278,7 +278,7 @@ header {
 }
 h1 {
   font-size: 24px;
-  color: #aa1e36;
+  color: var(--negative, #aa1e36);
   font-weight: 900;
 }
 .filters {
@@ -305,7 +305,7 @@ summary {
 }
 small {
   display: block;
-  color: #ad1837;
+  color: var(--negative, #ad1837);
   margin-bottom: 6px;
 }
 p {

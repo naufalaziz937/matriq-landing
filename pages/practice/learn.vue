@@ -218,7 +218,7 @@ onMounted(async () => {
 .session {
   max-width: 800px;
   margin: auto;
-  color: #10275a;
+  color: var(--learn-ink);
   overflow-wrap: anywhere;
 }
 h1 {
@@ -268,6 +268,6 @@ nav a {
   background: #e0edff;
 }
 b {
-  color: #174ed7;
+  color: var(--learn-primary);
 }
 </style>

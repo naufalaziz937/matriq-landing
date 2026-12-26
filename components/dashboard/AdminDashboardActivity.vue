@@ -4,6 +4,7 @@ import { ChartNoAxesCombined, RefreshCw, Users } from 'lucide-vue-next';
 import LineChart from '~/components/analytics/LineChart.vue';
 import { useAdminAnalyticsStore } from '~/stores/api/adminAnalytics';
 
+const emit = defineEmits(['activated'])
 const analytics = useAdminAnalyticsStore();
 const widgets = ref({});
 const loading = ref(false);
@@ -13,6 +14,8 @@ async function load() {
   const keys = ['userGrowth', 'roleDistribution', 'overview', 'recentActivity'];
   const result = await Promise.allSettled(keys.map(key => analytics.fetchEndpoint(key, { period: '30d' })));
   widgets.value = Object.fromEntries(result.map((item, index) => [keys[index], item.status === 'fulfilled' ? item.value : null]));
+  const activated = widgets.value.overview?.activated_users
+  if (Number.isInteger(activated)) emit('activated', activated)
   loading.value = false;
 }
 onMounted(load);

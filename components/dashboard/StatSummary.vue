@@ -9,7 +9,7 @@
         <Flame class="size-5 text-orange-600" aria-hidden="true" />
       </div>
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Streak</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Streak</span>
         <p class="text-base font-extrabold text-slate-900">{{ streakDays }} Hari</p>
       </div>
     </div>
@@ -22,9 +22,9 @@
         <Clock class="w-5 h-5 stroke-current" />
       </div>
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Belajar</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Total Belajar</span>
         <p class="text-base font-extrabold text-slate-900">{{ totalHours }} Jam</p>
-        <p class="text-[10px] text-slate-400">{{ totalQuestions }} soal · {{ accuracy == null ? '—' : `${accuracy}%` }} akurasi</p>
+        <p class="text-[10px] text-slate-600">{{ totalQuestions }} soal · {{ accuracy == null ? '—' : `${accuracy}%` }} akurasi</p>
       </div>
     </div>
 

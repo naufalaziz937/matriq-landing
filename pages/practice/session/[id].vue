@@ -22,6 +22,7 @@ async function finish() {
     if (!result) throw new Error(store.error || 'Gagal menyelesaikan latihan.');
   });
   if (completed) {
+    recordStage('result')
     await $appDialog.alert({
       type: 'practice-completion',
       message: 'Hasil latihanmu sudah siap. Buka pembahasan untuk meninjau jawabanmu.',

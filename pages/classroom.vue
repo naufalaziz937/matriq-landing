@@ -122,7 +122,7 @@ async function share() {
       <button v-if="tutor && !room && !editor" class="primary" @click="editor = {}">Buat kelas</button>
       <span v-if="info?.archived">Diarsipkan</span>
     </div>
-    <CommunityState :busy="busy" :ready="!!rows.length" :paging="paging" :shape="room ? 'list' : 'cards'" :error="error" :notice="notice" @retry="load(page)" />
+    <CommunityState v-if="room || editor" :busy="busy" :ready="!!rows.length" :paging="paging" :shape="room ? 'list' : 'cards'" :error="error" :notice="notice" @retry="load(page)" />
     <form v-if="editor" class="sheet stack" @submit.prevent="doAction(room ? 'edit' : 'create', editor)">
       <label class="field">Nama kelas<input v-model.trim="editor.name" required maxlength="100" /></label>
       <label class="field">Deskripsi<textarea v-model="editor.description" maxlength="1500" /></label>
@@ -147,7 +147,8 @@ async function share() {
         /></label>
         <div><button class="primary" :disabled="busy">Gabung kelas</button></div>
       </form>
-      <section class="sheet">
+      <CommunityState :busy="busy" :ready="!!rows.length" :paging="paging" shape="cards" :error="error" :notice="notice" @retry="load(page)" />
+      <section v-if="!busy || rows.length" class="sheet">
         <p v-if="!busy && !rows.length">
           Belum ada kelas.
           {{ tutor ? 'Buat kelas untuk mengundang siswa.' : 'Minta kode undangan kepada tutor.' }}

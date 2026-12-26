@@ -42,8 +42,8 @@ self.addEventListener('fetch', event => {
     return
   }
   if (url.search || url.hash) return
-  const font = url.origin === 'https://fonts.gstatic.com' && req.destination === 'font' &&
-    /^\/s\/(plusjakartasans|caveat)\/[\w./-]+\.woff2$/.test(path)
+  const font = local && req.destination === 'font' &&
+    /^\/fonts\/(plus-jakarta-sans|caveat)-latin\.woff2$/.test(path)
   const immutable = local && /^\/_nuxt\/[\w.-]{8,}\.(js|css|woff2)$/.test(path)
   const illustration = local && /^\/mascot\/[\w-]+\.(svg|png|webp)$/.test(path)
   if (!font && !immutable && !illustration && !(local && shell.includes(path))) return

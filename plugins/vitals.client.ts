@@ -1,8 +1,22 @@
+import { stages, type Stage } from '~/utils/funnel'
 import { onCLS, onINP, onLCP, type Metric } from 'web-vitals'
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((app) => {
   if (!useRuntimeConfig().public.rustBranchPreview || location.hostname !== 'matriq-rust.vercel.app'
     || navigator.doNotTrack === '1') return
+
+  const mark = (stage: Stage) => {
+    if (!stages.includes(stage)) return
+    void fetch('/metrics', {
+      method: 'POST', headers: { 'X-Matriq-Stage': stage },
+      keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer'
+    }).catch(() => {})
+  }
+  window.addEventListener('matriq-stage', e => mark((e as CustomEvent<Stage>).detail))
+  app.hook('page:finish', () => {
+    const path = location.pathname.slice(1)
+    if (['login','register','dashboard','quiz','practice'].includes(path)) mark(path as Stage)
+  })
 
   // One sample per document, including metrics finalized when the tab is hidden.
   const report = ({ name, value }: Metric) => {
