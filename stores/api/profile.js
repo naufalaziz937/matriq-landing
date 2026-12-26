@@ -1,3 +1,4 @@
+import { directory } from '~/utils/campusCatalog'
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
@@ -59,7 +60,7 @@ export const useProfileStore = defineStore('profile', {
     },
     async fetchProvinces() { const response = await this.request('/wilayah/provinsi'); this.provinces = response.data || []; return this.provinces; },
     async fetchCities(code) { if (!code) { this.cities = []; return []; } const response = await this.request('/wilayah/kota-kab', { query: { provinsi_kode: code } }); this.cities = response.data || []; return this.cities; },
-    async fetchCampuses() { const response = await this.request('/kampus'); this.campuses = response.data || []; return this.campuses; },
-    async fetchPrograms(campusId) { if (!campusId) { this.programs = []; return []; } const response = await this.request(`/kampus/${campusId}/prodi`); this.programs = response.data || []; return this.programs; },
+    async fetchCampuses() { this.campuses = await directory(useRuntimeConfig().public.apiBase); return this.campuses; },
+    async fetchPrograms(campusId) { if (!campusId) { this.programs = []; return []; } const response = await this.request(`/kampus/${campusId}/prodi?target=1`); this.programs = response.data || []; return this.programs; },
   },
 });

@@ -132,7 +132,7 @@
                     <div
                       class="w-16 h-16 rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center flex-shrink-0"
                     >
-                      <MatriqAvatar :size="62" :src="photoPreview || account.user?.foto_profile" :name="account.user?.nama" />
+                      <MatriqAvatar :size="62" :src="photoPreview || auth.user?.foto_profile" :name="auth.user?.nama" />
                     </div>
 
                     <div class="min-w-0 flex-1">
@@ -331,31 +331,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select v-app-select
-                    id="kampus"
-                    v-model="form.kampus_id"
-                    required
-                    :disabled="isLoadingKampus"
-                    class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  >
-                    <option disabled value="">
-                      {{
-                        "Pilih kampus"
-                      }}
-                    </option>
-
-                    <option
-                      v-for="item in kampus"
-                      :key="item.id"
-                      :value="item.id"
-                    >
-                      {{
-                        item.singkatan
-                          ? `${item.singkatan} - ${item.nama}`
-                          : item.nama
-                      }}
-                    </option>
-                  </select><MatriqLoader v-if="isLoadingKampus" size="small" />
+                  <CampusPicker id="kampus" v-model="form.kampus_id" :items="kampus" :busy="isLoadingKampus" /><MatriqLoader v-if="isLoadingKampus" size="small" />
                 </div>
 
                 <!-- PRODI -->
@@ -365,29 +341,27 @@
                     for="prodi"
                     class="block text-xs font-semibold text-slate-700"
                   >
-                    Program Studi
-                    <span class="text-rose-500">*</span>
+                    Program Studi (opsional)
                   </label>
 
                   <select v-app-select
                     id="prodi"
                     v-model="form.pilihan"
-                    required
                     :disabled="!form.kampus_id || isLoadingProdi"
                     class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
                   >
-                    <option disabled value="">
+                    <option value="">
                       {{
                         !form.kampus_id
                             ? "Pilih kampus terlebih dahulu"
-                            : "Pilih program studi"
+                            : "Simpan kampus tanpa prodi"
                       }}
                     </option>
 
                     <option
                       v-for="item in prodi"
-                      :key="item.kode_snbt"
-                      :value="item.kode_snbt"
+                      :key="item.target_code"
+                      :value="item.target_code"
                     >
                       {{ item.nama }}
                     </option>
@@ -451,7 +425,7 @@
             <button
               type="submit"
               form="onboardingForm"
-              :disabled="loading"
+              :disabled="loading || !form.kampus_id"
               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition"
             >
               <template v-if="!loading">
@@ -544,7 +518,7 @@ const form = reactive({
 
   kampus_id: "",
 
-  // kode_snbt prodi
+  // Kode target
   pilihan: "",
 
   target_score: null,
@@ -555,7 +529,7 @@ const form = reactive({
 // ======================================================
 
 import { useAuthStore } from '~/stores/api/auth'
-const account = useAuthStore()
+const auth = useAuthStore()
 const { $appDialog } = useNuxtApp()
 const photoPreview = ref('')
 watch(() => form.foto_profile, file => {
@@ -652,6 +626,7 @@ function handleSkip() {
 // ======================================================
 
 function handleSubmit() {
+  if (!form.kampus_id) return;
   emit("submit", {
     no_hp: props.account?.no_hp || form.no_hp,
     gender: props.account?.gender || form.gender,
@@ -668,8 +643,8 @@ function handleSubmit() {
 
     kota_kab: form.kota_kab,
 
-    // kode_snbt prodi
-    pilihan: form.pilihan,
+    // Kode target
+    pilihan: form.pilihan || `PTN:${form.kampus_id}`,
 
     target_score: form.target_score,
   });

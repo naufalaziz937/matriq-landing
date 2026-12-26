@@ -1,9 +1,9 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const assert=require('node:assert/strict')
-const base='http://localhost:3000'
+const base=process.env.MATRIQ_TEST_PORT==='34128'?'http://localhost:34128':'http://localhost:3000'
 const api='http://localhost:8001/api'
 ;(async()=>{
- const browser=await chromium.launch({channel:'msedge',headless:true})
+ const browser=await chromium.launch({channel:process.env.MATRIQ_TEST_BROWSER||'msedge',headless:true})
  try{
  const page=await browser.newPage()
  page.setDefaultTimeout(15000)
@@ -31,14 +31,22 @@ const api='http://localhost:8001/api'
  const account=await page.evaluate(()=>JSON.parse(localStorage.user))
  assert(account.user_id>=100000 && account.email===email,'Use the isolated API')
  await page.locator('#sekolah').fill('Sekolah QA')
+ assert.equal(await page.locator('#onboardingForm input[type=tel]').count(),0)
  const form=page.locator('#onboardingForm')
- for(const [index,id] of ['kelas','provinsi','kota_kab','kampus','prodi'].entries()){
+ for(const id of ['kelas','provinsi','kota_kab','prodi']){
+   if(id==='prodi'){
+     await form.getByRole('button',{name:'Pilih kampus'}).click()
+     await form.getByRole('searchbox').fill('Universitas Indonesia')
+     await form.locator('.option').filter({hasText:'Universitas Indonesia'}).first().click()
+   }
    await page.waitForFunction(id=>document.getElementById(id)?.options.length>1,id)
-   await form.getByRole('combobox').nth(index).click()
-   await page.getByRole('option',{disabled:false}).first().click()
+   await form.locator('#'+id).selectOption({index:1},{force:true})
  }
  await form.locator('#target_score').fill('720')
  const choice=await form.locator('#prodi').inputValue()
+ assert(choice)
+ const invalid=await form.locator(':invalid').evaluateAll(nodes=>nodes.map(n=>[n.id,n.type,n.validationMessage]))
+ assert.deepEqual(invalid,[])
  const [saved]=await Promise.all([page.waitForResponse(r=>r.url()===api+'/onboarding' && r.request().method()==='POST'),page.getByRole('button',{name:/Simpan Profil/}).click()])
  assert.equal(saved.status(),200)
  const target=(await saved.json()).data.target
@@ -51,7 +59,7 @@ const api='http://localhost:8001/api'
  assert.equal(updated.gender,account.gender)
  assert.equal(updated.profile.sekolah,'Sekolah QA')
  console.log('PASS onboarding')
- await page.goto(base+'/profile',{waitUntil:'networkidle'})
+ await page.goto(base+'/account',{waitUntil:'networkidle'})
  await page.getByRole('button',{name:'Ubah Kata Sandi'}).click()
  const next=crypto.randomUUID()
  const dialog=page.getByRole('dialog')
@@ -59,7 +67,7 @@ const api='http://localhost:8001/api'
  const [changed]=await Promise.all([page.waitForResponse(r=>r.url()===api+'/auth/reset-password'&&r.request().method()==='PUT'),dialog.getByRole('button',{name:'Simpan'}).click()])
  assert.equal(changed.status(),200)
  await page.getByLabel('Buka menu profil').click()
- await page.getByText('Logout',{exact:true}).click()
+ await page.getByText('Keluar',{exact:true}).click()
  await page.waitForURL('**/login')
  await page.locator('input[type=email]').fill(email)
  await page.locator('input[type=password]').fill(next)
@@ -67,20 +75,14 @@ const api='http://localhost:8001/api'
  await page.waitForURL('**/dashboard')
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.user).user_id),account.user_id)
  console.log('PASS password change and login')
- const student=await browser.newPage()
- await student.route('**/*',route=>[base,'http://localhost:8001'].includes(new URL(route.request().url()).origin)?route.continue():route.abort())
- await student.goto(base+'/login',{waitUntil:'networkidle'})
- await student.locator('input[type=email]').fill('siswa@example.test')
- await student.locator('input[type=password]').fill(process.env.MATRIQ_TEST_PASSWORD)
- await student.locator('button[type=submit]').click()
- await student.waitForURL('**/dashboard')
+ const student=page
  let resume
  const pending=new Promise(resolve=>{resume=resolve})
  await student.route(api+'/user/tryout-recap',async route=>{await pending;await route.continue()})
- await student.goto(base+'/tryout-recap',{waitUntil:'domcontentloaded'})
- await student.waitForRequest(r=>r.url()===api+'/user/tryout-recap')
- await student.locator('main .animate-pulse').first().waitFor()
- resume()
+ try{
+   await Promise.all([student.waitForRequest(r=>r.url()===api+'/user/tryout-recap'),student.goto(base+'/tryout-recap',{waitUntil:'domcontentloaded'})])
+   await student.locator('.mq-bones').first().waitFor()
+ }finally{resume()}
  await student.getByText('Belum ada rekap tryout.',{exact:true}).waitFor()
  console.log('PASS loading and empty recap')
  }finally{await browser.close()}

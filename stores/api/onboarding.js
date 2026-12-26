@@ -1,3 +1,4 @@
+import { directory } from '~/utils/campusCatalog'
 import { defineStore } from "pinia";
 
 export const useOnboardingStore = defineStore("onboarding", {
@@ -6,6 +7,7 @@ export const useOnboardingStore = defineStore("onboarding", {
     cities: [],
     kampus: [],
     prodi: [],
+    programRequest: 0,
 
     isLoadingProvince: false,
     isLoadingCity: false,
@@ -92,16 +94,8 @@ export const useOnboardingStore = defineStore("onboarding", {
       this.isLoadingKampus = true;
       this.error = null;
 
-      console.log("[STORE] fetchKampus:", `${apiBase}/kampus`);
-
       try {
-        const response = await $fetch(`${apiBase}/kampus`, {
-          method: "GET",
-        });
-
-        console.log("[STORE] kampus response:", response);
-
-        this.kampus = response?.data || [];
+        this.kampus = await directory(apiBase);
         return this.kampus;
       } catch (error) {
         console.error("[STORE] GAGAL FETCH KAMPUS:", error);
@@ -117,6 +111,7 @@ export const useOnboardingStore = defineStore("onboarding", {
     },
 
     async fetchProdi(kampusId) {
+      const request = ++this.programRequest;
       const apiBase = this.getApiBase();
 
       this.prodi = [];
@@ -128,13 +123,13 @@ export const useOnboardingStore = defineStore("onboarding", {
 
       try {
         const response = await $fetch(
-          `${apiBase}/kampus/${kampusId}/prodi`,
+          `${apiBase}/kampus/${kampusId}/prodi?target=1`,
           {
             method: "GET",
           },
         );
 
-        console.log("[STORE] prodi response:", response);
+        if (request !== this.programRequest) return [];
 
         this.prodi = response?.data || [];
         return this.prodi;
@@ -147,7 +142,7 @@ export const useOnboardingStore = defineStore("onboarding", {
           "Gagal mengambil data prodi";
         throw error;
       } finally {
-        this.isLoadingProdi = false;
+        if (request === this.programRequest) this.isLoadingProdi = false;
       }
     },
 
