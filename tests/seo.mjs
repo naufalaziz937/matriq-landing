@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { readFileSync as read } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { pages, render, sitemap, origin, robots } from '../seo/site.mjs'
+import learn from '../seo/learn.mjs'
+import campuses from '../seo/campuses.mjs'
+
+const google = '/google4d62592fd84e9b77.html'
+const verification = read('public'+google)
+assert.equal(createHash('sha256').update(verification).digest('hex'),'2a943591d5805f2685b4c67964bbca9976775207fa641d23fa2aa70a7c629587')
+const og = read('public/matriq-og.png')
+assert.deepEqual([og.readUInt32BE(16),og.readUInt32BE(20)],[1200,630])
+assert(og.length<400000)
+assert.equal(pages.size,learn.length+campuses.length+2)
+assert.deepEqual(Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g),m=>m[1]),Array.from(pages.keys(),path=>origin+path))
+assert(robots.includes('Sitemap: '+origin+'/sitemap.xml')&&!/disallow:/i.test(robots))
+const assets = new Set(['/favicon.ico','/favicon.svg','/icon-192.png','/matriq-og.png','/manifest.webmanifest',google])
+const links = new Map(), titles = new Set(), descriptions = new Set()
+for (const [path,page] of pages) {
+  const html = render(page,true)
+  assert(/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?)?$/.test(path),path)
+  assert(!/^\/(admin|profile|users|api|dashboard|settings|login|register|classroom|inbox|history|quiz$)/.test(path))
+  assert(html.includes('<html lang="id-ID">')&&html.includes('content="index,follow')&&!html.includes('noindex')&&!html.includes('undefined'),path)
+  assert(render(page,false).includes('noindex,follow'))
+  assert.equal(html.match(/<h1>/g)?.length,1,path)
+  assert(html.includes('rel="canonical" href="'+origin+path+'"'))
+  for(const key of ['og:title','og:description','og:image','og:url','twitter:card','twitter:image','description']) assert(html.includes('"'+key+'" content="'),key)
+  for(const [value,set] of [[page.title,titles],[page.description,descriptions]]) {
+    assert(value.trim()&&!set.has(value),value)
+    set.add(value)
+  }
+  const graph=JSON.parse(html.match(/application\/ld\+json">([^<]+)</)[1])['@graph']
+  assert(graph.every(x=>x['@type']))
+  if(path!=='/')assert.equal(graph[0].itemListElement.at(-1).item,origin+path)
+  if(path.startsWith('/ptn/'))assert.equal(graph[1]['@type'],'CollegeOrUniversity')
+  assert(Buffer.byteLength(html)<125000,path)
+  assert(!/<img (?![^>]*alt=)/.test(html))
+  for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+\.[a-z0-9]+)"/g))assets.add(src)
+  const outgoing = new Set()
+  for(const [,url] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+    if (/^https?:\/\//.test(url))continue
+    const [to,hash]=url.split('#')
+    if(['/login','/register'].includes(to))continue
+    const target=to||path
+    assert(pages.has(target),path+' -> '+url)
+    if(hash)assert(render(pages.get(target),true).includes('id="'+hash+'"'),hash)
+    outgoing.add(target)
+  }
+  links.set(path,outgoing)
+}
+const seen=new Set(['/'])
+for(const p of seen)for(const dest of links.get(p))seen.add(dest)
+assert.equal(seen.size,pages.size)
+for(const file of assets)assert(read('public'+file).length>0,file)
+console.log('PASS metadata, JSON-LD, sitemap, links, assets, budget and verification',seen.size)
+const base=process.argv[2]
+if(base){
+  const request=async path=>fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(30000)})
+  for(const path of [...assets,'/robots.txt','/sitemap.xml','/matriq-vitals.js']){
+    const res=await request(path)
+    assert.equal(res.status,200,path)
+    const body=Buffer.from(await res.arrayBuffer())
+    if(path===google)assert(body.equals(verification))
+    if(path==='/robots.txt')assert.equal(body.toString().trim(),robots.trim())
+    if(path==='/sitemap.xml')assert.equal(body.toString().trim(),sitemap.trim())
+    if(/\.(png|svg|ico|webp)$/.test(path))assert(res.headers.get('content-type').startsWith('image/'),path)
+  }
+  const queue=Array.from(seen)
+  await Promise.all(Array.from({length:4},async()=>{
+    while(queue.length){
+      const path=queue.shift(),res=await request(path)
+      assert.equal(res.status,200,path)
+      const html=await res.text()
+      assert(html.includes('rel="canonical" href="'+origin+path+'"')&&html.includes('<h1>'),path)
+      assert.equal(/noindex/i.test((res.headers.get('x-robots-tag')||'')+html),base!==origin,path)
+    }
+  }))
+  for(const path of ['/profile','/dashboard','/login','/register','/classroom','/users','/settings','/inbox','/api/profile']){
+    const res=await request(path)
+    assert(res.headers.get('x-robots-tag')?.includes('noindex'),path)
+  }
+  for(const path of ['/tidak-ada-matriq','/ptn/tidak-ada','/materi-utbk/tidak-ada'])assert.equal((await request(path)).status,404,path)
+  assert.equal((await request('/bank-soal/')).status,308)
+  console.log('PASS HTTP',base,seen.size)
+}

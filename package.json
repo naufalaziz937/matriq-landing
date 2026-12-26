@@ -3,7 +3,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "verify": "npm run lint && npm run typecheck && node tests/navigation.mjs && node tests/selection.mjs && node tests/wrapped.mjs && node tests/campus-search.mjs && node tests/rust-deployment.mjs",
+    "verify": "npm run lint && npm run typecheck && node tests/navigation.mjs && node tests/selection.mjs && node tests/wrapped.mjs && node tests/campus-search.mjs && node tests/rust-deployment.mjs && node tests/seo.mjs",
     "lint": "eslint . public/sw.js",
     "typecheck": "nuxt prepare && vue-tsc -b --pretty false",
     "build": "nuxt build --dotenv .env.rust.example",
