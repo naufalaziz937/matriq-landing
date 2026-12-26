@@ -1,20 +1,16 @@
 <template>
   <div class="flex min-w-0 items-center justify-between pt-1 select-none">
     <div class="min-w-0">
-      <div class="flex items-center gap-2">
-        <span class="text-lg font-bold text-slate-900 sm:text-2xl">Welcome Back!</span>
-        <span class="text-2xl animate-bounce">✌️</span>
-      </div>
       <h1 class="mt-1 truncate text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-        {{ name }}
+        Halo{{ name ? ', ' + name : '' }}
       </h1>
       <p class="text-slate-500 text-sm font-medium mt-1">
-        Langkah kecil hari ini, hasil besar nanti! 🚀
+        Lihat target hari ini atau lanjutkan latihan.
       </p>
     </div>
 
     <!-- Enthusiastic Waving Mascot -->
-    <div class="relative w-36 h-28 hidden md:block group cursor-pointer">
+    <div class="relative hidden h-24 w-32 shrink-0 md:block">
       <img
         src="/mascot/16.svg"
         alt="MatrIQ mascot"
@@ -23,7 +19,7 @@
       <img
         src="/mascot/15.svg"
         alt="waving hand"
-        class="absolute right-0 xl:-right-10 top-3 h-28 w-auto animate-wiggle origin-bottom-right"
+        class="absolute right-0 top-3 h-24 w-auto"
       />
     </div>
   </div>

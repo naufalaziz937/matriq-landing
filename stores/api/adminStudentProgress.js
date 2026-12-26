@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useAdminStudentProgressStore = defineStore('adminStudentProgress', {
-  state: () => ({
+  state: () => ({ listGeneration:0,
     summary: null, students: [], selectedStudent: null,
     filters: { search: '', campus_id: '', status: '', sort: 'recent' },
     pagination: { page: 1, limit: 12, total: 0, total_pages: 1 },
@@ -16,13 +16,15 @@ export const useAdminStudentProgressStore = defineStore('adminStudentProgress', 
     },
     async fetchSummary() { this.summary = (await this.request('/admin/student-progress/summary')).data; },
     async fetchStudents() {
+      const ticket=++this.listGeneration;
       this.isLoading = true; this.error = '';
       try {
         const query = { ...Object.fromEntries(Object.entries(this.filters).filter(([, value]) => value !== '')), page: this.pagination.page, limit: this.pagination.limit };
         const response = await this.request('/admin/student-progress', { query });
+        if(ticket!==this.listGeneration)return;
         this.students = response.data || []; this.pagination = response.pagination || this.pagination;
-      } catch (error) { this.students = []; this.error = error?.data?.message || 'Gagal memuat progress siswa.'; }
-      finally { this.isLoading = false; }
+      } catch (error) { if(ticket!==this.listGeneration)return; this.students = []; this.error = error?.data?.message || 'Gagal memuat progress siswa.'; }
+      finally { if(ticket===this.listGeneration)this.isLoading = false; }
     },
     async fetchDetail(id) {
       this.selectedStudent = null; this.detailError = ''; this.isLoadingDetail = true;

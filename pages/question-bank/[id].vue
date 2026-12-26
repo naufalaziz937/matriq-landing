@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { materialLabel } from '~/utils/lip'
+
+import { subjectNames } from '~/utils/curriculum'
 import { computed, onMounted, ref, watch } from 'vue';
 import { ArrowLeft, Pencil, RefreshCw } from 'lucide-vue-next';
 import QuestionForm from '~/components/question-bank/QuestionForm.vue';
@@ -15,7 +18,7 @@ const loading = ref(false);
 const error = ref('');
 const isEditing = computed(() => route.query.edit === '1');
 const question = computed(() => bank.selectedQuestion);
-const subtests: Record<string, string> = { PU: 'Penalaran Umum', PPU: 'Pengetahuan dan Pemahaman Umum', PBM: 'Pemahaman Bacaan dan Menulis', PK: 'Pengetahuan Kuantitatif', LBI: 'Literasi Bahasa Indonesia', LBE: 'Literasi Bahasa Inggris', PM: 'Penalaran Matematika' };
+const subtests = subjectNames;
 const difficulty: Record<string, string> = { easy: 'Mudah', medium: 'Sedang', hard: 'Sulit', 1: 'Fundamental', 2: 'Intermediate', 3: 'Advanced', 4: 'Mastery' };
 
 async function loadQuestion() {
@@ -63,11 +66,11 @@ onMounted(async () => {
       <article v-else class="space-y-5 rounded-3xl border border-soft-blue bg-surface-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-wrap gap-2 font-caption text-caption">
           <span v-if="question.subtest" class="rounded-lg bg-pale-blue px-3 py-1 text-primary-container">{{ subtests[question.subtest] ?? question.subtest }}</span>
-          <span v-if="question.category" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ question.category }}</span>
+          <span v-if="question.category" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ materialLabel(question.subtest, question.category) }}</span>
           <span v-if="question.difficulty_level || question.difficulty" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ difficulty[question.difficulty_level] ?? difficulty[question.difficulty] ?? question.difficulty ?? question.difficulty_level }}</span>
           <span v-if="question.status" class="rounded-lg bg-surface-container px-3 py-1 text-on-surface-variant">{{ { active:'Aktif', review:'Review', rejected:'Ditolak', draft:'Draft' }[question.status] || question.status }}</span>
         </div>
-        <div class="flex items-center gap-3 rounded-2xl bg-surface-container-low p-3"><img v-if="question.created_by?.foto_profile" :src="question.created_by.foto_profile" alt="" class="h-10 w-10 rounded-full object-cover" /><span v-else class="flex h-10 w-10 items-center justify-center rounded-full bg-pale-blue text-primary-container">{{ question.created_by?.nama?.slice(0,1) || 'A' }}</span><span><span class="block text-xs text-outline">Dibuat oleh</span><strong>{{ question.created_by?.nama || 'Admin MatrIQ' }}</strong><small class="ml-2 text-outline">{{ Number(question.created_by?.role)===1?'Admin':'Tutor' }}</small></span></div>
+        <div class="flex items-center gap-3 rounded-2xl bg-surface-container-low p-3"><MatriqAvatar :src="question.created_by?.foto_profile" :name="question.created_by?.nama" :size="40"/><span><span class="block text-xs text-outline">Dibuat oleh</span><strong>{{ question.created_by?.nama || 'Admin MatrIQ' }}</strong><small class="ml-2 text-outline">{{ Number(question.created_by?.role)===1?'Admin':'Tutor' }}</small></span></div>
         <p v-if="question.rejection_reason" class="rounded-2xl bg-danger-soft p-4 text-danger-rose">Alasan Penolakan: {{ question.rejection_reason }}</p>
         <div><h2 class="font-label-md text-label-md text-on-surface">Pertanyaan</h2><p class="mt-2 whitespace-pre-wrap font-body-md text-body-md text-on-surface-variant">{{ question.question }}</p></div>
         <div><h2 class="font-label-md text-label-md text-on-surface">Pilihan Jawaban</h2><ol class="mt-2 space-y-2"><li v-for="option in question.options" :key="option.key" class="rounded-2xl border p-3 font-body-md text-body-md" :class="option.key === question.correct_answer ? 'border-success-emerald bg-success-soft text-on-surface' : 'border-soft-blue text-on-surface-variant'"><strong class="mr-2">{{ option.key }}.</strong>{{ option.text }}</li></ol></div>

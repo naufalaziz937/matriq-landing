@@ -1,4 +1,5 @@
 <script setup>
+import GoogleAccess from '~/components/GoogleAccess.vue';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import {
@@ -18,14 +19,6 @@ definePageMeta({ layout: false });
 
 useHead({
   title: "Daftar Akun MatrIQ - UTBK Companion",
-  link: [
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-    {
-      rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-    },
-  ],
 });
 
 const authStore = useAuthStore();
@@ -74,12 +67,12 @@ async function handleRegister() {
   }
 
   if (password.length < 8) {
-    formError.value = "Password minimal terdiri dari 8 karakter.";
+    formError.value = "Gunakan minimal 8 karakter untuk kata sandi.";
     return;
   }
 
   if (password !== konfirmasi_password) {
-    formError.value = "Password dan konfirmasi password tidak cocok.";
+    formError.value = "Kedua kata sandi belum sama. Periksa lagi kolom konfirmasi.";
     return;
   }
 
@@ -99,6 +92,7 @@ async function handleRegister() {
       return;
     }
 
+    recordStage('registered')
     // Auto-login setelah registrasi agar langsung terhubung ke sesi & onboarding
     const loginResult = await authStore.login(email, password);
     if (loginResult.success) {
@@ -120,8 +114,7 @@ async function handleRegister() {
 
 <template>
   <div
-    data-lenis-prevent
-    class="relative flex h-dvh max-h-dvh min-h-dvh w-full flex-col justify-between overflow-x-hidden overflow-y-auto sm:overflow-hidden bg-[#F8FAFC] text-slate-800 antialiased selection:bg-blue-600 selection:text-white"
+    class="entry-page relative flex h-dvh w-full flex-col justify-between overflow-x-hidden text-slate-800 antialiased"
   >
     <!-- Subtle Ambient Background Decorations -->
     <div
@@ -136,24 +129,24 @@ async function handleRegister() {
 
     <!-- Soft floating math symbols -->
     <div
-      class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/60 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/60 sm:block animate-float-slow"
     >
       ∑
     </div>
     <div
-      class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/40 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/40 sm:block animate-mascot"
       style="animation-delay: 1s"
     >
       π
     </div>
     <div
-      class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/60 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/60 sm:block animate-float-slow"
       style="animation-delay: 1.5s"
     >
       ∫dx
     </div>
     <div
-      class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/60 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/60 sm:block animate-mascot"
       style="animation-delay: 0.5s"
     >
       √x
@@ -166,7 +159,7 @@ async function handleRegister() {
         <NuxtLink
           to="/"
           class="flex items-center gap-2 transition-transform hover:scale-105"
-          aria-label="Beranda MatrIQ"
+          aria-label="Beranda MatrIQ UTBK Companion"
         >
           <img
             :src="branding.logo"
@@ -180,8 +173,8 @@ async function handleRegister() {
           </span>
         </NuxtLink>
 
-        <!-- Mascot MatrIQ with breathing float -->
-        <div class="relative group select-none">
+        <ThemeSelector />
+        <div class="relative group hidden sm:block select-none">
           <img
             src="/mascot/senang.svg"
             alt="MatrIQ Mascot"
@@ -206,7 +199,7 @@ async function handleRegister() {
             Buat akun {{ branding.name }}
           </h1>
           <p class="mt-0.5 text-xs font-medium text-slate-500">
-            Mulai perjalanan belajarmu.
+              Pakai email aktif agar kamu bisa masuk lagi.
           </p>
         </div>
 
@@ -300,7 +293,7 @@ async function handleRegister() {
                 Jenis Kelamin <span class="text-rose-500">*</span>
               </label>
               <div
-                class="flex h-10 sm:h-10.5 items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
+                  class="flex min-h-[54px] items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
               >
                 <button
                   type="button"
@@ -310,6 +303,8 @@ async function handleRegister() {
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900',
                   ]"
+                  class="min-h-11"
+                  :aria-pressed="form.gender === 'L'"
                   @click="form.gender = 'L'"
                 >
                   Laki-laki
@@ -322,6 +317,8 @@ async function handleRegister() {
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900',
                   ]"
+                  class="min-h-11"
+                  :aria-pressed="form.gender === 'P'"
                   @click="form.gender = 'P'"
                 >
                   Perempuan
@@ -338,7 +335,7 @@ async function handleRegister() {
                 for="reg-password"
                 class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-700"
               >
-                Password <span class="text-rose-500">*</span>
+                Kata sandi <span class="text-rose-500">*</span>
               </label>
               <div class="group relative">
                 <div
@@ -358,9 +355,9 @@ async function handleRegister() {
                 <button
                   type="button"
                   :aria-label="
-                    showPassword ? 'Sembunyikan password' : 'Tampilkan password'
+                    showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
                   "
-                  class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+                  class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showPassword = !showPassword"
                 >
                   <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -396,10 +393,10 @@ async function handleRegister() {
                   type="button"
                   :aria-label="
                     showConfirmPassword
-                      ? 'Sembunyikan konfirmasi password'
-                      : 'Tampilkan konfirmasi password'
+                      ? 'Sembunyikan konfirmasi kata sandi'
+                      : 'Tampilkan konfirmasi kata sandi'
                   "
-                  class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+                  class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-2.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
                   @click="showConfirmPassword = !showConfirmPassword"
                 >
                   <EyeOff v-if="showConfirmPassword" class="h-4 w-4" />
@@ -434,6 +431,7 @@ async function handleRegister() {
             </button>
           </div>
         </form>
+        <GoogleAccess />
 
         <!-- Bottom Form Footer -->
         <div
@@ -442,7 +440,7 @@ async function handleRegister() {
           Sudah punya akun?
           <NuxtLink
             to="/login"
-            class="ml-1 font-bold text-[#2563EB] hover:text-blue-800 transition"
+            class="ml-1 inline-flex min-h-10 min-w-11 items-center justify-center font-bold text-[#2563EB] hover:text-blue-800 transition"
           >
             Masuk
           </NuxtLink>
@@ -452,7 +450,7 @@ async function handleRegister() {
 
     <!-- Legal & Micro Footer (Fits firmly in viewport) -->
     <footer
-      class="w-full flex-shrink-0 py-2 sm:py-2.5 text-center text-[11px] text-slate-400 z-10"
+      class="w-full flex-shrink-0 py-2 sm:py-2.5 text-center text-[11px] text-slate-600 z-10"
     >
       <p>© 2026 MatrIQ UTBK Companion. Seluruh hak cipta dilindungi.</p>
     </footer>

@@ -1,4 +1,5 @@
 <script setup>
+import GoogleAccess from '~/components/GoogleAccess.vue';
 import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import {
@@ -16,14 +17,6 @@ definePageMeta({ layout: false });
 
 useHead({
   title: "Masuk - MatrIQ UTBK Companion",
-  link: [
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-    {
-      rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-    },
-  ],
 });
 
 const route = useRoute();
@@ -38,6 +31,12 @@ const formError = ref("");
 const successMessage = ref("");
 
 onMounted(() => {
+  if (authStore.loggingOut) {
+    formError.value = authStore.logoutWarning;
+    authStore.logoutWarning = "";
+    clearNuxtData();
+    authStore.finishLogout();
+  }
   if (route.query.registered === "1") {
     successMessage.value =
       "Akun berhasil dibuat! Silakan masuk dengan email dan kata sandi Anda.";
@@ -61,7 +60,7 @@ async function handleLogin() {
   }
 
   if (!password.value) {
-    formError.value = "Password wajib diisi.";
+    formError.value = "Masukkan kata sandimu.";
     return;
   }
 
@@ -73,10 +72,16 @@ async function handleLogin() {
     if (import.meta.client) {
       localStorage.setItem("justLoggedIn", "1");
     }
-    await navigateTo("/dashboard");
+    if (Number(authStore.user?.role) === 2 && /^[a-f0-9]{10}$/i.test(String(route.query.room))) {
+      await navigateTo({path:"/play",query:{room:route.query.room}});
+    } else if (/^[a-f0-9]{16}$/i.test(String(route.query.join))) {
+      await navigateTo({path:"/classroom",query:{join:route.query.join}})
+    } else if (route.query.u && /^@?[a-z][a-z0-9._]{2,23}$/i.test(String(route.query.u))) {
+      await navigateTo({path:"/profile",query:{u:route.query.u}})
+    } else await navigateTo("/dashboard");
   } else {
     formError.value =
-      result.message || "Email atau password yang Anda masukkan salah.";
+      result.message || "Periksa kembali email dan kata sandimu.";
   }
 }
 
@@ -84,15 +89,14 @@ async function handleForgotPassword() {
   await $appDialog.alert({
     type: 'info',
     title: 'Lupa kata sandi?',
-    message: 'Untuk saat ini, silakan hubungi tim bantuan MatrIQ jika Anda lupa kata sandi akun.',
+    message: 'Hubungi tim bantuan MatrIQ untuk mengatur ulang kata sandi. Siapkan email yang kamu pakai saat mendaftar.',
   });
 }
 </script>
 
 <template>
   <div
-    data-lenis-prevent
-    class="relative flex h-dvh max-h-dvh min-h-dvh w-full flex-col justify-between items-center overflow-x-hidden overflow-y-auto sm:overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5FD] to-[#EBF2FE] text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-700"
+    class="entry-page relative flex h-dvh w-full flex-col justify-between items-center overflow-x-hidden text-slate-800 font-sans antialiased"
   >
     <!-- Ambient Decorative Background Elements -->
     <div
@@ -107,24 +111,24 @@ async function handleForgotPassword() {
 
     <!-- Soft floating math/learning background symbols -->
     <div
-      class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/70 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute left-12 top-10 hidden select-none text-2xl font-black text-blue-200/70 sm:block animate-float-slow"
     >
       ∑
     </div>
     <div
-      class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/50 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-20 left-20 hidden select-none text-xl font-bold text-blue-300/50 sm:block animate-mascot"
       style="animation-delay: 1s"
     >
       π
     </div>
     <div
-      class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/70 sm:block animate-float-slow"
+      aria-hidden="true" class="pointer-events-none absolute right-16 top-16 hidden select-none text-xl font-bold text-blue-200/70 sm:block animate-float-slow"
       style="animation-delay: 1.5s"
     >
       ∫dx
     </div>
     <div
-      class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/70 sm:block animate-mascot"
+      aria-hidden="true" class="pointer-events-none absolute bottom-24 right-20 hidden select-none text-xl font-black text-amber-200/70 sm:block animate-mascot"
       style="animation-delay: 0.5s"
     >
       √x
@@ -132,7 +136,7 @@ async function handleForgotPassword() {
 
     <!-- Micro Header / Top spacing container -->
     <header
-      class="z-10 flex w-full flex-shrink-0 items-center justify-center px-4 pt-3 sm:pt-4"
+      class="z-10 flex w-full max-w-[420px] flex-shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:pt-4"
     >
       <NuxtLink
         to="/"
@@ -145,13 +149,14 @@ async function handleForgotPassword() {
           class="h-9 sm:h-10 w-auto object-contain drop-shadow-sm"
         />
       </NuxtLink>
+      <ThemeSelector />
     </header>
 
     <!-- Main Single-Centered Vertical Content (Max 420px) -->
     <main
       class="relative z-10 my-auto flex w-full max-w-[420px] flex-col items-center px-4 py-2 sm:py-0"
     >
-      <!-- Mascot Avatar & Friendly Badge -->
+      <img v-if="branding.general.app_banner" :src="branding.general.app_banner" alt="Banner MatrIQ" class="mb-3 max-h-24 w-full rounded-xl object-contain" referrerpolicy="no-referrer" />
       <div class="relative mb-2 flex flex-col items-center">
         <div class="relative animate-mascot">
           <img
@@ -159,24 +164,16 @@ async function handleForgotPassword() {
             alt="MatrIQ Mascot"
             class="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-md select-none pointer-events-none"
           />
-          <span
-            class="absolute -bottom-1 -right-1 flex items-center gap-1 rounded-full border border-blue-100 bg-white px-2 py-0.5 text-[10px] font-extrabold text-blue-600 shadow-sm select-none"
-          >
-            <span
-              class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"
-            ></span>
-            Siap UTBK!
-          </span>
         </div>
       </div>
 
       <!-- Title & Subtitle -->
       <div class="mb-3 sm:mb-4 text-center">
         <h1 class="text-xl font-bold tracking-tight text-slate-900">
-          Selamat datang kembali
+          Masuk ke {{ branding.name }}
         </h1>
         <p class="mt-0.5 text-xs font-medium text-slate-500">
-          Masuk ke akun MatrIQ kamu.
+          Latihan UTBK, coba Quiz Kilat, dan pantau progresmu.
         </p>
       </div>
 
@@ -209,7 +206,7 @@ async function handleForgotPassword() {
         </div>
 
         <!-- Login Form -->
-        <form class="space-y-3.5" @submit.prevent="handleLogin">
+        <form class="member-ui space-y-3.5" @submit.prevent="handleLogin">
           <!-- Field 1: Email -->
           <div>
             <label
@@ -243,14 +240,14 @@ async function handleForgotPassword() {
                 for="login-password"
                 class="block text-[11px] font-bold uppercase tracking-wider text-slate-700"
               >
-                Password
+                Kata sandi
               </label>
               <button
                 type="button"
-                class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline transition"
+                class="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline transition"
                 @click="handleForgotPassword"
               >
-                Lupa password?
+                Lupa kata sandi?
               </button>
             </div>
             <div class="group relative">
@@ -271,9 +268,9 @@ async function handleForgotPassword() {
               <button
                 type="button"
                 :aria-label="
-                  showPassword ? 'Sembunyikan password' : 'Tampilkan password'
+                  showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
                 "
-                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-700 focus:text-blue-600 focus:outline-none"
+                class="absolute inset-y-0 right-0 flex min-w-11 items-center justify-end pr-3.5 text-slate-400 transition-colors hover:text-slate-700 focus:text-blue-600 focus:outline-none"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -284,13 +281,10 @@ async function handleForgotPassword() {
 
           <!-- Remember Me Checkbox -->
           <div class="flex items-center pt-0.5">
-            <label class="flex cursor-pointer select-none items-center gap-2">
-              <input
+            <label class="flex min-h-10 cursor-pointer select-none items-center gap-2">
+              <MatriqSwitch
                 id="rememberMe"
-                v-model="remember"
-                type="checkbox"
-                class="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 transition"
-              />
+                v-model="remember" />
               <span
                 class="text-xs font-medium text-slate-600 hover:text-slate-800"
                 >Ingat saya</span
@@ -308,6 +302,7 @@ async function handleForgotPassword() {
               v-if="authStore.isLoading" /><span>Masuk</span>
           </button>
         </form>
+        <GoogleAccess login :email="email" :password="password" />
 
         <!-- Account Switch Footer -->
         <div
@@ -316,7 +311,7 @@ async function handleForgotPassword() {
           Belum punya akun?
           <NuxtLink
             v-if="branding.users.registration_enabled !== false" to="/register"
-            class="ml-1 font-bold text-blue-600 hover:text-blue-700 hover:underline"
+            class="ml-1 inline-flex min-h-10 min-w-11 items-center justify-center font-bold text-blue-600 hover:text-blue-700 hover:underline"
           >
             Daftar
           </NuxtLink>
@@ -326,9 +321,9 @@ async function handleForgotPassword() {
 
     <!-- Clean Bottom Sub-footer (Strictly fits desktop viewport) -->
     <footer
-      class="z-10 w-full flex-shrink-0 px-4 py-2 sm:py-3 text-center text-[11px] text-slate-400"
+      class="z-10 w-full flex-shrink-0 px-4 py-2 sm:py-3 text-center text-[11px] text-slate-600"
     >
-      <span>© 2026 MatrIQ. UTBK Companion platform.</span>
+      <span>© 2026 {{ branding.name }}</span>
     </footer>
   </div>
 </template>

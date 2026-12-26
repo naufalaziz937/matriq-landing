@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1548a0">
+<title>Koneksi terputus · MatrIQ</title>
+<script>
+let mode
+try { mode=localStorage.getItem('matriq-theme') } catch {}
+if(mode==='dark'||(mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.className='night'
+</script>
+<style>
+body{background:#fff9e7;color:#192e56;display:grid;place-items:center;min-height:100svh;margin:0;font:1rem/1.5 system-ui}
+main{margin:20px;padding:24px;max-width:25rem;text-align:center;background:white;border-radius:24px;border:3px solid;box-shadow:5px 5px}
+h1{font-size:1.5rem}button{background:#ffce37;color:inherit;font:inherit;font-weight:bold;border:2px solid;border-radius:12px;padding:10px 20px;box-shadow:2px 3px;cursor:pointer}
+.night body{background:#101a30;color:#eef4ff}.night main{background:#1c2b47;box-shadow:5px 5px #050e21}.night button{color:#142c51}
+</style></head>
+<body><main><img src="/icon-192.png" alt="MatrIQ" width="88" height="88">
+<h1>Koneksi terputus</h1>
+<p>Hubungkan perangkat ke internet untuk membuka akun, melanjutkan latihan, atau memeriksa jawaban yang terkirim.</p>
+<button onclick="location.reload()">Coba lagi</button>
+</main><script>
+// A new document can miss the online event during navigation.
+let checking=false
+async function reconnect(){
+  if(checking || location.pathname==='/offline.html') return
+  checking=true
+  try {
+    const response=await fetch('/manifest.webmanifest?connection',{cache:'no-store',credentials:'omit',redirect:'error'})
+    if(response.ok && response.headers.get('content-type')?.includes('manifest')){
+      location.reload()
+      return
+    }
+  } catch {}
+  checking=false
+}
+addEventListener('online',reconnect)
+for(const delay of [1500,5000,15000]) setTimeout(reconnect,delay)
+</script></body></html>

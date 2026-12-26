@@ -12,7 +12,7 @@
       <div
         v-for="activity in activities"
         :key="activity.id"
-        class="flex items-center justify-between hover:bg-slate-50 p-2 rounded-2xl transition-colors group cursor-pointer"
+        class="flex items-center justify-between gap-2 py-2"
       >
         <div class="flex items-center gap-3">
           <!-- Icon Container -->
@@ -27,7 +27,7 @@
             <h5 class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
               {{ activity.title }}
             </h5>
-            <p class="text-[11px] text-slate-400 font-medium">
+            <p class="text-[11px] text-slate-600 font-medium">
               {{ activity.subtitle }}
             </p>
           </div>
@@ -35,7 +35,7 @@
 
         <span
           class="text-xs font-semibold"
-          :class="activity.badge_type === 'success' ? 'text-emerald-600' : 'text-slate-400 font-medium'"
+          :class="activity.badge_type === 'success' ? 'text-emerald-600' : 'text-slate-600 font-medium'"
         >
           {{ activity.time_ago }}
         </span>
@@ -48,7 +48,7 @@
 import { PenTool, Award, BookOpen, CheckCircle2 } from 'lucide-vue-next';
 
 interface Activity {
-  id: number;
+  id: number | string;
   title: string;
   subtitle: string;
   time_ago: string;

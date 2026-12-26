@@ -11,7 +11,7 @@
         role="dialog"
         aria-modal="true" v-app-modal
         aria-labelledby="modal-title"
-        class="relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
+        class="member-ui relative w-full max-w-[760px] bg-white rounded-3xl shadow-2xl border border-blue-100 overflow-hidden flex flex-col max-h-[92vh]"
       >
         <!-- ================================================= -->
         <!-- HEADER -->
@@ -55,7 +55,7 @@
             <div
               class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-100/70 border border-blue-200 text-blue-700 text-xs font-semibold mb-2 shadow-sm"
             >
-              <span> Langkah Pertama Menuju Kampus Impian! 🎓✨ </span>
+              <span>Lengkapi profil belajarmu</span>
             </div>
 
             <h1
@@ -103,6 +103,18 @@
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label v-if="!account?.no_hp" class="text-xs font-semibold text-slate-700">
+                  Nomor HP
+                  <input v-model.trim="form.no_hp" type="tel" required maxlength="30" pattern="[+]?[0-9 ]{8,29}" autocomplete="tel" class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                </label>
+                <label v-if="!account?.gender" class="text-xs font-semibold text-slate-700">
+                  Jenis kelamin
+                  <select v-app-select v-model="form.gender" required class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                    <option value="" disabled>Pilih jenis kelamin</option>
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                  </select>
+                </label>
                 <!-- FOTO PROFILE -->
 
                 <div class="sm:col-span-2 space-y-1.5">
@@ -120,59 +132,12 @@
                     <div
                       class="w-16 h-16 rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center flex-shrink-0"
                     >
-                      <img
-                        v-if="photoPreview"
-                        :src="photoPreview"
-                        alt="Preview foto profil"
-                        class="w-full h-full object-cover"
-                      />
-
-                      <svg
-                        v-else
-                        class="w-7 h-7 text-slate-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="1.8"
-                          d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 19h10a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                        />
-                      </svg>
+                      <MatriqAvatar :size="62" :src="photoPreview || auth.user?.foto_profile" :name="auth.user?.nama" />
                     </div>
 
-                    <div class="flex-1">
-                      <input
-                        ref="photoInput"
-                        type="file"
-                        accept="image/png,image/jpeg,image/jpg,image/webp"
-                        class="hidden"
-                        @change="handlePhotoChange"
-                      />
-
-                      <button
-                        type="button"
-                        class="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition"
-                        @click="photoInput?.click()"
-                      >
-                        Pilih Foto
-                      </button>
-
-                      <button
-                        v-if="photoPreview"
-                        type="button"
-                        class="ml-2 px-3 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 rounded-xl transition"
-                        @click="removePhoto"
-                      >
-                        Hapus
-                      </button>
-
-                      <p class="text-[11px] text-slate-400 mt-2">
-                        JPG, PNG, atau WEBP. Maksimal 5MB. Foto akan disimpan
-                        melalui Cloudinary.
-                      </p>
+                    <div class="min-w-0 flex-1">
+                      <MemberUpload v-model="form.foto_profile" photo label="Pilih foto" :busy="loading" />
+                      <p class="mt-2 text-xs text-slate-600">JPG, PNG atau WEBP hingga 5 MB.</p>
                     </div>
                   </div>
                 </div>
@@ -344,7 +309,6 @@
               class="space-y-4 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 p-4 sm:p-5 rounded-2xl border border-blue-200"
             >
               <div class="flex items-center gap-2">
-                <span class="text-base"> 🎯 </span>
 
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">Target UTBK</h3>
@@ -367,31 +331,7 @@
                     <span class="text-rose-500">*</span>
                   </label>
 
-                  <select v-app-select
-                    id="kampus"
-                    v-model="form.kampus_id"
-                    required
-                    :disabled="isLoadingKampus"
-                    class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  >
-                    <option disabled value="">
-                      {{
-                        "Pilih kampus"
-                      }}
-                    </option>
-
-                    <option
-                      v-for="item in kampus"
-                      :key="item.id"
-                      :value="item.id"
-                    >
-                      {{
-                        item.singkatan
-                          ? `${item.singkatan} - ${item.nama}`
-                          : item.nama
-                      }}
-                    </option>
-                  </select><MatriqLoader v-if="isLoadingKampus" size="small" />
+                  <CampusPicker id="kampus" v-model="form.kampus_id" :items="kampus" :busy="isLoadingKampus" /><MatriqLoader v-if="isLoadingKampus" size="small" />
                 </div>
 
                 <!-- PRODI -->
@@ -401,29 +341,27 @@
                     for="prodi"
                     class="block text-xs font-semibold text-slate-700"
                   >
-                    Program Studi
-                    <span class="text-rose-500">*</span>
+                    Program Studi (opsional)
                   </label>
 
                   <select v-app-select
                     id="prodi"
                     v-model="form.pilihan"
-                    required
                     :disabled="!form.kampus_id || isLoadingProdi"
                     class="block w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-800 bg-white disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
                   >
-                    <option disabled value="">
+                    <option value="">
                       {{
                         !form.kampus_id
                             ? "Pilih kampus terlebih dahulu"
-                            : "Pilih program studi"
+                            : "Simpan kampus tanpa prodi"
                       }}
                     </option>
 
                     <option
                       v-for="item in prodi"
-                      :key="item.kode_snbt"
-                      :value="item.kode_snbt"
+                      :key="item.target_code"
+                      :value="item.target_code"
                     >
                       {{ item.nama }}
                     </option>
@@ -487,13 +425,12 @@
             <button
               type="submit"
               form="onboardingForm"
-              :disabled="loading"
+              :disabled="loading || !form.kampus_id"
               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition"
             >
               <template v-if="!loading">
                 <span> Simpan Profil & Mulai Belajar </span>
 
-                <span> 🚀 </span>
               </template>
 
               <template v-else>
@@ -505,7 +442,7 @@
           </div>
 
           <p class="text-center text-[11px] text-slate-400 mt-3">
-            🔒 Datamu hanya digunakan untuk personalisasi pengalaman belajar di
+            Datamu hanya digunakan untuk personalisasi pengalaman belajar di
             MatrIQ.
           </p>
         </div>
@@ -526,6 +463,7 @@ import { useOnboardingStore } from "~/stores/api/onboarding";
 // ======================================================
 
 const props = defineProps({
+  account: { type: Object, default: null },
   errorMessage: { type: String, default: '' },
   loading: {
     type: Boolean,
@@ -564,6 +502,8 @@ const {
 // ======================================================
 
 const form = reactive({
+  no_hp: "",
+  gender: "",
   foto_profile: null,
 
   sekolah: "",
@@ -578,7 +518,7 @@ const form = reactive({
 
   kampus_id: "",
 
-  // kode_snbt prodi
+  // Kode target
   pilihan: "",
 
   target_score: null,
@@ -588,60 +528,14 @@ const form = reactive({
 // FOTO PROFILE
 // ======================================================
 
-const photoInput = ref(null);
-const { $appDialog } = useNuxtApp();
-
-const photoPreview = ref("");
-
-async function handlePhotoChange(event) {
-  const file = event.target.files?.[0];
-
-  if (!file) {
-    return;
-  }
-
-  const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-  if (!allowedTypes.includes(file.type)) {
-    await $appDialog.alert({ type: 'warning', title: 'Format foto tidak didukung', message: 'Pilih foto berformat JPG, JPEG, PNG, atau WEBP.' });
-
-    event.target.value = "";
-
-    return;
-  }
-
-  const maxSize = 5 * 1024 * 1024;
-
-  if (file.size > maxSize) {
-    await $appDialog.alert({ type: 'warning', title: 'Ukuran foto terlalu besar', message: 'Ukuran foto maksimal 5 MB.' });
-
-    event.target.value = "";
-
-    return;
-  }
-
-  form.foto_profile = file;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = URL.createObjectURL(file);
-}
-
-function removePhoto() {
-  form.foto_profile = null;
-
-  if (photoPreview.value) {
-    URL.revokeObjectURL(photoPreview.value);
-  }
-
-  photoPreview.value = "";
-
-  if (photoInput.value) {
-    photoInput.value.value = "";
-  }
-}
+import { useAuthStore } from '~/stores/api/auth'
+const auth = useAuthStore()
+const { $appDialog } = useNuxtApp()
+const photoPreview = ref('')
+watch(() => form.foto_profile, file => {
+  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
+  photoPreview.value = file instanceof Blob ? URL.createObjectURL(file) : ''
+})
 
 // ======================================================
 // PROVINSI CHANGE
@@ -732,7 +626,10 @@ function handleSkip() {
 // ======================================================
 
 function handleSubmit() {
+  if (!form.kampus_id) return;
   emit("submit", {
+    no_hp: props.account?.no_hp || form.no_hp,
+    gender: props.account?.gender || form.gender,
     foto_profile: form.foto_profile,
 
     sekolah: form.sekolah,
@@ -746,8 +643,8 @@ function handleSubmit() {
 
     kota_kab: form.kota_kab,
 
-    // kode_snbt prodi
-    pilihan: form.pilihan,
+    // Kode target
+    pilihan: form.pilihan || `PTN:${form.kampus_id}`,
 
     target_score: form.target_score,
   });
@@ -755,7 +652,6 @@ function handleSubmit() {
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 * {
   font-family: "Plus Jakarta Sans", sans-serif;

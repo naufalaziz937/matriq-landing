@@ -1,0 +1,191 @@
+/* Shared motion grammar. Individual translate/scale leave position transforms intact. */
+:root {
+  --mq-press:90ms;
+  --mq-hover:150ms;
+  --mq-menu:165ms;
+  --mq-reveal:330ms;
+  --mq-return:190ms;
+  --mq-ease:cubic-bezier(.2,.78,.28,1);
+  --mq-spring:cubic-bezier(.22,1.36,.38,1);
+  --mq-distance:12px;
+  --mq-stagger:32ms;
+  --mq-lift:-2px;
+  --mq-down:2px;
+  --mq-ink:#142c51;
+  --mq-shadow:#142c51;
+  --mq-shadow-motion:box-shadow var(--mq-hover) var(--mq-ease);
+  --mq-panel-outline:#203a64;
+  --mq-selected:#ffe28a;
+  --mq-fab-offset:calc(92px + env(safe-area-inset-bottom));
+}
+html[data-theme=dark]{
+  --mq-ink:#aec8f2;
+  --mq-panel-outline:#859fc8;
+  --mq-shadow:#050c1c;
+  --mq-selected:#ffcf57;
+}
+@media(min-width:1024px){:root{--mq-fab-offset:calc(24px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:no-preference){
+  [data-enter]{
+    animation:mq-rise 310ms cubic-bezier(.2,.72,.28,1) backwards;
+    transition:none!important;
+  }
+  [data-enter=heading]{animation-name:mq-heading;animation-duration:260ms}
+  [data-enter]:is(:active,:focus-within){animation:none}
+}
+@keyframes mq-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mq-heading{from{opacity:.75;transform:translateY(4px)}}
+
+/* Main actions keep a firm baseline. Quiet controls only move their border and icon. */
+body :is(.learning-action:not(.learning-action--quiet),.bank-action,.mq .primary,.entry-page button[type=submit],
+  .main-action,.exam button.primary,.kilat button.primary,.study-tools button.primary,
+  :is(button,a).bg-blue-600.text-white,:is(button,a).bg-primary-container.text-white):not(.app-select-option){
+  border:2px solid var(--mq-panel-outline);
+  box-shadow:1px 3px 0 var(--mq-shadow);
+  transition:translate var(--mq-hover) var(--mq-ease),var(--mq-shadow-motion),border-color var(--mq-hover);
+}
+body :is(.mq-pages button,.theme-pick button,.app-select-trigger,.learning-action--quiet,.date-field>button,
+  .mq :is(button,.btn),.mq-toolbar button,.mq-action-trigger,.mq-flyout :is(a,button),.ut-answer label,
+  .kilat .subjects button,.deck .options button,.reference-tabs button,.card-hover-lift,a.learning-card,button.learning-card,
+  [data-purpose=top-navigation] button,[data-purpose=navigation-sidebar] a){
+  transition:background-color var(--mq-hover),border-color var(--mq-hover),color var(--mq-hover),
+    translate var(--mq-hover) var(--mq-ease),scale var(--mq-hover) var(--mq-ease),var(--mq-shadow-motion);
+}
+body :is(.mq-toolbar button,.learning-action,.mq-to-top,.mq-action-trigger,.mq-row-actions button,
+  [data-purpose=top-navigation] button,[data-purpose=navigation-sidebar] a,nav a,nav button,button[aria-label])>svg{
+  transition:translate var(--mq-hover) var(--mq-ease),scale var(--mq-hover) var(--mq-spring),rotate var(--mq-hover) var(--mq-ease);
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  body :is(.learning-action:not(.learning-action--quiet),.bank-action,.mq .primary,.entry-page button[type=submit],
+    .main-action,.exam button.primary,.kilat button.primary,.study-tools button.primary,
+    :is(button,a).bg-blue-600.text-white,:is(button,a).bg-primary-container.text-white):hover:not(:disabled,[aria-disabled=true]){
+    translate:0 var(--mq-lift);
+    box-shadow:1px 5px 0 var(--mq-shadow);
+  }
+  body :is(.learning-action--quiet,.date-field>button,.app-select-trigger,.mq-pages button,.mq .btn,
+    .mq button:not(.primary,.app-select-option,.danger),.mq-toolbar button:not(.text-white)):hover:not(:disabled,[aria-disabled=true]){
+    translate:0 -1px;
+    border-color:var(--chart-blue)!important;
+    box-shadow:0 2px 0 var(--learn-border);
+  }
+  body :is(.card-hover-lift,a.learning-card,button.learning-card,.kilat .shelf article:has(.primary:enabled)):hover:not(:disabled,[aria-disabled=true]){
+    translate:0 var(--mq-lift);
+    border-color:var(--mq-ink)!important;
+    box-shadow:2px 4px 0 var(--mq-shadow);
+  }
+  body :is([data-purpose=navigation-sidebar],nav) :is(a,button):hover:not(:disabled,[aria-current],[aria-disabled=true])>svg{translate:0 -2px}
+  body :is(.mq-action-trigger,button[aria-label],.mq-row-actions button):enabled:hover>svg{scale:1.12}
+  body button:is([aria-label^="Muat ulang" i],[aria-label^="Perbarui" i]):enabled:hover>svg{rotate:40deg}
+  body .learning-action:hover:not(:disabled)>svg:last-child:not(:first-child){translate:3px 0}
+  body :is(.mq-to-top,.support-dial:not(.sample) .main):hover:not([aria-expanded=true]){translate:0 -2px}
+  body .mq-to-top:hover svg{translate:0 -3px}
+  body .deck .options button:enabled:hover{translate:0 -1px;box-shadow:0 3px 0 var(--mq-shadow)}
+}
+body :is(button.danger,button.text-danger-rose,button.text-red-600,button.bg-danger-rose):enabled:hover{
+  outline:2px solid currentColor;outline-offset:-2px
+}
+body :is(.mq .primary,.bank-action,.learning-action,.entry-page button[type=submit],.main-action,
+  .exam button.primary,.kilat button.primary,.study-tools button.primary,.mq-pages button,.mq .btn,.theme-pick button,
+  .bg-blue-600.text-white,.bg-primary-container.text-white,.mq-to-top):not(:disabled,[aria-disabled=true]):active{
+  transform:none;translate:0 var(--mq-down);box-shadow:0 1px 0 var(--mq-shadow);transition-duration:var(--mq-press)
+}
+body :is(.card-hover-lift,button.learning-card,a.learning-card,.deck .options button,.ut-answer label:has(input:enabled),
+  .btn-press,.support-dial .main,.mq-action-trigger,button[aria-label]:has(>svg:only-child)):not(:disabled,[aria-disabled=true]):active{
+  scale:.975;translate:0 1px;transition-duration:var(--mq-press)
+}
+body :is(nav a,nav button,.mq-flyout button,.mq-flyout a,.app-select-option):not(:disabled,[aria-disabled=true]):active{
+  background-color:var(--learn-blue);transition-duration:var(--mq-press)
+}
+body :is(.bank-action,.learning-action,.mq-pages button,.mq button,.mq-toolbar button,.deck button,
+  .kilat button,.app-select-trigger,.exam button,.main-action):disabled{
+  box-shadow:none!important;translate:none!important;scale:none!important;transform:none!important;
+  transition:none!important;cursor:not-allowed;opacity:.57;
+}
+
+/* Popovers use a top layer so table and sheet overflow cannot clip actions. */
+body :is(.app-select-panel,.mq-flyout){
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:1300;
+  border:2px solid var(--mq-panel-outline)!important;border-radius:.83rem;
+  box-shadow:3px 4px 0 var(--mq-shadow);padding:.375rem;
+  background:var(--learn-surface);color:var(--learn-ink);
+  font-size:.875rem;line-height:1.45;text-align:left;
+  overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;
+  transform-origin:top center;
+}
+body :is(.app-select-panel,.mq-flyout)[data-side=above]{transform-origin:bottom center}
+body .app-select-panel{overflow:hidden}
+body .app-select-panel .app-select-list{flex:auto}
+body .app-select-panel .app-select-search{border-radius:.5rem;margin-bottom:.4rem}
+body .app-select-trigger{border-radius:var(--control-r);font-weight:650}
+body .app-select-trigger[aria-expanded=true]{border-color:var(--mq-panel-outline)!important;box-shadow:1px 2px 0 var(--mq-shadow)}
+body .app-select-chevron{transition:transform var(--mq-menu) var(--mq-ease)}
+body .app-select-panel .app-select-option,
+body .mq-flyout :is(a,button):not(.theme-pick button){
+  display:flex;justify-content:flex-start;align-items:center;gap:.6rem;text-align:left;
+  min-height:2.75rem;width:100%;border-radius:.5rem;padding:.55rem .7rem;font-size:.875rem;font-weight:650
+}
+body .app-select-panel button.app-select-option{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  justify-content:space-between;color:var(--learn-ink)!important;transition:background-color 110ms;
+}
+body .app-select-panel .app-select-option[data-active],body .app-select-panel .app-select-option:enabled:hover,
+body .mq-flyout :is(a,button):hover:not(:disabled,[aria-pressed=true]){
+  background-color:var(--raised)!important;
+}
+body .app-select-panel button.app-select-option[aria-selected=true]{
+  background-color:var(--mq-selected)!important;color:#132647!important;font-weight:800;
+}
+body .app-select-panel button.app-select-option[data-active]{outline:2px solid var(--chart-blue);outline-offset:-3px}
+body .app-select-panel button.app-select-option[data-active][aria-selected=true]{outline-color:#1e4096}
+body .app-select-panel button.app-select-option:disabled{opacity:.55;cursor:not-allowed}
+body .app-select-panel .app-select-check{font-size:1.1rem;font-weight:900}
+body :is(.mq-flyout,.app-select-panel) :focus-visible{outline-offset:-3px!important;box-shadow:none!important}
+body .mq-flyout.mq-profile,body .mq-flyout.mq-notifications{padding:.8rem}
+body .mq-notifications>div:first-child{flex-wrap:wrap;gap:.25rem}
+body .mq-notifications>div:first-child :is(a,button){font-size:.76rem!important;width:auto!important;padding:.3rem!important}
+body .mq-notifications>div:last-child{max-height:none}
+.mq-action-trigger{display:inline-grid;place-items:center;min-height:2.75rem;min-width:2.75rem;color:var(--learn-ink);border-radius:.625rem}
+.mq-action-trigger:is(:hover,[aria-expanded=true]){background:var(--learn-blue)}
+.mq-pages .app-select{width:5.6rem}
+body .mq-pages button.app-select-trigger{width:100%;justify-content:space-between}
+body .mq :is(.app-select-trigger,.app-select-option){justify-content:space-between}
+body .mq select.app-select-native{min-height:0}
+.mq .line>select.app-select-native+.app-select{width:auto;max-width:100%;min-width:min(100%,10rem)}
+.mq-flyout .theme-pick button{min-height:2.75rem}
+.mq-pop-enter-active,.mq-pop-leave-active,.mq-return-enter-active,.mq-return-leave-active{
+  transition:opacity var(--mq-menu) var(--mq-ease),scale var(--mq-menu) var(--mq-ease),translate var(--mq-menu) var(--mq-ease)
+}
+.mq-pop-leave-active,.mq-return-leave-active{pointer-events:none;transition-duration:110ms}
+.mq-pop-enter-from,.mq-pop-leave-to{opacity:0;scale:.975;translate:0 -4px}
+@supports (transition-behavior: allow-discrete){
+  .app-select-panel[popover]{
+    transition:opacity var(--mq-menu) var(--mq-ease),scale var(--mq-menu) var(--mq-ease),
+      display var(--mq-menu) allow-discrete,overlay var(--mq-menu) allow-discrete;
+  }
+  .app-select-panel[popover]:not(:popover-open){opacity:0;scale:.975;pointer-events:none}
+  .app-select-panel[popover]:popover-open{opacity:1;scale:1}
+  @starting-style{.app-select-panel[popover]:popover-open{opacity:0;scale:.975}}
+}
+
+/* Scroll affordance shares the support rail and never reserves page space. */
+.mq-scroll-marker{position:absolute;inset:0 auto auto 0;width:1px;height:min(85svh,760px);pointer-events:none}
+.mq-to-top{
+  position:fixed;z-index:38;display:grid;place-items:center;
+  right:calc(20px + env(safe-area-inset-right));bottom:calc(var(--mq-fab-offset) + var(--avoid,0px));
+  width:48px;height:48px;border:2px solid #132647;border-radius:.875rem;
+  background:var(--action-yellow);color:#132647;box-shadow:2px 3px 0 var(--mq-shadow);
+  transition:translate var(--mq-return) var(--mq-spring),opacity var(--mq-return),scale var(--mq-return) var(--mq-spring)
+}
+body:has(.support-dial:not(.sample)) .mq-to-top{bottom:calc(var(--mq-fab-offset) + 65px + var(--avoid,0px))}
+body:has([data-focus-session],.strict-view,.reel,.scratch,.calc-panel,[data-mq-toast],[role=alertdialog],[role=dialog],
+  [data-sheet-backdrop],[aria-modal=true],dialog:modal,.support-dial:not(.sample) .main[aria-expanded=true],
+  .mq-flyout,.app-select-open) .mq-to-top{display:none}
+.mq-to-top.mq-return-enter-from,.mq-to-top.mq-return-leave-to{opacity:0;scale:.88;translate:0 6px}
+body [data-mq-toast]{bottom:var(--mq-fab-offset);right:5.3rem;max-width:calc(100vw - 6rem)}
+@media(prefers-reduced-motion:reduce){
+  :root{--mq-lift:0px;--mq-down:0px}
+  body [data-enter],body :is(.mq-to-top,.mq-action-trigger,.mq .btn,.mq .primary,.learning-action,.card-hover-lift,.btn-press,.deck button,.ut-answer label,.support-dial .main,.theme-pick button,.mq-pages button,button[aria-label]:has(>svg:only-child)):active,body :is(.mq-pop-enter-active,.mq-pop-leave-active,.mq-return-enter-active,.mq-return-leave-active){
+    animation:none!important;transition:none!important;translate:none!important;scale:none!important
+  }
+  body :is(.learning-action,.card-hover-lift,.btn-press,.kilat button,.study-tools button):active{transform:none!important}
+}

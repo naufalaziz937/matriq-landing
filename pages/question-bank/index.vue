@@ -1,8 +1,15 @@
 <script setup lang="ts">
+import { useQuestionScope } from '~/composables/useQuestionScope'
+import QuestionFilters from '~/components/question-bank/QuestionFilters.vue'
+import { questionQuery, questionForms as forms } from '~/utils/questionFilters'
+import LipSelect from '~/components/question-bank/LipSelect.vue'
+
+import { lipTopic, lipGroup, materialLabel } from '~/utils/lip'
+import { subjectOptions } from '~/utils/curriculum'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
-  AlertCircle, BookOpenCheck, ChevronLeft, ChevronRight, CircleCheck, Clock3,
-  EllipsisVertical, Eye, FileUp, FilePenLine, LibraryBig, Pencil, Plus,
+  AlertCircle, BookOpenCheck, CircleCheck, Clock3,
+  FileUp, FilePenLine, LibraryBig, Plus,
   RefreshCw, Search, Trash2, Tag, Archive,
 } from 'lucide-vue-next';
 import ImportQuestionsModal from '~/components/question-bank/ImportQuestionsModal.vue';
@@ -16,7 +23,6 @@ const authStore = useAuthStore();
 const bank = useQuestionBankStore();
 const { $appDialog } = useNuxtApp();
 const ready = ref(false);
-const menuId = ref<string | number | null>(null);
 const deleteTarget = ref<any>(null);
 const actionError = ref('');
 const actionBusy = ref(false);
@@ -29,28 +35,17 @@ const selectedIds = ref<Set<number>>(new Set());
 const selectionScope = ref<'page' | 'filter' | 'all'>('page');
 const bulkDialog = ref<{ selection: 'ids' | 'filter' | 'all'; count: number } | null>(null);
 const confirmationText = ref('');
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-const subtests = [
-  { code: 'PU', label: 'Penalaran Umum' },
-  { code: 'PPU', label: 'Pengetahuan dan Pemahaman Umum' },
-  { code: 'PBM', label: 'Pemahaman Bacaan dan Menulis' },
-  { code: 'PK', label: 'Pengetahuan Kuantitatif' },
-  { code: 'LBI', label: 'Literasi Bahasa Indonesia' },
-  { code: 'LBE', label: 'Literasi Bahasa Inggris' },
-  { code: 'PM', label: 'Penalaran Matematika' },
-];
+const subtests = subjectOptions;
 const summaryCards = computed(() => [
   { label: 'Total Soal', value: bank.summary.total, icon: LibraryBig, tone: 'bg-pale-blue text-primary-container' },
   { label: 'Soal Aktif', value: bank.summary.active, icon: CircleCheck, tone: 'bg-success-soft text-success-emerald' },
   { label: 'Draft', value: bank.summary.draft, icon: FilePenLine, tone: 'bg-soft-orange text-on-secondary-container' },
   { label: 'Perlu Review', value: bank.summary.review, icon: Clock3, tone: 'bg-accent-purple-soft text-accent-purple' },
 ]);
-const startRow = computed(() => bank.pagination.total ? (bank.pagination.page - 1) * bank.pagination.limit + 1 : 0);
-const endRow = computed(() => Math.min(bank.pagination.page * bank.pagination.limit, bank.pagination.total));
 const pageIds = computed(() => bank.questions.map(questionId).map(Number).filter(Number.isSafeInteger));
 const pageSelected = computed(() => pageIds.value.length > 0 && pageIds.value.every(id => selectedIds.value.has(id)));
-const selectedCount = computed(() => selectionScope.value === 'page' ? selectedIds.value.size : bank.pagination.total);
+const selectedCount = computed(() => selectionScope.value === 'page' ? selectedIds.value.size : snapshot.value.length);
 const hasFilters = computed(() => Object.values(bank.filters).some(value => String(value).trim()));
 
 function questionId(item: any) { return item.id ?? item.question_id ?? item.soal_id; }
@@ -59,7 +54,7 @@ function subtestCode(item: any) {
   const value = item.subtest?.code ?? item.subtest?.name ?? item.subtest ?? item.subtes;
   return subtests.find((entry) => entry.code === value || entry.label === value)?.code ?? value ?? '—';
 }
-function categoryName(item: any) { return item.category?.name ?? item.category?.nama ?? item.kategori?.nama ?? item.kategori ?? '—'; }
+function categoryName(item: any) { return typeof item.category==='string'?materialLabel(item.subtest,item.category):item.category?.name ?? item.category?.nama ?? item.kategori?.nama ?? item.kategori ?? '—'; }
 function difficultyLabel(item: any) {
   if (item.difficulty_level) return ({ 1: 'Fundamental', 2: 'Intermediate', 3: 'Advanced', 4: 'Mastery' } as Record<number, string>)[item.difficulty_level] || '—';
   return { easy: 'Mudah', medium: 'Sedang', hard: 'Sulit', mudah: 'Mudah', sedang: 'Sedang', sulit: 'Sulit' }[String(item.difficulty ?? item.tingkat_kesulitan ?? '').toLowerCase()] ?? '—';
@@ -74,8 +69,11 @@ function statusClass(item: any) {
 function creatorName(item: any) { const user = item.created_by ?? item.creator; return user?.nama ?? user?.name ?? '—'; }
 function creatorRole(item: any) { return Number((item.created_by ?? item.creator)?.role) === 1 ? 'Admin' : 'Tutor'; }
 async function openCategories(){categoryDialog.value=true;categoryError.value='';try{await bank.fetchManagedCategories();}catch(e:any){categoryError.value=e?.data?.message||'Gagal memuat kategori.';}}
-function newCategory(){categoryForm.value={id:null,subtest:'PU',name:''};categoryError.value='';}
-async function saveCategory(){categoryBusy.value=true;categoryError.value='';try{if(categoryForm.value.id)await bank.updateCategory(categoryForm.value.id,{name:categoryForm.value.name});else await bank.createCategory(categoryForm.value);await bank.fetchManagedCategories();await bank.fetchQuestions();newCategory();}catch(e:any){categoryError.value=e?.data?.message||'Gagal menyimpan kategori.';}finally{categoryBusy.value=false;}}
+const newGroup = ref('')
+const destination = ref('')
+const lipTopics = computed(() => bank.categories.filter(c => c.subtest==='LIP' && lipGroup(c.name)!=='UNCLASSIFIED'))
+function newCategory(){newGroup.value='';categoryForm.value={id:null,subtest:'PU',name:''};categoryError.value='';}
+async function saveCategory(){categoryBusy.value=true;categoryError.value='';try{const name = categoryForm.value.subtest==='LIP' && newGroup.value && newGroup.value!=='UNCLASSIFIED' ? newGroup.value+' · '+categoryForm.value.name.trim():categoryForm.value.name;if(categoryForm.value.id)await bank.updateCategory(categoryForm.value.id,{name});else await bank.createCategory({...categoryForm.value,name});await bank.fetchManagedCategories();await bank.fetchQuestions();newCategory();}catch(e:any){categoryError.value=e?.data?.message||'Gagal menyimpan kategori.';}finally{categoryBusy.value=false;}}
 async function archiveCategory(id:number){categoryError.value='';await $appDialog.confirm({title:'Arsipkan Kategori',message:'Kategori lama tetap terhubung dengan soal dan riwayat. Kategori tidak lagi tersedia untuk soal baru.',confirmText:'Arsipkan'},async()=>{try{await bank.archiveCategory(id);await bank.fetchManagedCategories();await bank.fetchQuestions();}catch(e:any){categoryError.value=e?.data?.message||'Gagal mengarsipkan kategori.';throw new Error(categoryError.value);}});}
 async function deleteCategory(id:number){categoryError.value='';await $appDialog.confirm({title:'Hapus Kategori',message:'Kategori kosong ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.',type:'warning',confirmText:'Hapus Kategori'},async()=>{try{await bank.deleteCategory(id);await bank.fetchManagedCategories();await bank.fetchQuestions();}catch(e:any){categoryError.value=e?.data?.message||'Kategori masih digunakan atau gagal dihapus.';throw new Error(categoryError.value);}});}
 function formatDate(value: string | undefined) {
@@ -87,33 +85,121 @@ function detailsPath(item: any, edit = false) {
   const id = questionId(item);
   return id == null ? '/question-bank' : `/question-bank/${encodeURIComponent(id)}${edit ? '?edit=1' : ''}`;
 }
-async function refresh() { await Promise.all([bank.fetchQuestions(), bank.fetchSummary()]); }
-function clearSelection() { selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
-function applyFilter() { clearSelection(); bank.pagination.page = 1; bank.fetchQuestions(); }
+async function refresh() { clearSelection(); await Promise.all([bank.fetchQuestions(), bank.fetchSummary()]); }
+let generation=0
+const snapshot=ref<number[]>([])
+function clearSelection() { generation++;snapshot.value=[]; destination.value=''; selectedIds.value = new Set(); selectionScope.value = 'page'; bulkDialog.value = null; confirmationText.value = ''; }
+const paging = ref(false)
+watch(()=>bank.isLoading,loading=>{ if (!loading) paging.value=false })
 function changePage(next: number) {
   if (next < 1 || next > bank.pagination.totalPages) return;
-  bank.pagination.page = next;
-  bank.fetchQuestions();
+  paging.value=true
+  scopeFilter.move(next);
 }
 function toggleOne(id: number, checked: boolean) { const next = new Set(selectedIds.value); checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
 function togglePage(checked: boolean) { const next = new Set(selectedIds.value); for (const id of pageIds.value) checked ? next.add(id) : next.delete(id); selectedIds.value = next; selectionScope.value = 'page'; }
-function selectAllMatching() { selectedIds.value = new Set(); selectionScope.value = hasFilters.value ? 'filter' : 'all'; }
-function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
+async function capture(all=false){
+  if(busy.value)return false
+  const ticket=++generation
+  actionBusy.value=true
+  actionError.value=''
+  try{
+    const query={...(all?{}:questionQuery(bank.filters)),selection:'ids'}
+    const result=await bank.request('/admin/questions',{query}) as {data:number[]}
+    if(ticket!==generation)return false
+    if(!result.data.length||(!all&&result.data.length!==bank.pagination.total)){
+      clearSelection()
+      actionError.value='Daftar soal berubah. Periksa kembali pilihanmu.'
+      await bank.fetchQuestions()
+      return false
+    }
+    snapshot.value=result.data
+    return true
+  }catch(e:any){
+    actionError.value=e.data?.message||'Pilihan belum dapat diperiksa.'
+    return false
+  }finally{actionBusy.value=false}
+}
+async function selectAllMatching(){
+  if(!await capture())return
+  selectedIds.value=new Set()
+  selectionScope.value=hasFilters.value?'filter':'all'
+}
+async function exportSelection(){
+  const expected=selectedCount.value
+  const scope=selectionScope.value
+  const ticket=generation
+  if(busy.value||!expected||!await $appDialog.confirm({title:'Ekspor '+expected+' soal?',message:scope==='page'?'Unduh soal yang dicentang sebagai JSON.':'Unduh seluruh pilihan lintas halaman sebagai JSON.',confirmText:'Ekspor'})||generation!==ticket)return
+  actionBusy.value=true
+  try{
+    const selection=scope==='page'?{selection:'ids',ids:[...selectedIds.value]}:
+      scope==='all'?{selection:scope,confirmation:'STATUS',snapshot:snapshot.value}:
+      {selection:scope,filters:questionQuery(bank.filters),snapshot:snapshot.value}
+    const result=await bank.bulkStatus({...selection,action:'export',expected}) as {data:unknown[]}
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)],{type:'application/json'}))
+    a.download='matriq-soal.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }catch{actionError.value=bank.error||'Ekspor gagal.';bank.error=''}
+  finally{actionBusy.value=false}
+}
+async function openBulkDelete(selection?: 'ids' | 'filter' | 'all') {
+  if(selection==='all'&&!await capture(true))return
   const resolved = selection || (selectionScope.value === 'page' ? 'ids' : selectionScope.value);
-  const count = resolved === 'ids' ? selectedIds.value.size : bank.pagination.total;
+  const count = resolved === 'ids' ? selectedIds.value.size : snapshot.value.length;
   if (!count) return;
   confirmationText.value = '';
   actionError.value = '';
   bulkDialog.value = { selection: resolved, count };
 }
-function filterSummary() { return [bank.filters.subtest && `Subtes: ${bank.filters.subtest}`, bank.filters.difficulty && `Level: ${difficultyLabel({ difficulty_level: Number(bank.filters.difficulty) })}`, bank.filters.category && `Kategori: ${bank.filters.category}`, bank.filters.status && `Status: ${bank.filters.status}`, bank.filters.search && `Pencarian: “${bank.filters.search}”`].filter(Boolean).join(' · '); }
+const scopeFilter = useQuestionScope(bank.filters,bank.pagination,()=>{searching.value=false;bank.fetchQuestions()},clearSelection)
+const searching = ref(false);
+const busy = computed(() => searching.value || bank.isLoading || actionBusy.value);
+type StatusReport = {changed:number; unchanged:number; skipped:{id:number;reason:string}[]};
+const report = ref<StatusReport|null>(null);
+
+async function changeStatus(status:'active'|'draft'|'classify') {
+  if (busy.value || !selectedCount.value) return;
+  const expected = selectedCount.value;
+  const target = lipTopics.value.find(c=>Number(c.id)===Number(destination.value))
+  if(status==='classify' && !target)return
+  const action = status==='classify'?'Kelompokkan':status === 'active' ? 'Aktifkan' : 'Nonaktifkan';
+  const scope = selectionScope.value;
+  const selection = scope === 'page' ? { selection:'ids', ids:[...selectedIds.value] }
+    : scope === 'filter' ? { selection:scope, snapshot:snapshot.value, filters:questionQuery(bank.filters) }
+    : { selection:scope, snapshot:snapshot.value, confirmation:'STATUS' };
+  const context = scope === 'filter' ? filterSummary() : scope === 'all' ? 'Seluruh Bank Soal' : 'Soal yang dicentang';
+  const note = status==='classify'?`Topik baru ${target?.name}. Status soal tetap.`: status === 'active' ? 'Soal yang belum valid atau masih perlu persetujuan akan dilewati.'
+    : 'Soal aktif akan menjadi draf. Riwayat latihan tetap tersimpan.';
+  await $appDialog.confirm({
+    title: `${action} ${expected} soal?`, message: `${context}. ${note}`, confirmText: action,
+  }, async () => {
+    if (actionBusy.value) return;
+    actionBusy.value = true;
+    report.value = null;
+    actionError.value = '';
+    try {
+      const response = await bank.bulkStatus({ ...selection, ...(status==='classify'?{lip_category_id:Number(target?.id)}:{status}), expected }) as {data:StatusReport};
+      report.value = response.data;
+      bank.pagination.page = 1;
+      await refresh();
+    } catch {
+      actionError.value = bank.error || 'Status soal belum diperbarui.';
+      bank.error = '';
+      throw new Error(actionError.value);
+    } finally { actionBusy.value = false; }
+  });
+}
+
+function filterSummary() { return [bank.filters.lip_group,forms[bank.filters.question_type],bank.filters.subtest && `Subtes: ${bank.filters.subtest}`, bank.filters.difficulty && `Level: ${difficultyLabel({ difficulty_level: Number(bank.filters.difficulty) })}`, bank.filters.category && `Kategori: ${bank.filters.category}`, bank.filters.status && `Status: ${bank.filters.status}`, bank.filters.search && `Pencarian: “${bank.filters.search}”`].filter(Boolean).join(' · '); }
 async function confirmBulkDelete() {
   if (!bulkDialog.value || actionBusy.value) return;
   if (bulkDialog.value.selection === 'all' && confirmationText.value !== 'HAPUS') return;
   actionBusy.value = true; actionError.value = '';
   try {
-    const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: { ...bank.filters } } : { selection: 'all', confirmation: confirmationText.value };
-    const response = await bank.bulkDelete(body);
+    const body = bulkDialog.value.selection === 'ids' ? { selection: 'ids', ids: [...selectedIds.value] } : bulkDialog.value.selection === 'filter' ? { selection: 'filter', filters: questionQuery(bank.filters) } : { selection: 'all', confirmation: confirmationText.value };
+    const response = await bank.bulkDelete({...body,...(body.selection==='ids'?{}:{snapshot:snapshot.value})}) as { data?: { deleted?: number } } | undefined;
     const deleted = Number(response?.data?.deleted || bulkDialog.value.count);
     bulkDialog.value = null; clearSelection();
     await refresh();
@@ -124,7 +210,6 @@ async function confirmBulkDelete() {
   finally { actionBusy.value = false; }
 }
 function selectAction(item: any, action: 'view' | 'edit' | 'delete') {
-  menuId.value = null;
   if (action === 'delete') {
     actionError.value = '';
     deleteTarget.value = item;
@@ -149,16 +234,13 @@ async function confirmDelete() {
   }
 }
 
-watch(() => bank.filters.search, () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(applyFilter, 350);
-});
-onBeforeUnmount(() => clearTimeout(searchTimer));
+watch(()=>bank.filters.search,()=>{searching.value=true},{flush:'sync'})
 onMounted(async () => {
   authStore.initializeAuth();
   if (!authStore.token) return navigateTo('/login');
   const user = await authStore.fetchCurrentUser();
   if (Number(user?.role) !== ROLES.ADMIN || !canAccessPage(user?.role, 'question-bank')) return navigateTo('/dashboard');
+  scopeFilter.restore();searching.value=false;
   ready.value = true;
   await refresh();
 });
@@ -170,27 +252,54 @@ onMounted(async () => {
       <div><h1 class="font-headline-md text-headline-md text-on-surface">Bank Soal</h1><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Kelola seluruh soal latihan MatrIQ.</p></div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" class="inline-flex items-center gap-2 rounded-2xl border border-soft-blue px-4 py-2.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low" @click="openCategories"><Tag class="h-4 w-4"/>Kategori/Topik</button>
-        <button v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" type="button" class="inline-flex items-center gap-2 rounded-2xl border border-primary-container px-4 py-2.5 font-label-sm text-label-sm text-primary-container hover:bg-pale-blue transition-colors" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</button>
-        <NuxtLink v-if="canAccessPage(authStore.user?.role, 'question.create')" to="/question-bank/create" class="inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white hover:bg-brand-700"><Plus class="h-4 w-4" />Tambah Soal</NuxtLink>
+        <BankAction v-if="Number(authStore.user?.role)===1" to="/duplicates">Tinjau duplikat</BankAction>
+        <BankAction v-if="Number(authStore.user?.role)===1" @click="navigateTo('/dashboard?action=import')">Import AI Soal</BankAction>
+        <BankAction v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</BankAction>
+        <BankAction v-if="canAccessPage(authStore.user?.role, 'question.create')" primary to="/question-bank/create"><Plus class="h-4 w-4" />Tambah Soal</BankAction>
       </div>
     </header>
 
-    <AdminMetricGrid :items="summaryCards" :loading="bank.isLoading" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Bank Soal" />
+    <AdminMetricGrid :items="summaryCards" :loading="bank.isLoading && !bank.questions.length" class="mb-5 grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Bank Soal" />
 
     <section class="min-w-0 rounded-3xl border border-soft-blue bg-surface-white p-4 shadow-sm sm:p-6">
-      <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] 2xl:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))_auto]">
-        <label class="relative min-w-0 sm:col-span-2 xl:col-span-full 2xl:col-span-1"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
-        <select v-app-select v-model="bank.filters.subtest" aria-label="Filter subtes" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Subtes</option><option v-for="item in subtests" :key="item.code" :value="item.code">{{ item.label }}</option></select>
-        <select v-app-select v-model="bank.filters.category" aria-label="Filter kategori" :disabled="!bank.categories.length" class="min-w-0 w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm disabled:opacity-50" @change="applyFilter"><option value="">{{ bank.categories.length ? 'Semua Kategori' : 'Kategori belum tersedia' }}</option><option v-for="category in bank.categories" :key="category.id ?? category.name" :value="category.id ?? category.name">{{ category.name ?? category.nama }}</option></select>
-        <select v-app-select v-model="bank.filters.difficulty" aria-label="Filter kesulitan" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Tingkat</option><option value="1">Fundamental</option><option value="2">Intermediate</option><option value="3">Advanced</option><option value="4">Mastery</option></select>
-        <select v-app-select v-model="bank.filters.status" aria-label="Filter status" class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-body-sm text-body-sm text-on-surface" @change="applyFilter"><option value="">Semua Status</option><option value="active">Aktif</option><option value="draft">Draft</option><option value="review">Review</option><option value="rejected">Ditolak</option></select>
+      <div class="mq-toolbar mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+        <label class="relative min-w-0 col-span-full"><Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" /><input v-model="bank.filters.search" type="search" aria-label="Cari soal" placeholder="Cari soal..." class="w-full rounded-2xl border border-outline-variant bg-surface-container-low py-2.5 pl-10 pr-3 font-body-sm text-body-sm text-on-surface outline-none focus:border-primary-container" /></label>
+        <QuestionFilters :filters="bank.filters" :topics="bank.categories" @change="scopeFilter.apply" :pagination="bank.pagination" @reset="scopeFilter.reset" />
         <button type="button" aria-label="Muat ulang Bank Soal" class="inline-flex items-center justify-center rounded-2xl border border-outline-variant px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-low" :disabled="bank.isLoading" @click="refresh"><RefreshCw class="h-4 w-4" :class="bank.isLoading ? 'animate-spin' : ''" /></button>
       </div>
 
-      <div v-if="bank.questions.length" class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3 text-sm"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" :checked="pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)">Pilih halaman ini</label><template v-if="pageSelected && bank.pagination.total > pageIds.length && selectionScope === 'page'"><span>{{ pageIds.length }} soal di halaman ini dipilih.</span><button type="button" class="font-semibold text-primary-container underline" @click="selectAllMatching">Pilih semua {{ bank.pagination.total }} soal {{ hasFilters ? 'sesuai filter' : 'di Bank Soal' }}</button></template><template v-if="selectedCount"><strong class="ml-auto">{{ selectedCount }} soal dipilih</strong><button type="button" class="rounded-xl bg-danger-rose px-3 py-2 font-semibold text-white disabled:opacity-50" :disabled="actionBusy" @click="openBulkDelete()">Hapus Terpilih</button><button type="button" class="rounded-xl border border-soft-blue px-3 py-2" @click="clearSelection">Batal Pilih</button></template><button v-else type="button" class="ml-auto rounded-xl border border-danger-rose px-3 py-2 font-semibold text-danger-rose" @click="openBulkDelete('all')">Hapus Seluruh Bank Soal</button></div>
+      <div v-if="report" role="status" class="mb-4 rounded-xl bg-pale-blue p-3 text-sm">
+        <button type="button" class="float-right font-semibold underline" @click="report = null">Tutup</button>
+        {{ report.changed }} soal diperbarui, {{ report.unchanged }} sudah sesuai, {{ report.skipped.length }} dilewati.
+        <details v-if="report.skipped.length" class="mt-2 max-h-48 overflow-auto">
+          <summary class="cursor-pointer font-semibold">Lihat alasan</summary>
+          <p v-for="row in report.skipped" :key="row.id">#{{ row.id }} · {{ row.reason }}</p>
+        </details>
+      </div>
+      <fieldset v-if="bank.questions.length" :disabled="busy" class="mb-4 flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-soft-blue bg-surface-container-low px-4 py-3 text-sm disabled:opacity-60">
+        <label class="flex items-center gap-2 font-semibold"><input type="checkbox" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)">Pilih halaman ini</label>
+        <button v-if="selectionScope === 'page'" type="button" class="font-semibold text-primary-container underline" @click="selectAllMatching">Pilih semua {{ bank.pagination.total }} soal {{ hasFilters ? 'sesuai filter' : 'di Bank Soal' }}</button>
+        <template v-if="selectedCount">
+          <div v-if="bank.filters.subtest==='LIP'" class="flex w-full flex-wrap items-center gap-2">
+            <select v-app-select v-model="destination" aria-label="Topik tujuan" class="min-w-0 rounded-xl border border-soft-blue p-2">
+              <option value="">Pilih topik tujuan</option>
+              <option v-for="c in lipTopics" :key="c.id" :value="c.id">{{c.name}}</option>
+            </select>
+            <button type="button" :disabled="!destination" class="rounded-xl bg-amber-300 px-3 py-2 font-bold text-blue-950 disabled:opacity-50" @click="changeStatus('classify')">Kelompokkan</button>
+          </div>
+          <strong class="ml-auto">{{ selectedCount }} soal dipilih</strong>
+          <button type="button" class="rounded-xl bg-primary-container px-3 py-2 font-semibold text-white" @click="changeStatus('active')">Aktifkan</button>
+          <button type="button" class="rounded-xl bg-soft-orange px-3 py-2 font-semibold text-on-secondary-container" @click="changeStatus('draft')">Nonaktifkan</button>
+          <button type="button" class="rounded-xl bg-pale-blue px-3 py-2 font-semibold text-primary-container" @click="exportSelection">Ekspor pilihan</button>
+          <button type="button" class="rounded-xl bg-danger-rose px-3 py-2 font-semibold text-white" @click="openBulkDelete()">Hapus Terpilih</button>
+          <button type="button" class="rounded-xl border border-soft-blue px-3 py-2" @click="clearSelection">Batal Pilih</button>
+        </template>
+        <button v-else type="button" class="ml-auto rounded-xl border border-danger-rose px-3 py-2 font-semibold text-danger-rose" @click="openBulkDelete('all')">Hapus Seluruh Bank Soal</button>
+      </fieldset>
       <p v-if="actionError" role="status" class="mb-4 rounded-xl px-3 py-2 text-sm" :class="actionError.startsWith('success:') ? 'bg-success-soft text-success-emerald' : 'bg-danger-soft text-danger-rose'">{{ actionError.replace(/^success:/,'') }}</p>
 
-      <div v-if="bank.isLoading" class="space-y-3" aria-label="Memuat soal"><div v-for="n in 5" :key="n" class="h-16 animate-pulse rounded-2xl bg-surface-container-low" /></div>
+      <MatriqSkeleton v-if="bank.isLoading && bank.questions.length" ready :paging="paging" />
+      <MatriqSkeleton v-if="bank.isLoading && !bank.questions.length" shape="table" :rows="5" />
       <div v-else-if="bank.error" role="alert" class="flex flex-col items-center py-12 text-center"><AlertCircle class="mb-3 h-9 w-9 text-danger-rose" /><h2 class="font-title-md text-title-md text-on-surface">Gagal memuat Bank Soal</h2><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">{{ bank.error }}</p><button type="button" class="mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white" @click="refresh"><RefreshCw class="h-4 w-4" />Coba Lagi</button></div>
       <div v-else-if="!bank.questions.length" class="flex flex-col items-center py-8 text-center">
         <h2 class="font-title-md text-title-md text-on-surface">{{ hasFilters ? 'Tidak ada soal yang cocok' : 'Belum ada soal' }}</h2>
@@ -198,11 +307,11 @@ onMounted(async () => {
         <NuxtLink to="/question-bank/create" class="mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary-container px-4 py-2.5 font-label-sm text-label-sm text-white"><Plus class="h-4 w-4" />Tambah Soal</NuxtLink>
       </div>
       <template v-else>
-        <div class="hidden min-w-0 overflow-x-auto md:block">
-          <table class="w-full min-w-[800px] text-left font-body-sm text-body-sm"><thead class="border-b border-soft-blue font-caption text-caption text-outline"><tr><th class="px-3 py-3"><input type="checkbox" aria-label="Pilih semua soal di halaman" :checked="pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)"></th><th class="px-3 py-3">Soal</th><th class="px-3 py-3">Subtes</th><th class="px-3 py-3">Kategori</th><th class="px-3 py-3">Kesulitan</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Dibuat Oleh</th><th class="px-3 py-3">Tanggal</th><th class="px-3 py-3">Aksi</th></tr></thead><tbody class="divide-y divide-soft-blue"><tr v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="hover:bg-surface-container-low"><td class="px-3 py-4"><input type="checkbox" :aria-label="`Pilih soal ${questionId(item)}`" :checked="selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"></td><td class="max-w-[280px] px-3 py-4"><p class="line-clamp-2 font-semibold text-on-surface">{{ questionText(item) }}</p></td><td class="px-3 py-4 text-on-surface-variant">{{ subtestCode(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ categoryName(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ difficultyLabel(item) }}</td><td class="px-3 py-4"><span class="rounded-full px-2.5 py-1 font-caption text-caption" :class="statusClass(item)">{{ statusLabel(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant"><span class="block">{{ creatorName(item) }}</span><span class="mt-1 inline-flex rounded-full bg-pale-blue px-2 py-0.5 text-[10px] text-primary-container">{{ creatorRole(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant">{{ formatDate(item.created_at) }}</td><td class="relative px-3 py-4"><button type="button" :aria-label="`Aksi soal ${questionId(item) ?? index}`" class="rounded-xl p-2 text-on-surface-variant hover:bg-surface-container" @click="menuId = menuId === (questionId(item) ?? index) ? null : (questionId(item) ?? index)"><EllipsisVertical class="h-4 w-4" /></button><div v-if="menuId === (questionId(item) ?? index)" class="absolute right-3 top-12 z-20 min-w-36 rounded-2xl border border-soft-blue bg-white p-1 shadow-lg"><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-surface-container-low" @click="selectAction(item, 'view')"><Eye class="h-4 w-4" />Lihat Detail</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-surface-container-low" @click="selectAction(item, 'edit')"><Pencil class="h-4 w-4" />Edit</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-danger-rose hover:bg-danger-soft" @click="selectAction(item, 'delete')"><Trash2 class="h-4 w-4" />Hapus</button></div></td></tr></tbody></table>
+        <div tabindex="0" role="region" aria-label="Daftar soal" class="hidden min-w-0 overflow-x-auto md:block">
+          <table class="w-full min-w-[800px] text-left font-body-sm text-body-sm"><thead class="border-b border-soft-blue font-caption text-caption text-outline"><tr><th class="px-3 py-3"><input type="checkbox" aria-label="Pilih semua soal di halaman" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || pageSelected" @change="togglePage(($event.target as HTMLInputElement).checked)"></th><th class="px-3 py-3">Soal</th><th class="px-3 py-3">Subtes</th><th class="px-3 py-3">Kategori</th><th class="px-3 py-3">Kesulitan</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Dibuat Oleh</th><th class="px-3 py-3">Tanggal</th><th class="px-3 py-3">Aksi</th></tr></thead><tbody class="divide-y divide-soft-blue"><tr v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="hover:bg-surface-container-low"><td class="px-3 py-4"><input type="checkbox" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"></td><td class="max-w-[280px] px-3 py-4"><p class="line-clamp-2 font-semibold text-on-surface">{{ questionText(item) }}</p></td><td class="px-3 py-4 text-on-surface-variant">{{ subtestCode(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ categoryName(item) }}</td><td class="px-3 py-4 text-on-surface-variant">{{ difficultyLabel(item) }}</td><td class="px-3 py-4"><span class="rounded-full px-2.5 py-1 font-caption text-caption" :class="statusClass(item)">{{ statusLabel(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant"><span class="block">{{ creatorName(item) }}</span><span class="mt-1 inline-flex rounded-full bg-pale-blue px-2 py-0.5 text-[10px] text-primary-container">{{ creatorRole(item) }}</span></td><td class="px-3 py-4 text-on-surface-variant">{{ formatDate(item.created_at) }}</td><td class="relative px-3 py-4"><QuestionActions :label="`Aksi soal ${questionId(item) ?? index}`" @select="selectAction(item,$event)" /></td></tr></tbody></table>
         </div>
-        <div class="space-y-3 md:hidden"><article v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="relative rounded-2xl border border-soft-blue p-4"><div class="flex items-start gap-2"><input type="checkbox" class="mt-1" :aria-label="`Pilih soal ${questionId(item)}`" :checked="selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"><h3 class="line-clamp-2 min-w-0 flex-1 font-label-md text-label-md text-on-surface">{{ questionText(item) }}</h3><button type="button" :aria-label="`Aksi soal ${questionId(item) ?? index}`" class="shrink-0 rounded-xl p-2 text-on-surface-variant" @click="menuId = menuId === (questionId(item) ?? index) ? null : (questionId(item) ?? index)"><EllipsisVertical class="h-4 w-4" /></button></div><div class="mt-3 flex flex-wrap gap-2 font-caption text-caption"><span class="rounded-full bg-pale-blue px-2.5 py-1 text-primary-container">{{ subtestCode(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ categoryName(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ difficultyLabel(item) }}</span><span class="rounded-full px-2.5 py-1" :class="statusClass(item)">{{ statusLabel(item) }}</span></div><p class="mt-2 text-xs text-outline">Dibuat oleh {{ creatorName(item) }} · {{ creatorRole(item) }}</p><div v-if="menuId === (questionId(item) ?? index)" class="absolute right-3 top-12 z-20 min-w-36 rounded-2xl border border-soft-blue bg-white p-1 shadow-lg"><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm" @click="selectAction(item, 'view')"><Eye class="h-4 w-4" />Lihat Detail</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm" @click="selectAction(item, 'edit')"><Pencil class="h-4 w-4" />Edit</button><button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-body-sm text-danger-rose" @click="selectAction(item, 'delete')"><Trash2 class="h-4 w-4" />Hapus</button></div></article></div>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-soft-blue pt-4 font-caption text-caption text-outline"><span>Menampilkan {{ startRow }}–{{ endRow }} dari {{ bank.pagination.total }} soal</span><div class="flex items-center gap-2"><button type="button" aria-label="Halaman sebelumnya" class="rounded-xl border border-soft-blue p-2 disabled:opacity-40" :disabled="bank.pagination.page <= 1" @click="changePage(bank.pagination.page - 1)"><ChevronLeft class="h-4 w-4" /></button><span>Halaman {{ bank.pagination.page }} / {{ bank.pagination.totalPages }}</span><button type="button" aria-label="Halaman berikutnya" class="rounded-xl border border-soft-blue p-2 disabled:opacity-40" :disabled="bank.pagination.page >= bank.pagination.totalPages" @click="changePage(bank.pagination.page + 1)"><ChevronRight class="h-4 w-4" /></button></div></div>
+        <div class="space-y-3 md:hidden"><article v-for="(item, index) in bank.questions" :key="questionId(item) ?? index" class="relative rounded-2xl border border-soft-blue p-4"><div class="flex items-start gap-2"><input type="checkbox" class="mt-1" :aria-label="`Pilih soal ${questionId(item)}`" :disabled="busy || selectionScope !== 'page'" :checked="selectionScope !== 'page' || selectedIds.has(Number(questionId(item)))" @change="toggleOne(Number(questionId(item)), ($event.target as HTMLInputElement).checked)"><h3 class="line-clamp-2 min-w-0 flex-1 font-label-md text-label-md text-on-surface">{{ questionText(item) }}</h3><QuestionActions :label="`Aksi soal ${questionId(item) ?? index}`" @select="selectAction(item,$event)" /></div><div class="mt-3 flex flex-wrap gap-2 font-caption text-caption"><span class="rounded-full bg-pale-blue px-2.5 py-1 text-primary-container">{{ subtestCode(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ categoryName(item) }}</span><span class="rounded-full bg-surface-container px-2.5 py-1 text-outline">{{ difficultyLabel(item) }}</span><span class="rounded-full px-2.5 py-1" :class="statusClass(item)">{{ statusLabel(item) }}</span></div><p class="mt-2 text-xs text-outline">Dibuat oleh {{ creatorName(item) }} · {{ creatorRole(item) }}</p></article></div>
+        <MatriqPagination :page="bank.pagination.page" :size="bank.pagination.limit" :total="bank.pagination.total" :busy="busy" @change="changePage" />
       </template>
     </section>
 
@@ -221,6 +330,7 @@ onMounted(async () => {
             <select v-app-select v-model="categoryForm.subtest" aria-label="Subtes kategori" :disabled="!!categoryForm.id" class="rounded-xl border border-soft-blue px-3 py-2">
               <option v-for="s in subtests" :key="s.code" :value="s.code">{{s.code}} · {{s.label}}</option>
             </select>
+            <LipSelect v-if="categoryForm.subtest==='LIP'" v-model="newGroup" :review="newGroup==='UNCLASSIFIED'" />
             <input v-model="categoryForm.name" required maxlength="100" aria-label="Nama kategori" placeholder="Nama kategori" class="rounded-xl border border-soft-blue px-3 py-2">
             <button :disabled="categoryBusy" class="min-h-11 rounded-xl bg-primary-container px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{{categoryForm.id?'Simpan':'Tambah'}}</button>
           </form>
@@ -228,7 +338,7 @@ onMounted(async () => {
           <div class="mt-4 divide-y divide-soft-blue">
             <div v-for="c in bank.categoryManagement" :key="c.id" class="flex flex-wrap items-center gap-2 py-3 text-sm">
               <span class="mr-auto"><strong>{{c.name}}</strong><small class="ml-2 text-xs text-outline">{{c.subtest}} · {{c.question_count}} soal{{c.archived_at?' · Diarsipkan':''}}</small></span>
-              <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="categoryForm={id:c.id,subtest:c.subtest,name:c.name}">Edit</button>
+              <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="newGroup=lipGroup(c.name);categoryForm={id:c.id,subtest:c.subtest,name:lipTopic(c.name)}">Edit</button>
               <button v-if="!c.archived_at" class="min-h-11 rounded-lg border px-3" @click="archiveCategory(c.id)">Arsipkan</button>
               <button v-if="!Number(c.question_count)" class="min-h-11 rounded-lg border border-rose-200 px-3 text-danger-rose" @click="deleteCategory(c.id)">Hapus</button>
             </div>

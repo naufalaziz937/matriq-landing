@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useNotificationsStore = defineStore('notifications', {
-  state: () => ({ notifications: [], unreadCount: 0, isLoading: false, error: '' }),
+  state: () => ({ notifications: /** @type {import('../../types/api').Notice[]} */ ([]), unreadCount: 0, isLoading: false, error: '' }),
   actions: {
     reset() { this.notifications = []; this.unreadCount = 0; this.error = ''; },
     async fetchNotifications() {

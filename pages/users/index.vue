@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
-  AlertCircle, Check, ChevronLeft, ChevronRight, Pencil,
+  AlertCircle, Check, Pencil,
   Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-vue-next';
 import { useAuthStore } from '~/stores/api/auth';
@@ -12,6 +12,7 @@ definePageMeta({ layout: 'default' });
 type UserRow = {
   user_id: number;
   nama: string;
+  foto_profile?: string;
   email: string;
   no_hp: string | null;
   gender: 'L' | 'P' | null;
@@ -31,6 +32,8 @@ const notice = ref('');
 const search = ref('');
 const roleFilter = ref('');
 const page = ref(1);
+const perPage = ref(10)
+const loadedPage = ref(1)
 const total = ref(0);
 const totalPages = ref(1);
 const ready = ref(false);
@@ -44,8 +47,6 @@ const form = reactive({
   nama: '', email: '', no_hp: '', gender: '', password: '', role: 2, is_activate: false,
 });
 const isEditing = computed(() => editingId.value !== null);
-const firstRow = computed(() => total.value ? (page.value - 1) * 10 + 1 : 0);
-const lastRow = computed(() => Math.min(page.value * 10, total.value));
 
 function messageFromError(err: any, fallback: string) {
   return err?.data?.message || err?.message || fallback;
@@ -60,9 +61,10 @@ async function loadUsers() {
     const response = await $fetch<any>('/admin/users', {
       baseURL: apiBase,
       headers: { Authorization: `Bearer ${authStore.token}` },
-      query: { page: page.value, limit: 10, ...(search.value.trim() ? { search: search.value.trim() } : {}), ...(roleFilter.value ? { role: roleFilter.value } : {}) },
+      query: { page: page.value, limit: perPage.value, ...(search.value.trim() ? { search: search.value.trim() } : {}), ...(roleFilter.value ? { role: roleFilter.value } : {}) },
     });
     if (currentRequest !== requestId) return;
+    loadedPage.value = page.value
     users.value = Array.isArray(response?.data) ? response.data : [];
     total.value = Number(response?.pagination?.total ?? users.value.length);
     totalPages.value = Math.max(1, Number(response?.pagination?.total_pages ?? 1));
@@ -166,15 +168,21 @@ function formatDate(value?: string) {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
-watch(search, () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    page.value = 1;
-    loadUsers();
-  }, 350);
-});
-watch(roleFilter, () => { page.value = 1; loadUsers(); });
-watch(page, loadUsers);
+let restoring=false
+const query=useListQuery({search:listText,type:listChoice(['1','2','3']),limit:listChoice(['10','25','50','100'],'10'),page:listNumber()},()=>({search:/\d{6}/.test(search.value)?'':search.value,type:roleFilter.value,page:page.value,limit:perPage.value}),restoreUsers)
+function restoreUsers(s:any){
+ clearTimeout(searchTimer);restoring=true
+ search.value=/\d{6}/.test(s.search)?'':s.search;roleFilter.value=s.type;page.value=s.page;perPage.value=Number(s.limit)
+ restoring=false;query.write(true);loadUsers()
+}
+function userFilter(replace=false){
+ clearTimeout(searchTimer);restoring=true;page.value=1;restoring=false
+ query.write(replace);loadUsers()
+}
+watch(search,()=>{if(!restoring){clearTimeout(searchTimer);searchTimer=setTimeout(()=>userFilter(true),350)}},{flush:'sync'})
+watch(roleFilter,()=>{if(!restoring)userFilter()},{flush:'sync'})
+watch(page,()=>{if(!restoring){query.write();loadUsers()}},{flush:'sync'})
+onBeforeUnmount(()=>clearTimeout(searchTimer))
 
 onMounted(async () => {
   authStore.initializeAuth();
@@ -182,7 +190,7 @@ onMounted(async () => {
   const currentUser = await authStore.fetchCurrentUser();
   if (Number(currentUser?.role) !== ROLES.ADMIN) return navigateTo('/dashboard');
   ready.value = true;
-  await loadUsers();
+  restoreUsers(query.init());
 });
 </script>
 
@@ -199,7 +207,7 @@ onMounted(async () => {
     </header>
 
     <div class="rounded-3xl border border-slate-100 bg-white p-4 sm:p-6">
-      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="mq-toolbar mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label class="relative min-w-0 flex-1">
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input v-model="search" type="search" aria-label="Cari pengguna" placeholder="Cari nama, email, atau nomor HP..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
@@ -215,7 +223,8 @@ onMounted(async () => {
       <p v-if="notice" role="status" class="mb-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700"><Check class="h-4 w-4" />{{ notice }}</p>
       <p v-if="error && !showForm && !deleteTarget" role="alert" class="mb-4 flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"><AlertCircle class="h-4 w-4" />{{ error }}</p>
 
-      <div v-if="loading" class="flex items-center justify-center gap-2 py-12 text-sm text-slate-600"><MatriqLoader size="small" label="Memuat pengguna" />Memuat pengguna</div>
+      <MatriqSkeleton v-if="loading && users.length" ready :paging="page!==loadedPage" />
+      <MatriqSkeleton v-if="loading && !users.length" shape="table" />
       <div v-else-if="!users.length" class="flex flex-col items-center py-8 text-center">
         <p v-if="error" class="text-sm text-slate-600">Pilih Muat Ulang untuk mencoba lagi.</p>
         <template v-else>
@@ -223,13 +232,13 @@ onMounted(async () => {
           <p class="mt-1 text-sm text-slate-600">{{ search || roleFilter ? 'Coba ubah kata kunci atau filter role.' : 'Pilih Tambah User untuk membuat akun.' }}</p>
         </template>
       </div>
-      <div v-else class="min-w-0 overflow-x-auto">
+      <div v-else :inert="loading" tabindex="0" role="region" aria-label="Daftar pengguna" class="min-w-0 overflow-x-auto">
         <p class="mb-3 text-sm text-slate-600" aria-live="polite"><strong class="tabular-nums text-slate-900">{{ total }}</strong> pengguna{{ search || roleFilter ? ' sesuai filter' : '' }}</p>
         <table class="w-full min-w-[680px] text-left text-sm">
           <thead class="border-b border-slate-100"><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Terdaftar</th><th class="text-right">Aksi</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="user in users" :key="user.user_id" class="hover:bg-slate-50">
-              <td class="px-3 py-4"><div class="flex items-center gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><UserRound class="h-5 w-5" /></div><div class="min-w-0"><p class="font-bold text-slate-900">{{ user.nama }}</p><p class="max-w-[240px] truncate text-xs text-slate-500">{{ user.email }}</p></div></div></td>
+              <td class="px-3 py-4"><div class="flex items-center gap-3"><MatriqAvatar :name="user.nama" :src="user.foto_profile"/><div class="min-w-0"><p class="font-bold text-slate-900">{{ user.nama }}</p><p class="max-w-[240px] truncate text-xs text-slate-500">{{ user.email }}</p></div></div></td>
               <td class="px-3 py-4"><span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"><ShieldCheck class="h-3.5 w-3.5" />{{ getRoleLabel(user.role) }}</span></td>
               <td class="px-3 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" :class="user.is_activate ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">{{ user.is_activate ? 'Aktif' : 'Belum Aktif' }}</span></td>
               <td class="px-3 py-4 text-xs font-medium text-slate-500">{{ formatDate(user.created_at) }}</td>
@@ -239,10 +248,8 @@ onMounted(async () => {
         </table>
       </div>
 
-      <div v-if="!loading && total > 0" class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500">
-        <span>Menampilkan {{ firstRow }}–{{ lastRow }} dari {{ total }} user</span>
-        <div class="flex items-center gap-2"><button type="button" aria-label="Halaman sebelumnya" class="rounded-xl border border-slate-200 p-2 hover:bg-slate-50 disabled:opacity-40" :disabled="page <= 1" @click="page--"><ChevronLeft class="h-4 w-4" /></button><span>Halaman {{ page }} / {{ totalPages }}</span><button type="button" aria-label="Halaman berikutnya" class="rounded-xl border border-slate-200 p-2 hover:bg-slate-50 disabled:opacity-40" :disabled="page >= totalPages" @click="page++"><ChevronRight class="h-4 w-4" /></button></div>
-      </div>
+      <MatriqPagination v-if="total" :page="page" :size="perPage" :sizes="[10,25,50,100]" :total="total" :busy="loading"
+        @change="page=$event" @resize="perPage=$event;userFilter()" />
     </div>
 
     <div v-if="showForm" class="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/50 p-4" @click.self="showForm = false">
@@ -255,7 +262,7 @@ onMounted(async () => {
           <label class="text-xs font-bold text-slate-700">Gender <select v-app-select v-model="form.gender" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
           <label class="text-xs font-bold text-slate-700">Role <select v-app-select v-model.number="form.role" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"><option :value="1">Admin</option><option :value="2">Siswa</option><option :value="3">Tutor</option></select></label>
           <label class="text-xs font-bold text-slate-700">{{ isEditing ? 'Password Baru (opsional)' : 'Password' }} <input v-model="form.password" type="password" :required="!isEditing" minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500"></label>
-          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><input v-model="form.is_activate" type="checkbox" class="h-4 w-4 accent-blue-600"> Akun aktif</label>
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2"><MatriqSwitch v-model="form.is_activate" /> Akun aktif</label>
           <p v-if="error" role="alert" class="flex items-center gap-2 text-sm font-semibold text-red-600 sm:col-span-2"><AlertCircle class="h-4 w-4" />{{ error }}</p>
           </div><footer><button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50" @click="showForm = false">Batal</button><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"><MatriqLoader size="small" v-if="saving" />{{ isEditing ? 'Simpan Perubahan' : 'Buat User' }}</button></footer>
       </form>

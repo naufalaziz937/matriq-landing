@@ -1,0 +1,242 @@
+{
+  "normal": {
+    "file": "normal.svg",
+    "hotspot": [
+      3,
+      2
+    ],
+    "label": "Normal"
+  },
+  "pointer": {
+    "file": "pointer.svg",
+    "hotspot": [
+      13,
+      2
+    ],
+    "label": "Hand / Pointer"
+  },
+  "grab": {
+    "file": "grab.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Grab"
+  },
+  "grabbing": {
+    "file": "grabbing.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Grabbing"
+  },
+  "text": {
+    "file": "text.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Text / I-beam"
+  },
+  "vertical-text": {
+    "file": "vertical-text.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Vertical text"
+  },
+  "move": {
+    "file": "move.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Move"
+  },
+  "context-menu": {
+    "file": "context-menu.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "Context menu"
+  },
+  "pen": {
+    "file": "pen.svg",
+    "hotspot": [
+      4,
+      28
+    ],
+    "label": "Pen"
+  },
+  "pencil": {
+    "file": "pencil.svg",
+    "hotspot": [
+      6,
+      26
+    ],
+    "label": "Pencil"
+  },
+  "eraser": {
+    "file": "eraser.svg",
+    "hotspot": [
+      10,
+      22
+    ],
+    "label": "Eraser"
+  },
+  "highlighter": {
+    "file": "highlighter.svg",
+    "hotspot": [
+      7,
+      25
+    ],
+    "label": "Highlighter"
+  },
+  "crosshair": {
+    "file": "crosshair.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Crosshair"
+  },
+  "selection": {
+    "file": "selection.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Selection"
+  },
+  "copy": {
+    "file": "copy.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "Copy"
+  },
+  "alias": {
+    "file": "alias.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "Alias"
+  },
+  "wait": {
+    "file": "wait.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Wait"
+  },
+  "progress": {
+    "file": "progress.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "Progress"
+  },
+  "not-allowed": {
+    "file": "not-allowed.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Not allowed"
+  },
+  "no-drop": {
+    "file": "no-drop.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "No drop"
+  },
+  "zoom-in": {
+    "file": "zoom-in.svg",
+    "hotspot": [
+      14,
+      13
+    ],
+    "label": "Zoom in"
+  },
+  "zoom-out": {
+    "file": "zoom-out.svg",
+    "hotspot": [
+      14,
+      13
+    ],
+    "label": "Zoom out"
+  },
+  "help": {
+    "file": "help.svg",
+    "hotspot": [
+      3,
+      3
+    ],
+    "label": "Help"
+  },
+  "cell": {
+    "file": "cell.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Cell"
+  },
+  "ew-resize": {
+    "file": "ew-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Horizontal resize"
+  },
+  "ns-resize": {
+    "file": "ns-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Vertical resize"
+  },
+  "nwse-resize": {
+    "file": "nwse-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Diagonal ↘"
+  },
+  "nesw-resize": {
+    "file": "nesw-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Diagonal ↙"
+  },
+  "col-resize": {
+    "file": "col-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Column resize"
+  },
+  "row-resize": {
+    "file": "row-resize.svg",
+    "hotspot": [
+      16,
+      16
+    ],
+    "label": "Row resize"
+  }
+}

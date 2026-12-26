@@ -31,23 +31,27 @@
             class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-transform group-hover:scale-105"
             :class="[task.bg_color || 'bg-blue-100', task.text_color || 'text-blue-700']"
           >
-            {{ task.icon_symbol || '📚' }}
+            <BookOpen class="size-4" aria-hidden="true" />
           </div>
           <div>
             <h5
               class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors"
-              :class="{ 'line-through text-slate-400': task.is_completed }"
+              :class="{ 'line-through text-slate-600': task.is_completed }"
             >
               {{ task.title }}
             </h5>
-            <p class="text-[11px] text-slate-400 font-medium">
+            <p class="text-[11px] text-slate-600 font-medium">
               {{ task.questions_count }} soal · {{ task.accuracy_pct }}%
             </p>
           </div>
         </div>
 
         <!-- Checkbox status pill -->
+        <span v-if="readOnly" class="text-xs font-semibold text-slate-600">{{ task.is_completed ? 'Selesai' : 'Belum selesai' }}</span>
         <button
+          v-else
+          :aria-label="task.title"
+          :aria-pressed="task.is_completed"
           class="w-6 h-6 rounded-full flex items-center justify-center transition-all"
           :class="[
             task.is_completed
@@ -70,7 +74,7 @@
       <div role="dialog" aria-modal="true" aria-label="Tambah target hari ini" v-app-modal="() => showAddModal = false" class="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <h4 class="text-base font-bold text-slate-900">Tambah Target Hari Ini</h4>
-          <button @click="showAddModal = false" class="text-slate-400 hover:text-slate-600">
+          <button aria-label="Tutup form target" @click="showAddModal = false" class="text-slate-600 hover:text-slate-600">
             <X class="w-5 h-5" />
           </button>
         </div>
@@ -133,7 +137,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Plus, Check, X } from 'lucide-vue-next';
+import { Plus, Check, X, BookOpen } from 'lucide-vue-next';
 
 interface Task {
   id: number;

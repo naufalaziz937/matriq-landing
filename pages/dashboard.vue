@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import CampaignSlot from '~/components/tools/CampaignSlot.vue'
+import EngagementPanel from "~/components/learning/EngagementPanel.vue"
+import LearningFocus from '~/components/learning/LearningFocus.vue'
 definePageMeta({ layout: "default" });
 
-import { ref, computed, onMounted, watch } from "vue";
+import { defineAsyncComponent, ref, computed, onMounted, watch } from "vue";
 import {
   Users,
   UserCheck,
@@ -22,19 +25,19 @@ import { useAuthStore } from "~/stores/api/auth";
 import { useOnboardingStore } from "~/stores/api/onboarding";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
 import type { DashboardData, OnboardingData } from "~/types/dashboard";
-import AiParserModal from "~/components/dashboard/AiParserModal.vue";
+const AiParserModal = defineAsyncComponent(() => import("~/components/dashboard/AiParserModal.vue"));
 import FeatureGrid from "~/components/dashboard/FeatureGrid.vue";
 import HeroStudyCard from "~/components/dashboard/HeroStudyCard.vue";
 import PageHero from "~/components/learning/PageHero.vue";
-import AdminDashboardActivity from "~/components/dashboard/AdminDashboardActivity.vue";
+const AdminDashboardActivity = defineAsyncComponent(() => import("~/components/dashboard/AdminDashboardActivity.vue"));
 import OverallProgress from "~/components/dashboard/OverallProgress.vue";
 import RecentActivities from "~/components/dashboard/RecentActivities.vue";
 import RecommendationBanner from "~/components/dashboard/RecommendationBanner.vue";
 import StatSummary from "~/components/dashboard/StatSummary.vue";
 import TodayTasks from "~/components/dashboard/TodayTasks.vue";
 import WelcomeBanner from "~/components/dashboard/WelcomeBanner.vue";
-import TutorDashboard from "~/components/dashboard/TutorDashboard.vue";
-import OnboardingProfileModal from "~/components/form/OnboardingProfileModal.vue";
+const TutorDashboard = defineAsyncComponent(() => import("~/components/dashboard/TutorDashboard.vue"));
+const OnboardingProfileModal = defineAsyncComponent(() => import("~/components/form/OnboardingProfileModal.vue"));
 // import AlertModal from "~/components/ui/AlertModal.vue";
 
 // ======================================================
@@ -57,7 +60,7 @@ const isDashboardBootstrapping = computed(
     !authStore.isAuthInitialized ||
     !authStore.isAuthenticated ||
     (isAdmin.value && isRoleDashboardLoading.value) ||
-    (isStudent.value && !userDashboardStore.dashboard && !userDashboardStore.error),
+    (isStudent.value && !dashboardData.value && !userDashboardStore.error),
 );
 const adminUsers = ref<any[]>([]);
 const adminTotalUsers = ref<number | null>(null);
@@ -66,8 +69,12 @@ const adminActiveUsers = ref<number | null>(null);
 const adminTotalQuestions = ref<number | null>(null);
 
 async function fetchAdminSummary() {
+  await Promise.all([fetchAdminUsers(), fetchQuestionCount()]);
+}
+
+async function fetchAdminUsers() {
   try {
-    const res = await fetch(`${apiBase}/admin/users?limit=100`, {
+    const res = await fetch(`${apiBase}/admin/users?limit=5`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -83,6 +90,9 @@ async function fetchAdminSummary() {
   } catch (error) {
     console.warn("Ringkasan admin belum tersedia:", error);
   }
+}
+
+async function fetchQuestionCount() {
   try {
     const res = await fetch(`${apiBase}/admin/questions/summary`, {
       headers: { Authorization: `Bearer ${authStore.token}` },
@@ -287,7 +297,7 @@ async function handleOnboardingSubmit(data: OnboardingData) {
 
     formData.append("kota_kab", data.kota_kab);
 
-    formData.append("pilihan", String(data.pilihan));
+    formData.append("pilihan", JSON.stringify([String(data.pilihan)]));
 
     formData.append("target_score", String(data.target_score));
 
@@ -302,13 +312,13 @@ async function handleOnboardingSubmit(data: OnboardingData) {
       throw new Error(result.message || "Gagal menyimpan profil");
     }
 
+    recordStage('onboarded')
     showOnboardingModal.value = false;
 
-    showToast("Profil berhasil dilengkapi! 🎉");
+    showToast("Profil berhasil dilengkapi.");
 
     await fetchDashboard();
   } catch (error: any) {
-    console.error("ONBOARDING ERROR:", error);
 
     onboardingError.value =
       error?.data?.message ||
@@ -332,9 +342,10 @@ function handleSkipOnboarding() {
 // ======================================================
 
 onMounted(async () => {
+  if (authStore.loggingOut) return;
   handleLayoutQuery();
 
-  if (!authStore.isAuthenticated) {
+  if (!authStore.isAuthenticated || !authStore.user) {
     await navigateTo("/login");
     return;
   }
@@ -353,13 +364,13 @@ onMounted(async () => {
   if (Number(user.role) === 3) return;
 
   if (user.is_activate !== true) {
-    await Promise.allSettled([
-      onboardingStore.fetchProvinces(),
-      onboardingStore.fetchKampus(),
+    await Promise.all([
+      fetchDashboard(),
+      Promise.allSettled([onboardingStore.fetchProvinces(), onboardingStore.fetchKampus()]),
     ]);
+  } else {
+    await fetchDashboard();
   }
-
-  await fetchDashboard();
 
   localStorage.removeItem("justLoggedIn");
   maybeShowOnboarding();
@@ -414,7 +425,7 @@ function handleFeatureSelect(featureId: string) {
   } else if (featureId === "tryout") {
     isTryoutRecapOpen.value = true;
   } else if (featureId === "roadmap-belajar") {
-    showToast("Lihat progres belajarmu di dashboard.");
+    navigateTo("/roadmap");
   }
 }
 
@@ -586,9 +597,6 @@ const adminActivePercentage = computed(() => {
   return Math.round((adminActiveUsers.value / adminTotalUsers.value) * 100);
 });
 
-function adminUserInitial(user: any) {
-  return (user.nama ?? user.name ?? user.email ?? "U").charAt(0).toUpperCase();
-}
 
 function adminRoleLabel(role: number | string) {
   const value = Number(role);
@@ -606,9 +614,7 @@ function adminRoleLabel(role: number | string) {
       class="mx-auto grid w-full max-w-[1536px] grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
       aria-busy="true"
     >
-      <div class="col-span-12 grid h-44 place-items-center rounded-3xl bg-blue-50"><MatriqLoader size="large" label="Memuat dashboard" /></div>
-      <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-8" />
-      <div class="col-span-12 h-64 animate-pulse rounded-3xl bg-slate-200 xl:col-span-4" />
+      <MatriqSkeleton class="col-span-12" shape="dashboard" />
     </div>
 
     <template v-else>
@@ -625,7 +631,10 @@ function adminRoleLabel(role: number | string) {
       <!-- Summary -->
       <AdminMetricGrid :items="adminStatCards" class="admin-summary sm:grid-cols-3" aria-label="Ringkasan admin" />
 
-      <AdminDashboardActivity />
+      <!-- Reserve the chart area while the async admin chunk and widget data arrive. -->
+      <div class="min-h-[26rem] xl:min-h-80">
+        <AdminDashboardActivity @activated="adminActiveUsers = $event" />
+      </div>
 
       <div class="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-7">
         <!-- Main -->
@@ -815,18 +824,7 @@ function adminRoleLabel(role: number | string) {
                 :key="user.user_id ?? user.id"
                 class="flex items-center gap-3 rounded-2xl p-2.5 transition-colors hover:bg-pale-blue"
               >
-                <img
-                  v-if="user.foto_profile"
-                  :src="user.foto_profile"
-                  :alt="user.nama ?? user.email"
-                  class="h-10 w-10 shrink-0 rounded-full object-cover"
-                />
-                <div
-                  v-else
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale-blue font-label-sm text-label-sm font-bold text-primary-container"
-                >
-                  {{ adminUserInitial(user) }}
-                </div>
+                <MatriqAvatar :src="user.foto_profile" :name="user.nama || user.name" />
 
                 <div class="min-w-0 flex-1">
                   <h3
@@ -935,36 +933,32 @@ function adminRoleLabel(role: number | string) {
       v-else
       class="mx-auto grid w-full max-w-[1536px] flex-1 grid-cols-12 gap-4 px-4 pb-8 pt-2 sm:gap-6 sm:px-6 lg:gap-7 lg:px-8 lg:pb-10"
     >
+      <MatriqSkeleton v-if="dashboardData && userDashboardStore.isLoading" ready />
       <MatriqErrorState v-if="userDashboardStore.error" class="col-span-12" :message="userDashboardStore.error" @retry="fetchDashboard" />
+      <MatriqSkeleton v-else-if="!dashboardData" class="col-span-12" shape="dashboard" :rows="5" />
       <template v-else>
       <section
-        class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-8"
-        data-purpose="primary-content-column" :class="{ 'learning-enter': !userDashboardStore.isLoading }"
+        class="col-span-12 flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-8"
+        data-purpose="primary-content-column"
       >
-        <div
-          v-if="userDashboardStore.isLoading"
-          class="h-24 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat identitas"
-        />
-        <WelcomeBanner v-else :name="dashboardData.user?.name" />
+        <WelcomeBanner :name="dashboardData.user?.name" />
+        <CampaignSlot/>
 
-        <div
-          v-if="userDashboardStore.isLoading"
-          class="h-64 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat target belajar"
-        />
         <HeroStudyCard
-          v-else
           :completed-count="dashboardData.stats?.completed_questions"
           :target-count="dashboardData.stats?.target_questions"
           :subtext="targetSummary"
           @start-practice="navigateTo('/practice/start')"
         />
 
+        <LearningFocus context="dashboard" :target="Number(dashboardData?.stats?.target_questions||0)" />
+        <NuxtLink class="learning-action" to="/tools?tab=focus">Fokus untuk target hari ini</NuxtLink>
+
+
         <FeatureGrid @select-feature="handleFeatureSelect" />
 
         <RecommendationBanner
-          v-if="userDashboardStore.recommendations.length"
+          v-if="dashboardData && userDashboardStore.recommendations.length"
           :recommendation="dashboardData.recommendation"
           @open-recommendation="isTryoutRecapOpen = true"
         />
@@ -974,26 +968,15 @@ function adminRoleLabel(role: number | string) {
         class="col-span-12 flex flex-col gap-4 sm:gap-6 xl:col-span-4"
         data-purpose="secondary-insight-column"
       >
-        <div
-          v-if="userDashboardStore.isLoading"
-          class="h-28 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat statistik"
-        />
+        <EngagementPanel compact/>
         <StatSummary
-          v-else
           :streak-days="dashboardData.stats?.streak_days"
           :total-hours="dashboardData.stats?.total_hours"
           :total-questions="dashboardData.stats?.total_questions"
           :accuracy="dashboardData.stats?.average_accuracy"
         />
 
-        <div
-          v-if="userDashboardStore.isLoading"
-          class="h-52 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat progres"
-        />
         <OverallProgress
-          v-else
           :percentage="dashboardData.stats?.overall_progress_pct"
           :categories="dashboardData.categories"
           :tryout-summary="userDashboardStore.dashboard?.tryout"
@@ -1002,13 +985,7 @@ function adminRoleLabel(role: number | string) {
 
         <TodayTasks :tasks="filteredTasks" read-only />
 
-        <div
-          v-if="userDashboardStore.isLoading"
-          class="h-44 animate-pulse rounded-3xl bg-slate-200"
-          aria-label="Memuat aktivitas"
-        />
         <RecentActivities
-          v-else
           :activities="dashboardData.activities"
           :show-view-all="false"
         />
@@ -1088,7 +1065,7 @@ function adminRoleLabel(role: number | string) {
     </div>
 
     <AiParserModal
-      v-if="isAdmin || isTutor"
+      v-if="isAiParserOpen && (isAdmin || isTutor)"
       :is-open="isAiParserOpen"
       :admin-preview="isAdmin"
       @close="isAiParserOpen = false"
@@ -1097,6 +1074,7 @@ function adminRoleLabel(role: number | string) {
 
     <div
       v-if="toastMessage"
+      data-mq-toast role="status"
       class="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-5 py-3 text-white shadow-2xl animate-in slide-in-from-bottom-5 duration-200 sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md"
     >
       <span class="text-amber-400">✦</span>
@@ -1115,7 +1093,8 @@ function adminRoleLabel(role: number | string) {
 
     <OnboardingProfileModal
       v-if="showOnboardingModal"
-      :loading="isSavingProfile"
+      :account="authStore.user ?? undefined"
+      :loading="isSavingProfile" :error-message="onboardingError"
       @submit="handleOnboardingSubmit"
       @skip="handleSkipOnboarding"
     />

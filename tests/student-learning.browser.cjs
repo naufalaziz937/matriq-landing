@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const user = { user_id: 999, role: 2, nama: 'Siswa Uji', email: 'siswa@example.test', is_activate: true };
 const subtests = [
   ['PU', 'Penalaran Umum'], ['PPU', 'Pengetahuan dan Pemahaman Umum'], ['PBM', 'Pemahaman Bacaan dan Menulis'],
-  ['PK', 'Pengetahuan Kuantitatif'], ['LBI', 'Literasi Bahasa Indonesia'], ['LBE', 'Literasi Bahasa Inggris'], ['PM', 'Penalaran Matematika'],
+  ['PK', 'Pengetahuan Kuantitatif'], ['LIP', 'Literasi Ilmu Pengetahuan'], ['LBE', 'Literasi Bahasa Inggris'], ['PM', 'Penalaran Matematika'],
 ].map(([code, name]) => ({ code, name, available_questions: 12, answered: 0, accuracy: null }));
 subtests[3] = { ...subtests[3], answered: 10, accuracy: 60 };
 const today = new Date().toISOString().slice(0, 10);

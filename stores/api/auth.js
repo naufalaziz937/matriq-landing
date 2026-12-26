@@ -1,9 +1,12 @@
 import { defineStore } from "pinia";
 export const useAuthStore = defineStore("auth", () => {
+  /** @type {import('vue').Ref<import('../../types/api').Account | null>} */
   const user = ref(null);
   const token = ref(null);
 
   const isLoading = ref(false);
+  const loggingOut = ref(false);
+  const logoutWarning = ref("");
   const error = ref("");
   const isAuthInitialized = ref(false);
 
@@ -40,6 +43,9 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function saveAuth(data) {
+    if (loggingOut.value) return;
+    checkedToken = null;
+    restoreFailed.value = false;
     token.value = data?.token || null;
     user.value = data?.user || null;
     isAuthInitialized.value = true;
@@ -86,10 +92,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] REGISTER ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -117,6 +119,7 @@ export const useAuthStore = defineStore("auth", () => {
       const response = await $fetch(
         "/auth/login",
         {
+          credentials: "include",
           baseURL: getApiBase(),
           method: "POST",
           body: {
@@ -133,10 +136,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] LOGIN ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -156,17 +155,33 @@ export const useAuthStore = defineStore("auth", () => {
   // CURRENT USER
   // ======================================================
 
-  async function fetchCurrentUser() {
+  let pendingUser = null;
+  // Only reuse a successful check within this navigation and session.
+  let checkedToken = null;
+  const restoreFailed = ref(false);
+  function beginNavigation() {
+    checkedToken = null;
+  }
+  function fetchCurrentUser() {
+    if (loggingOut.value) return Promise.resolve(user.value);
     const savedToken = getSavedToken();
+    if (!savedToken) return Promise.resolve(null);
+    if (checkedToken === savedToken && user.value) return Promise.resolve(user.value);
+    if (pendingUser?.token === savedToken) return pendingUser.request;
 
-    if (!savedToken) {
-      return null;
-    }
+    const request = loadUser(savedToken).finally(() => {
+      if (pendingUser?.request === request) pendingUser = null;
+    });
+    pendingUser = { token: savedToken, request };
+    return request;
+  }
 
+  async function loadUser(savedToken) {
     try {
       const response = await $fetch(
         "/auth/me",
         {
+          timeout: 12000, retry: 0,
           baseURL: getApiBase(),
           headers: {
             Authorization:
@@ -175,6 +190,8 @@ export const useAuthStore = defineStore("auth", () => {
         },
       );
 
+      if (savedToken !== getSavedToken()) return user.value;
+      checkedToken = response?.data ? savedToken : null;
       user.value =
         response?.data || null;
 
@@ -190,13 +207,10 @@ export const useAuthStore = defineStore("auth", () => {
 
       return user.value;
     } catch (err) {
-      console.error(
-        "[AUTH STORE] FETCH CURRENT USER ERROR:",
-        err,
-      );
+      if (savedToken !== getSavedToken()) return user.value;
 
       if (err?.status === 401 || err?.statusCode === 401) {
-        logout();
+        clearSession();
       }
 
       return null;
@@ -252,10 +266,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response?.data,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] ONBOARDING ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -315,10 +325,6 @@ export const useAuthStore = defineStore("auth", () => {
         data: response,
       };
     } catch (err) {
-      console.error(
-        "[AUTH STORE] RESET PASSWORD ERROR:",
-        err,
-      );
 
       error.value =
         err?.data?.message ||
@@ -357,12 +363,7 @@ export const useAuthStore = defineStore("auth", () => {
       try {
         user.value =
           JSON.parse(savedUser);
-      } catch (err) {
-        console.error(
-          "[AUTH STORE] INVALID SAVED USER:",
-          err,
-        );
-
+      } catch {
         user.value = null;
 
         localStorage.removeItem(
@@ -373,6 +374,7 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function restoreAuth() {
+    if (loggingOut.value) return false;
     if (!import.meta.client) return false;
     if (isAuthInitialized.value) return isAuthenticated.value;
     if (restorePromise) return restorePromise;
@@ -388,7 +390,8 @@ export const useAuthStore = defineStore("auth", () => {
 
       const currentUser = await fetchCurrentUser();
       if (!currentUser) {
-        logout();
+        restoreFailed.value = Boolean(token.value);
+        return false;
       }
 
       isAuthInitialized.value = true;
@@ -404,7 +407,45 @@ export const useAuthStore = defineStore("auth", () => {
   // LOGOUT
   // ======================================================
 
-  function logout() {
+  async function logout() {
+    if (loggingOut.value) return;
+    const router = useRouter();
+    const baseURL = getApiBase();
+    loggingOut.value = true;
+    logoutWarning.value = "";
+    const identity = user.value?.user_id;
+    const revoke = () => $fetch('/auth/logout', {
+      baseURL, credentials: 'include', method: 'POST', retry: 0, timeout: 6000,
+      headers: { 'X-Matriq-CSRF': '1' },
+    });
+    try {
+      if (navigator.locks) await navigator.locks.request('matriq-session', revoke);
+      else await revoke();
+    } catch {
+      logoutWarning.value = 'Kamu sudah keluar di perangkat ini. Server belum mengonfirmasi penutupan sesi. Masuk kembali dan ulangi logout saat koneksi stabil.';
+    }
+    // Keep the mounted profile intact until the login page takes over.
+    localStorage.removeItem("user");
+    localStorage.removeItem("justLoggedIn");
+    localStorage.removeItem("kilat:" + identity);
+    localStorage.removeItem("token");
+    try {
+      await router.replace("/login");
+    } finally {
+      if (router.currentRoute.value.path !== "/login") window.location.replace("/login");
+    }
+  }
+
+  function finishLogout() {
+    if (!loggingOut.value) return;
+    clearSession();
+    isLoading.value = false;
+    loggingOut.value = false;
+  }
+
+  function clearSession() {
+    checkedToken = null;
+    restoreFailed.value = false;
     user.value = null;
     token.value = null;
     error.value = "";
@@ -424,6 +465,9 @@ export const useAuthStore = defineStore("auth", () => {
   return {
     user,
     token,
+    loggingOut,
+    logoutWarning,
+    finishLogout,
     isLoading,
     error,
     isAuthInitialized,
@@ -438,6 +482,10 @@ export const useAuthStore = defineStore("auth", () => {
 
     initializeAuth,
     restoreAuth,
+    beginNavigation,
+    restoreFailed,
     logout,
+    clearSession,
+    saveAuth,
   };
 });

@@ -7,7 +7,6 @@
   />
 
   <aside
-    data-lenis-prevent
     class="fixed inset-y-0 left-0 z-50 hidden h-dvh w-[min(280px,86vw)] flex-col justify-between overflow-y-auto border-r border-slate-100 bg-white shadow-2xl transition-transform duration-300 lg:z-30 lg:flex lg:w-[260px] lg:translate-x-0 lg:shadow-none"
     :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
     data-purpose="navigation-sidebar"
@@ -34,24 +33,24 @@
       <!-- Navigation Menu Items -->
       <nav class="px-3.5 space-y-1.5 font-semibold text-[14.5px]">
         <template v-for="item in navItems" :key="item.name">
-        <div v-if="item.type === 'divider'" class="px-4 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wide text-slate-400">{{ item.label }}</div>
+        <div v-if="item.type === 'divider'" class="px-4 pb-1 pt-4 text-xs font-bold text-slate-600">{{ item.label }}</div>
         <button
           v-else
           type="button"
           :aria-current="activeNav === item.name ? 'page' : undefined"
           @click="selectNav(item.name)"
           :class="[
-            'w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-all duration-200 text-left font-semibold',
+            'w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg border-2 transition-colors text-left font-semibold',
             activeNav === item.name
-              ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/25'
-              : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+              ? activeMenuClass
+              : 'border-transparent text-slate-700 hover:text-blue-800 hover:bg-blue-50'
           ]"
         >
           <component
             :is="item.icon"
             :class="[
               'w-5 h-5 shrink-0 transition-colors',
-              activeNav === item.name ? 'text-white' : 'text-slate-500 group-hover:text-blue-600'
+              activeNav === item.name ? 'text-[#142c51]' : 'text-slate-500 group-hover:text-blue-600'
             ]"
             :stroke-width="activeNav === item.name ? 2.5 : 2"
           />
@@ -72,7 +71,7 @@
     </div>
 
     <!-- Bottom Mascot Illustration -->
-    <div class="relative px-0 pb-0 overflow-hidden pt-6">
+    <div v-if="Number(authStore.user?.role)!==1" class="relative px-0 pb-0 overflow-hidden pt-6">
       <!-- Floating handwritten message -->
       <div class="absolute top-3 left-6 -rotate-6 animate-pulse-subtle z-10 pointer-events-none">
         <p class="font-handwriting text-[19px] font-bold text-slate-700 leading-tight">
@@ -83,11 +82,11 @@
         </svg>
       </div>
 
-      <!-- Mascot image: duduk-bg.svg -->
       <img
-        src="/mascot/duduk-bg.svg"
+        src="/mascot/duduk-bg-448.webp" loading="lazy" fetchpriority="low"
         alt="MatrIQ Mascot"
-        class="w-full object-contain object-bottom hover:scale-105 transition-transform duration-300 cursor-pointer"
+        width="2000" height="2000" decoding="async"
+        class="w-full h-auto aspect-square object-contain object-bottom hover:scale-105 transition-transform duration-300 cursor-pointer"
         draggable="false"
       >
     </div>
@@ -100,7 +99,7 @@ import { useSupportSettingsStore } from '~/stores/api/supportSettings';
 const branding = useSupportSettingsStore();
 import { computed } from 'vue';
 import { useAuthStore } from '~/stores/api/auth';
-import { activeMenuForPath, getMenuByRole } from '~/utils/roles';
+import { activeMenuClass, activeMenuForPath, getMenuByRole } from '~/utils/roles';
 import {
   X,
   Home,
@@ -140,7 +139,7 @@ const activeNav = computed(() => activeMenuForPath(route.path, authStore.user?.r
 const isOpen = computed(() => props.isOpen);
 const icons: Record<string, any> = { Home, MapPin, Route, CalendarCheck2, Target, Trophy, LineChart, Calendar, Users, User, BookOpen, Award, GraduationCap, ClipboardList, TrendingUp, ShieldCheck, Download, Settings };
 const navItems = computed(() => getMenuByRole(authStore.user?.role).filter(item => !item.path || featureVisible(branding.users,item.path,authStore.user?.role)).map((item) => ({
-  ...item, icon: icons[item.icon],
+  ...item, icon: item.type === 'divider' ? undefined : icons[item.icon],
 })));
 
 function selectNav(name: string) {

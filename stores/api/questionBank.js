@@ -1,15 +1,16 @@
+import { emptyQuestionFilters, questionQuery } from '~/utils/questionFilters'
 import { defineStore } from 'pinia';
 import { useAuthStore } from '~/stores/api/auth';
 
 export const useQuestionBankStore = defineStore('questionBank', {
   state: () => ({
-    questions: [],
-    selectedQuestion: null,
+    questions: /** @type {import('../../types/api').Question[]} */ ([]),
+    selectedQuestion: /** @type {import('../../types/api').Question | null} */ (null),
     summary: { total: null, active: null, draft: null, review: null },
     pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
-    filters: { search: '', subtest: '', difficulty: '', status: '', category: '' },
-    categories: [],
-    categoryManagement: [],
+    filters: emptyQuestionFilters(),
+    categories: /** @type {import('../../types/api').Category[]} */ ([]),
+    categoryManagement: /** @type {import('../../types/api').Category[]} */ ([]),
     isLoading: false,
     isSubmitting: false,
     error: '',
@@ -34,8 +35,8 @@ export const useQuestionBankStore = defineStore('questionBank', {
         const response = await this.request('/admin/questions', {
           query: {
             page: this.pagination.page,
-            limit: this.pagination.limit,
-            ...Object.fromEntries(Object.entries(this.filters).filter(([, value]) => String(value).trim())),
+            limit: this.pagination.limit, sort:this.pagination.sort,
+            ...questionQuery(this.filters),
           },
         });
         if (currentRequest !== this.requestId) return;
@@ -90,6 +91,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
       }
     },
     createQuestion(payload) { return this.submit('POST', '/admin/questions', payload); },
+    /** @returns {Promise<{data: {url: string, public_id: string}}>} */
     async uploadQuestionImage(file) { const auth=useAuthStore(),base=useRuntimeConfig().public.apiBase,path=this.getImportBase();const body=new FormData();body.append('image',file);return $fetch(`${path}/image`,{baseURL:base,method:'POST',headers:{Authorization:`Bearer ${auth.token}`},body}); },
     updateQuestion(id, payload) { return this.submit('PUT', `/admin/questions/${encodeURIComponent(id)}`, payload); },
     deleteQuestion(id) { return this.submit('DELETE', `/admin/questions/${encodeURIComponent(id)}`); },
@@ -98,6 +100,7 @@ export const useQuestionBankStore = defineStore('questionBank', {
     updateCategory(id,payload) { return this.submit('PUT',`/admin/content-categories/${encodeURIComponent(id)}`,payload); },
     archiveCategory(id) { return this.submit('POST',`/admin/content-categories/${encodeURIComponent(id)}/archive`,{}); },
     deleteCategory(id) { return this.submit('DELETE',`/admin/content-categories/${encodeURIComponent(id)}`); },
+    bulkStatus(payload) { return this.submit('PUT', '/admin/questions/bulk', payload); },
     bulkDelete(payload) { return this.submit('DELETE', '/admin/questions/bulk', payload); },
     getImportBase() {
       return Number(useAuthStore().user?.role) === 3 ? '/tutor/questions' : '/admin/questions';

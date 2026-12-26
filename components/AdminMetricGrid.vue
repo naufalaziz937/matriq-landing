@@ -9,7 +9,7 @@ defineProps({
 <template>
   <section class="grid min-w-0 gap-px overflow-hidden rounded-2xl border border-soft-blue bg-soft-blue"
     :aria-busy="loading">
-    <div v-for="item in items" :key="item.label"
+    <div v-for="item in items" :key="item.label" data-reveal="scale"
       class="flex min-w-0 flex-col break-words bg-surface-white p-3 sm:px-4 sm:py-3.5">
       <div class="flex items-center gap-2" :class="{ 'flex-1': !item.note }">
         <span class="hidden size-7 shrink-0 place-items-center rounded-lg sm:grid" :class="item.tone">

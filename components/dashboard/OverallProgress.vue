@@ -38,7 +38,7 @@
         <!-- Center Text Percentage -->
         <div class="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
           <span class="text-2xl font-black text-slate-900 leading-none">{{ percentage }}%</span>
-          <span class="text-[10px] text-slate-400 font-semibold mt-0.5">Selesai</span>
+          <span class="text-[10px] text-slate-600 font-semibold mt-0.5">Selesai</span>
         </div>
       </div>
 
@@ -54,7 +54,7 @@
             <span class="text-slate-600 font-semibold">{{ cat.name }}</span>
           </div>
           <span class="font-bold text-slate-900">
-            {{ cat.completed }}<span v-if="cat.total != null" class="text-slate-400 font-normal">/{{ cat.total }}</span><span v-else class="text-slate-400 font-normal"> Rekap</span>
+            {{ cat.completed }}<span v-if="cat.total != null" class="text-slate-600 font-normal">/{{ cat.total }}</span><span v-else class="text-slate-600 font-normal"> Rekap</span>
           </span>
         </div>
       </div>

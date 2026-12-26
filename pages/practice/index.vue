@@ -1,6 +1,7 @@
 <script setup>
 import { ArrowRight, BookOpen, Check, Clock3, Flame, Play, Target, Trophy, X } from 'lucide-vue-next';
 import PageHero from '~/components/learning/PageHero.vue';
+import NotebookLink from '~/components/learning/NotebookLink.vue';
 import StatGrid from '~/components/learning/StatGrid.vue';
 import LineChart from '~/components/analytics/LineChart.vue';
 import { useStudentPage } from '~/composables/useStudentPage';
@@ -52,7 +53,6 @@ async function load() {
   const id = ++requestId;
   loading.value = true;
   error.value = '';
-  page.value = 1;
   try {
     const { data: result } = await store.request('/analytics', { query: { range: range.value } });
     if (id === requestId) data.value = result;
@@ -62,10 +62,14 @@ async function load() {
     if (id === requestId) loading.value = false;
   }
 }
-watch(range, load);
+if(!route.query.subtest)useBoundFilters({
+  period:[listChoice(periods.map(([k])=>k),'30d'),range],
+  type:[listChoice(Object.keys(trends),'accuracy'),trendKey],
+  page:[listNumber(),page]
+},(key,old)=>{if(key==='period'||(key==='route'&&old.period!==range.value))load()})
 onMounted(async () => {
   if (!await authorize()) return;
-  if (route.query.subtest) return navigateTo({ path: '/practice/start', query: { subtest: route.query.subtest } }, { replace: true });
+  if (route.query.subtest) return navigateTo('/practice/configure/'+encodeURIComponent(String(route.query.subtest)), { replace: true });
   await load();
 });
 </script>
@@ -73,7 +77,7 @@ onMounted(async () => {
 <template>
   <div class="learning-page space-y-4">
     <PageHero title="Practice Analytics" description="Lihat perkembanganmu dari setiap sesi dan temukan latihan berikutnya." mascot="tingkat">
-      <template #actions><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
+      <template #right><NotebookLink source="practice"/><NuxtLink class="learning-action" to="/play?mode=practice">Main bersama</NuxtLink><NuxtLink to="/practice/start" class="learning-action"><Play class="size-4" /> Mulai Latihan</NuxtLink></template>
     </PageHero>
 
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -135,11 +139,7 @@ onMounted(async () => {
             <NuxtLink :to="{ path: `/practice/session/${session.session_id}`, query: { view: 'review' } }" class="learning-action learning-action--quiet">Review soal <ArrowRight class="size-4" /></NuxtLink>
           </li>
         </ul>
-        <nav v-if="pages > 1" class="mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="Halaman riwayat latihan">
-          <button class="learning-action learning-action--quiet" :disabled="page === 1" @click="page--">Sebelumnya</button>
-          <span aria-live="polite">{{ page }} / {{ pages }}</span>
-          <button class="learning-action learning-action--quiet" :disabled="page === pages" @click="page++">Berikutnya</button>
-        </nav>
+        <MatriqPagination v-if="pages>1" :page="page" :size="8" :total="data.history.length" @change="page=$event" />
       </section>
     </template>
   </div>

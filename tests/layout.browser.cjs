@@ -9,6 +9,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const context = await browser.newContext();
   const user = { user_id: 999, nama: 'Pengguna Uji', email: 'layout@example.test', role: 2, is_activate: true, profile: { kelas: 'Kelas 12', sekolah: 'Sekolah Uji' } };
   await context.addInitScript((user) => {
+    if(['/login','/register'].includes(location.pathname)) { localStorage.clear();return; }
     localStorage.setItem('token', 'layout-test');
     localStorage.setItem('user', JSON.stringify(user));
   }, user);
@@ -33,7 +34,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await page.setViewportSize({ width, height: 900 });
       for (const route of ['/dashboard', '/profile']) {
         await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 60000 });
-        await sidebar.locator('nav button').first().waitFor();
+        await sidebar.locator('nav button').first().waitFor({state:width<1024?'attached':'visible'});
         assert.equal(await sidebar.count(), 1);
         assert.equal(await topbar.count(), 1);
         const geometry = await page.evaluate(() => {
@@ -48,10 +49,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.equal(geometry.left, width >= 1024 ? 260 : 0);
         assert.equal(await sidebar.locator('[aria-current="page"]').count(), route === '/profile' ? 0 : 1);
         if (width < 1024) {
-          await page.getByRole('button', { name: 'Buka menu navigasi', exact: true }).click();
-          await page.waitForFunction(() => document.querySelector('[data-purpose="navigation-sidebar"]').getBoundingClientRect().left >= -1);
-          await sidebar.getByRole('button', { name: 'Tutup menu navigasi' }).click();
-          await page.waitForFunction(() => document.querySelector('[data-purpose="navigation-sidebar"]').getBoundingClientRect().right <= 1);
+          assert.equal(await sidebar.isVisible(), false);
+          await page.getByRole('button',{name:'Lainnya',exact:true}).click();
+          const sheet=page.getByRole('dialog',{name:'Menu lainnya'});
+          await sheet.waitFor();
+          await sheet.getByRole('button',{name:'Tutup menu lainnya'}).click();
+          await sheet.waitFor({state:'detached'});
         }
         if (route === '/profile' && [390, 1440].includes(width)) {
           await page.screenshot({ path: path.join(output, 'profile-' + width + '.png'), fullPage: true });
@@ -72,6 +75,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.waitForURL('**/dashboard');
     await page.getByPlaceholder('Cari soal atau topik...').fill('tidak-ada-tugas-ini');
     await page.waitForFunction(() => document.querySelectorAll('[data-purpose="today-activities"] h5').length === 0);
+    assert.equal(await page.getByRole('button',{name:'Import AI Soal'}).count(),0);
+    role=1;
+    await page.goto(base+'/dashboard');
     await page.getByRole('button', { name: 'Import AI Soal' }).click();
     await page.getByRole('heading', { name: 'AI Question Parser' }).waitFor();
     console.log('PASS persistent layout, profile navigation, navbar action');
@@ -80,6 +86,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await sidebar.locator('nav button').first().waitFor();
       await page.waitForFunction((role) => JSON.parse(localStorage.getItem('user')).role === role, role);
       const expectedCount = role === 1 ? 11 : role === 3 ? 6 : 8;
+      await sidebar.getByRole('button',{name:'Quiz Kilat',exact:true}).waitFor();
       await page.waitForFunction((count) => document.querySelectorAll('[data-purpose="navigation-sidebar"] nav button').length === count, expectedCount);
       assert.equal(await sidebar.locator('nav button').count(), expectedCount);
       console.log('PASS role', role);

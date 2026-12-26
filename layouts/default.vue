@@ -2,6 +2,7 @@
 import { computed, provide, ref, shallowRef, watch } from "vue";
 import Sidebar from "~/components/layout/Sidebar.vue";
 import TopNavbar from "~/components/layout/TopNavbar.vue";
+import FloatingSupport from "~/components/layout/FloatingSupport.vue";
 
 import MobileBottomNavigation from "~/components/layout/MobileBottomNavigation.vue";
 import { useAuthStore } from "~/stores/api/auth";
@@ -14,7 +15,11 @@ const isSidebarOpen = ref(false);
 const searchQuery = ref("");
 const actions = shallowRef<PageShellActions>({});
 provide(appShellKey, { actions, searchQuery });
-const currentUser = computed(() => authStore.user || undefined);
+const currentUser = computed(() => authStore.user as { role: string | number } | null || undefined);
+// Dashboard middleware restores local credentials before hydration. Wait for
+// mount before rendering the role-specific navigation on a direct visit.
+const navigationReady = ref(route.path !== '/dashboard');
+onMounted(() => { navigationReady.value = true; });
 
 watch(() => route.fullPath, () => { isSidebarOpen.value = false; });
 
@@ -47,25 +52,27 @@ async function openAiParser() {
 <template>
   <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-600 selection:text-white" :class="{ 'learning-shell': currentUser && (Number(currentUser.role) !== 2 || route.path !== '/dashboard'), 'staff-shell': [1, 3].includes(Number(currentUser?.role)) }" @keydown.esc="isSidebarOpen = false">
     <Sidebar
+      v-if="navigationReady"
       :is-open="isSidebarOpen"
       @navigate="handleNavigate"
       @close="isSidebarOpen = false"
     />
     <div class="flex min-h-screen min-w-0 flex-col lg:ml-[260px]">
       <TopNavbar
-        v-model:search-query="searchQuery"
+        v-if="navigationReady"
         :user="currentUser"
         @search="handleSearch"
         @open-ai-parser="openAiParser"
         @toggle-sidebar="isSidebarOpen = !isSidebarOpen"
       />
-      <main :class="{ 'admin-content': Number(currentUser?.role) === 1 }" class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
+      <main :class="{ 'admin-content': Number(currentUser?.role) === 1, 'member-ui': [2, 3].includes(Number(currentUser?.role)) }" class="w-full min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
         <RuntimeAnnouncement />
         <AcademicCountdown />
         <slot />
       </main>
     </div>
     <MobileBottomNavigation @navigate="handleNavigate" />
+    <FloatingSupport v-if="navigationReady && [2, 3].includes(Number(currentUser?.role))" />
 
   </div>
 </template>

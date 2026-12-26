@@ -6,6 +6,23 @@
   letter-spacing: -.015em;
   overflow-wrap: anywhere;
 }
+/* The same tokens also reach portalled admin dialogs and tooltips. */
+body:has(.admin-content){
+ --admin-secondary:#47566e;--admin-line:#748299;--admin-good:#076648;--admin-alert:#a32442;
+}
+html[data-theme=dark] body:has(.admin-content){
+ --admin-secondary:#c7d6ed;--admin-line:#819cc3;--admin-good:#8befc9;--admin-alert:#ffb9c6;
+}
+body:has(.admin-content) :is(.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500,.text-outline,.text-on-surface-variant){color:var(--admin-secondary)!important}
+body:has(.admin-content) :is(.text-success-emerald,.text-emerald-500,.bg-success-soft){color:var(--admin-good)!important}
+body:has(.admin-content) :is(.text-danger-rose,.text-red-500){color:var(--admin-alert)!important}
+body:has(.admin-content) :is(input,textarea)::placeholder{color:var(--admin-secondary);opacity:1}
+body:has(.admin-content) :is(input:not([type=hidden]),textarea,.app-select-trigger,.mq-pages button){border-color:var(--admin-line)!important}
+body:has(.admin-content) :is(button,input,textarea):disabled{opacity:1!important;background-color:var(--learn-bg)!important;color:var(--admin-secondary)!important;box-shadow:none!important;border-style:dashed}
+html[data-theme=dark] body .admin-content [aria-pressed=true] .bg-pale-blue{background:#ffdf92!important}
+.admin-content .mq-toolbar>button{align-self:end;min-height:44px}
+.admin-content :is(mark,mark *){background:#ffdf92;color:#151b45}
+.admin-content :is(input[type=checkbox],input[type=radio]){accent-color:#285bff}
 .admin-content h1 + p { margin-top: .25rem; font-size: .875rem; line-height: 1.35rem; }
 .admin-content .learning-hero img { width: clamp(3.5rem, 9vw, 6rem); }
 .admin-content .text-caption { font-size: .75rem; line-height: 1.125rem; letter-spacing: normal; }

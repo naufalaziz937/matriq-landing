@@ -66,7 +66,6 @@ const technologies = [
   { name: "Sequelize", icon: Database },
   { name: "Cloudinary", icon: Cloud },
   { name: "Lucide", icon: Sparkles },
-  { name: "Lenis", icon: Sparkles },
   { name: "VueUse Motion", icon: Sparkles },
 ];
 const creatorName = aboutConfig.creatorName || "Nazwan Naufal";
@@ -199,7 +198,7 @@ const creatorLinks = [
           <span
             v-for="item in technologies"
             :key="item.name"
-            class="about-tech inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/60 px-3 py-1.5 text-xs font-semibold text-slate-700"
+            class="about-tech inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
             ><component :is="item.icon" class="h-3.5 w-3.5 text-blue-600" />{{
               item.name
             }}</span
@@ -207,7 +206,7 @@ const creatorLinks = [
         </div>
       </article>
       <article
-        class="rounded-3xl border border-amber-100 bg-amber-50/65 p-5 shadow-sm sm:p-7"
+        class="about-status rounded-3xl border border-amber-100 bg-amber-50/65 p-5 shadow-sm sm:p-7"
       >
         <div class="flex items-center gap-2">
           <Sparkles class="h-5 w-5 text-orange-500" />
@@ -244,56 +243,9 @@ const creatorLinks = [
 </template>
 
 <style scoped>
-.about-reveal {
-  animation: about-reveal 0.45s ease both;
-}
-.about-reveal:nth-of-type(2) {
-  animation-delay: 0.06s;
-}
-.about-reveal:nth-of-type(3) {
-  animation-delay: 0.12s;
-}
-.about-reveal:nth-of-type(4) {
-  animation-delay: 0.18s;
-}
-.about-card {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.about-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.18);
-}
-.about-mascot {
-  animation: mascot-float 4s ease-in-out infinite;
-}
-.about-tech {
-  animation: about-reveal 0.35s ease both;
-}
-@keyframes about-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes mascot-float {
-  50% {
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .about-reveal,
-  .about-tech,
-  .about-mascot {
-    animation: none;
-  }
-  .about-card:hover {
-    transform: none;
-  }
+:global(html[data-theme=dark] .about-reveal:first-child),
+:global(html[data-theme=dark] .about-reveal aside),
+:global(html[data-theme=dark] .about-status) {
+  background:var(--learn-surface);
 }
 </style>

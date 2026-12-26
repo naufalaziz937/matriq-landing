@@ -1,3 +1,4 @@
+const tools = { name: "tools", path: "/tools", label: "Alat Belajar", icon: "BookOpen", permission: "dashboard" };
 export const ROLES = Object.freeze({ ADMIN: 1, USER: 2, TUTOR: 3 });
 
 export const ROLE_LABELS = Object.freeze({
@@ -15,6 +16,7 @@ const home = {
   icon: "Home",
   permission: "dashboard",
 };
+const quiz = { name: "quiz", path: "/quiz", label: "Quiz Kilat", icon: "BookOpen", permission: "dashboard" };
 const roadmap = {
   name: "roadmap",
   path: "/roadmap",
@@ -67,6 +69,10 @@ export const ROLE_MENUS = Object.freeze({
       icon: "Home",
       permission: "dashboard",
     },
+    quiz,
+    tools,
+    { name: "duplicates", path: "/duplicates", label: "Soal Duplikat", icon: "ClipboardList", permission: "question-bank" },
+    { name: "broadcasts", path: "/broadcasts", label: "Riwayat Notifikasi", icon: "CalendarCheck2", permission: "dashboard" },
     {
       name: "users",
       path: "/users",
@@ -110,13 +116,6 @@ export const ROLE_MENUS = Object.freeze({
       permission: "analytics",
     },
     {
-      name: "moderation",
-      path: "/moderation",
-      label: "Content Moderation",
-      icon: "ShieldCheck",
-      permission: "content-moderation",
-    },
-    {
       name: "reports",
       path: "/reports",
       label: "Reports / Export",
@@ -133,9 +132,11 @@ export const ROLE_MENUS = Object.freeze({
   ],
   [ROLES.USER]: [
     home,
+    quiz,
     roadmap,
     studyPlan,
     practice,
+    tools,
     tryout,
     analytics,
     userAchievements,
@@ -148,6 +149,8 @@ export const ROLE_MENUS = Object.freeze({
       icon: "Home",
       permission: "dashboard",
     },
+    quiz,
+    tools,
     { name: "tutor-content", type: "divider", label: "Content" },
     {
       name: "my-questions",
@@ -272,6 +275,7 @@ export const ROLE_DEFAULT_ROUTES = Object.freeze({
   [ROLES.TUTOR]: "/dashboard",
 });
 
+/** @returns {Array<(typeof home & { type?: 'link', badge?: string }) | { name: string, label: string, type: 'divider', path?: undefined, icon?: undefined, permission?: undefined }>} */
 export function getMenuByRole(role) {
   return ROLE_MENUS[Number(role)] || [];
 }
@@ -296,26 +300,11 @@ export function getDefaultRoute(role) {
   return ROLE_DEFAULT_ROUTES[Number(role)] || "/dashboard";
 }
 
+export const activeMenuClass = 'bg-[#ffda55] border-[#142c51] text-[#142c51] font-extrabold shadow-[0_2px_0_#142c51]';
+
 export function activeMenuForPath(path, role) {
-  if (Number(role) === ROLES.ADMIN) {
-    return getMenuByRole(role).find((item) => item.path === path)?.name || null;
-  }
-  if (Number(role) === ROLES.TUTOR) {
-    if (path.startsWith("/my-questions") || path.startsWith("/tutor/questions"))
-      return "my-questions";
-    return (
-      getMenuByRole(role).find((item) => item.path === path && !item.type)
-        ?.name || null
-    );
-  }
-  if (path === "/roadmap") return "roadmap";
-  if (path === "/study-plan") return "study-plan";
-  if (path === "/practice" || path.startsWith("/practice/")) return "practice";
-  if (path === "/tryout-recap" || path.startsWith("/tryout-recap/")) return "tryout-recap";
-  if (path === "/analytics") return "analytics";
-  if (path === "/achievements" || path.startsWith("/achievements/")) return "achievements";
-  if (path !== "/dashboard") return null;
-  return getMenuByRole(role).some((item) => item.name === "home")
-    ? "home"
-    : null;
+  const pathname = path.split(/[?#]/, 1)[0];
+  const matches = (base) => pathname === base || pathname.startsWith(base + '/');
+  if (Number(role) === ROLES.TUTOR && matches('/tutor/questions')) return 'my-questions';
+  return getMenuByRole(role).find(item => item.path && matches(item.path))?.name ?? null;
 }

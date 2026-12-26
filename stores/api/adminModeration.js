@@ -6,7 +6,7 @@ export const useAdminModerationStore = defineStore('adminModeration', {
     summary: { pending_review: null, approved_today: null, rejected: null, total_tutor_submission: null },
     items: [], selectedItem: null,
     pagination: { page: 1, limit: 10, total: 0, total_pages: 1 },
-    filters: { search: '', status: 'review', subtest: '', difficulty: '', tutor_id: '', date_from: '', date_to: '', sort: 'oldest' },
+    filters: { lip_group:'', search: '', status: 'review', subtest: '', difficulty: '', tutor_id: '', date_from: '', date_to: '', sort: 'oldest' },
     isLoading: false, isLoadingDetail: false, isReviewing: false, error: '', detailError: '', requestId: 0,
   }),
   actions: {
