@@ -72,7 +72,7 @@ export const ROLE_MENUS = Object.freeze({
     quiz,
     tools,
     { name: "duplicates", path: "/duplicates", label: "Soal Duplikat", icon: "ClipboardList", permission: "question-bank" },
-    { name: "broadcasts", path: "/broadcasts", label: "Kirim Notifikasi", icon: "CalendarCheck2", permission: "dashboard" },
+    { name: "broadcasts", path: "/broadcasts", label: "Riwayat Notifikasi", icon: "CalendarCheck2", permission: "dashboard" },
     {
       name: "users",
       path: "/users",

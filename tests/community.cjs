@@ -106,6 +106,8 @@ async function run() {
     await button(admin, 'Tulis pesan').click()
     await admin.getByLabel('Judul', { exact: true }).fill('Catatan')
     await admin.getByLabel('Pesan', { exact: true }).fill('Pesan untuk siswa')
+    await choose(admin,'Penerima','Peran')
+    await choose(admin,'Peran','Siswa')
     await button(admin, 'Simpan').click()
     await admin.getByText('Draft disimpan.').waitFor()
     await admin.locator('.mq article').filter({hasText:'Draft'}).first().getByRole('button',{name:'Edit'}).click()

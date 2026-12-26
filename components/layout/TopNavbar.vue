@@ -22,13 +22,13 @@
     <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-4">
       <!-- Database & AI Parser Action Badges -->
       <button
-        v-if="!personal && canImport"
+        v-if="!personal && role!==1 && canImport"
         @click="$emit('open-ai-parser')"
         class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all"
-        :data-tip="role === 1 ? 'AI Question Parser (DOCX / PDF)' : undefined"
+
       >
         <Sparkles class="w-3.5 h-3.5 text-amber-300" />
-        <span>{{ role === 3 ? 'Simulasi Impor AI' : 'Import AI Soal' }}</span>
+        <span>Simulasi Impor AI</span>
       </button>
 
       <NuxtLink v-if="role === 2" to="/analytics" :aria-label="`Streak ${streakDays} hari`" class="inline-flex min-h-10 items-center gap-1 rounded-full px-1 text-xs font-bold text-blue-700"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }}<span class="hidden sm:inline">Hari</span></NuxtLink>
@@ -36,7 +36,10 @@
         <GraduationCap :size="21" aria-hidden="true" />
       </NuxtLink>
 
+      <button v-if="role===1" type="button" title="Kirim notifikasi" aria-label="Kirim notifikasi" class="grid size-11 place-items-center rounded-full text-slate-600 hover:bg-blue-50" @click="compose=true;delivery=''"><Send :size="20"/></button>
       <NotificationPopover />
+      <LazyNotificationComposer v-if="compose&&role===1" @close="compose=false" @saved="sent"/>
+      <Teleport to="body"><div v-if="delivery" data-mq-toast role="status" class="fixed left-1/2 top-4 z-[120] -translate-x-1/2 rounded-xl border-2 bg-white p-3 shadow-lg">{{delivery}}</div></Teleport>
 
       <!-- Profile Chip -->
       <div class="relative">
@@ -96,7 +99,7 @@ import {
   Flame,
   ArrowLeft, Swords, GraduationCap, UserSearch, Settings,
   ChevronDown,
-  Sparkles,
+  Sparkles, Send,
   UserCircle,
   LogOut,
   Menu,
@@ -140,6 +143,16 @@ const currentUser = computed(() => authStore.user || props.user);
 const displayName = computed(
   () => currentUser.value?.nama || currentUser.value?.name || "Pengguna",
 );
+const compose=ref(false),delivery=ref('')
+let dismiss: ReturnType<typeof setTimeout>
+function sent(message:string){
+ compose.value=false
+ delivery.value=message
+ clearTimeout(dismiss)
+ dismiss=setTimeout(()=>{delivery.value=''},4000)
+ if(route.path==='/broadcasts') window.dispatchEvent(new Event('mq-broadcast'))
+}
+onBeforeUnmount(()=>clearTimeout(dismiss))
 const role = computed(() => Number(currentUser.value?.role));
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
 const dashboardStore = useUserDashboardStore();
@@ -157,8 +170,6 @@ async function handleLogout() {
   showProfileMenu.value = false;
   await authStore.logout();
 }
-
-
 
 onMounted(async () => {
   await authStore.restoreAuth();
