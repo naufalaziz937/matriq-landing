@@ -36,7 +36,10 @@
         <GraduationCap :size="21" aria-hidden="true" />
       </NuxtLink>
 
-      <button v-if="role===1" type="button" title="Kirim notifikasi" aria-label="Kirim notifikasi" class="grid size-11 place-items-center rounded-full text-slate-600 hover:bg-blue-50" @click="compose=true;delivery=''"><Send :size="20"/></button>
+      <NuxtLink v-if="role===1" to="/moderation" title="Moderasi Konten" aria-label="Moderasi Konten" class="admin-icon" :class="{lit:route.path==='/moderation'}">
+        <ShieldAlert :size="21"/><span v-if="Number(moderation.summary.pending_review)>0" class="admin-dot"><span class="sr-only">Menunggu tinjauan</span></span>
+      </NuxtLink>
+      <button v-if="role===1" :aria-expanded="compose" aria-haspopup="dialog" type="button" title="Kirim notifikasi" aria-label="Kirim notifikasi" class="admin-icon" :class="{lit:compose}" @click="compose=true;delivery=''"><Send :size="20"/></button>
       <NotificationPopover />
       <LazyNotificationComposer v-if="compose&&role===1" @close="compose=false" @saved="sent"/>
       <Teleport to="body"><div v-if="delivery" data-mq-toast role="status" class="fixed left-1/2 top-4 z-[120] -translate-x-1/2 rounded-xl border-2 bg-white p-3 shadow-lg">{{delivery}}</div></Teleport>
@@ -99,11 +102,12 @@ import {
   Flame,
   ArrowLeft, Swords, GraduationCap, UserSearch, Settings,
   ChevronDown,
-  Sparkles, Send,
+  Sparkles, Send, ShieldAlert,
   UserCircle,
   LogOut,
   Menu,
 } from "lucide-vue-next";
+import { useAdminModerationStore } from '~/stores/api/adminModeration'
 import { useAuthStore } from "~/stores/api/auth";
 import { useUserDashboardStore } from "~/stores/api/userDashboard";
 import { canAccessPage, getRoleLabel } from "~/utils/roles";
@@ -154,6 +158,18 @@ function sent(message:string){
 }
 onBeforeUnmount(()=>clearTimeout(dismiss))
 const role = computed(() => Number(currentUser.value?.role));
+const moderation=useAdminModerationStore()
+function checkQueue(){
+ if(role.value===1&&authStore.token&&!document.hidden) moderation.fetchSummary().catch(()=>{})
+}
+let poll:ReturnType<typeof setInterval>
+onMounted(()=>{
+ checkQueue()
+ poll=setInterval(checkQueue,60000)
+ document.addEventListener('visibilitychange',checkQueue)
+})
+watch(role,checkQueue)
+onBeforeUnmount(()=>{clearInterval(poll);document.removeEventListener('visibilitychange',checkQueue)})
 const canImport = computed(() => canAccessPage(role.value, "question.ai-import"));
 const dashboardStore = useUserDashboardStore();
 const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0));
@@ -185,4 +201,13 @@ header.personal{margin:auto;flex-wrap:nowrap;gap:.75rem;border-bottom:2px solid 
 .back:hover{transform:translateY(-1px)}
 .back:active{box-shadow:none;transform:translate(2px,2px)}
 @media(max-width:550px){header.personal{padding:.6rem .7rem;gap:.3rem;min-height:68px}.personal nav{gap:.3rem}.personal :deep(.personal-search){display:contents}.personal :deep(.personal-search>button){display:none}.personal [aria-label="Buka menu profil"]{gap:.25rem;padding-left:0}}
+</style>
+<style>
+html body [data-purpose=top-navigation] .admin-icon{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;color:var(--learn-ink)!important;border:2px solid transparent;border-radius:12px;transition:background .14s,transform .14s,box-shadow .14s}
+html body [data-purpose=top-navigation] .admin-icon:hover{background:var(--learn-blue);transform:translateY(-1px)}
+html body [data-purpose=top-navigation] .admin-icon.lit{background:#ffc443!important;border-color:#151b45!important;color:#151b45!important;box-shadow:2px 3px #151b45!important}
+html body [data-purpose=top-navigation] .admin-icon.lit svg{color:#151b45!important}
+html body [data-purpose=top-navigation] .admin-icon:active{transform:translate(2px,2px);box-shadow:none!important}
+html body [data-purpose=top-navigation] .admin-icon .admin-dot{position:absolute;top:0;right:0;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#d42143!important}
+@media(max-width:480px){header.personal:has(.admin-icon){gap:4px;padding-inline:6px}header.personal:has(.admin-icon) nav{gap:2px}header.personal:has(.admin-icon) .admin-icon{width:35px}}
 </style>

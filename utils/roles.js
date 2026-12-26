@@ -116,13 +116,6 @@ export const ROLE_MENUS = Object.freeze({
       permission: "analytics",
     },
     {
-      name: "moderation",
-      path: "/moderation",
-      label: "Content Moderation",
-      icon: "ShieldCheck",
-      permission: "content-moderation",
-    },
-    {
       name: "reports",
       path: "/reports",
       label: "Reports / Export",
