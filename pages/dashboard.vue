@@ -631,7 +631,10 @@ function adminRoleLabel(role: number | string) {
       <!-- Summary -->
       <AdminMetricGrid :items="adminStatCards" class="admin-summary sm:grid-cols-3" aria-label="Ringkasan admin" />
 
-      <AdminDashboardActivity @activated="adminActiveUsers = $event" />
+      <!-- Reserve the chart area while the async admin chunk and widget data arrive. -->
+      <div class="min-h-[26rem] xl:min-h-80">
+        <AdminDashboardActivity @activated="adminActiveUsers = $event" />
+      </div>
 
       <div class="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-7">
         <!-- Main -->
