@@ -948,6 +948,7 @@ function adminRoleLabel(role: number | string) {
           :completed-count="dashboardData.stats?.completed_questions"
           :target-count="dashboardData.stats?.target_questions"
           :subtext="targetSummary"
+          :campus-logo="userDashboardStore.target?.campus_logo ?? undefined"
           @start-practice="navigateTo('/practice/start')"
         />
 

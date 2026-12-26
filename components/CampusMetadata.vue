@@ -11,6 +11,7 @@ function lines(key,event){
 <template>
 <fieldset class="space-y-3 text-sm text-on-surface">
 <legend class="font-bold">Direktori nasional</legend>
+<CampusLogo :src="details.logo" :size="44"/>
 <p v-if="details.kode_lama">Kode lama {{details.kode_lama}}</p>
 <label v-for="(title,key) in fields" :key="key" class="block">{{title}}
 <input class="mt-1 w-full rounded-xl border border-outline-variant bg-surface-container-low p-2" :value="details[key]" :type="key==='kode'?'text':key==='verifikasi'?'date':'url'" :pattern="key==='kode'?'[0-9]{1,12}':undefined" @input="update(key,$event.target.value)">

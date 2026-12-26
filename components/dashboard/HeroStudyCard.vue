@@ -34,7 +34,7 @@
         <p
           class="text-blue-100 text-xs sm:text-sm font-normal mt-2 leading-relaxed opacity-95"
         >
-          {{ subtext }}
+          <CampusLogo v-if="campusLogo" :src="campusLogo" :size="30" class="mr-1" /> {{ subtext }}
         </p>
 
         <!-- CTA Button -->
@@ -74,6 +74,7 @@ const props = withDefaults(
     completedCount?: number;
     targetCount?: number;
     subtext?: string;
+    campusLogo?: string;
   }>(),
   {
     completedCount: 0,

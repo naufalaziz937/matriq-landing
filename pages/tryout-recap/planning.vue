@@ -74,6 +74,7 @@ const missing = "Belum tersedia";
 const flat = (x) => ({
   ...x,
   ...x.info,
+  campus_logo:x.campus_logo,
   level: x.info.level || "",
   officialLevel: x.info.level,
 });
@@ -357,18 +358,10 @@ onMounted(async () => {
         >
           <details class="min-w-0 flex-1 basis-64">
             <summary>
-              <strong>{{ x.program }}</strong> ·
+              <CampusLogo :src="x.campus_logo" class="mr-2"/> <strong>{{ x.program }}</strong> ·
               {{ x.level || "Jenjang belum tersedia" }}<br />{{ x.campus }} ·
               {{ x.city }} · SNBT {{ year }} {{ x.eligible ? "tersedia" : x.year === year && x.snbt === "0" ? "tidak tersedia" : "belum terverifikasi" }}
             </summary>
-            <img
-              v-if="x.logo"
-              :src="x.logo"
-              class="my-3 size-14 object-contain"
-              alt=""
-              loading="lazy"
-              referrerpolicy="no-referrer"
-            />
             <dl>
               <template v-for="(label, k) in fields" :key="k"
                 ><dt>{{ label }}</dt>
@@ -467,7 +460,7 @@ onMounted(async () => {
           @drop.prevent="move(drag, i)"
           class="border-t py-2"
         >
-          <strong>{{ i + 1 }}. {{ x.program }}</strong> · {{ x.campus }}
+          <CampusLogo :src="x.campus_logo" class="mr-2"/> <strong>{{ i + 1 }}. {{ x.program }}</strong> · {{ x.campus }}
           <nav>
             <GripVertical /><span>{{ x.level || "Jenjang belum tersedia" }}</span
             ><button aria-label="Naik" :disabled="!i" @click="move(i, i - 1)">

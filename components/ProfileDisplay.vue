@@ -59,7 +59,9 @@ const sections=computed(()=>props.data.order.filter(k=>active.value?.keys.includ
         >
           <dt><component :is="icons[key]" :size="18"/><span class="muted">{{ profileLabels[key] }}</span></dt>
           <dd class="mt-1 font-bold">
-            <template v-if="key === 'practice'"
+            <CampusChoices v-if="key === 'campus' && data.mine && data.choices?.length" :items="data.choices"/>
+            <span v-else-if="key === 'campus'" class="inline-flex items-center gap-2"><CampusLogo :src="data.campus_logo"/>{{ values.campus }}</span>
+            <template v-else-if="key === 'practice'"
               >{{ values.practice.count }} sesi
               <template v-if="values.practice.count"
                 >· {{ values.practice.accuracy }}% akurat · Terkuat {{ values.practice.best }}</template

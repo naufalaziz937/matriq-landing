@@ -24,6 +24,7 @@ export interface Campus {
   kota: string
   provinsi_kode: string
   aktif: boolean
+  direktori?: {logo?: string; [key: string]: unknown}
   prodi_count?: number
 }
 export interface Program {
@@ -81,7 +82,7 @@ export interface Tutor {
 }
 export interface Target {
   target_score: number | null
-  pilihan: {priority: number; campus_id: number | null; prodi_code: string | null; campus: string | null; program: string | null}[]
+  pilihan: {logo?: string | null; level?: string | null; priority: number; campus_id: number | null; prodi_code: string | null; campus: string | null; program: string | null}[]
 }
 export interface Profile {
   user: Account
@@ -111,6 +112,6 @@ export interface Recap {
 }
 export interface Dashboard {
   tryout: {total_recap: number; latest_score: number | null; best_score: number | null; average_score: number | null; score_delta: number | null}
-  target: {campus: string | null; program: string | null; target_score: number | null} | null
+  target: {campus_logo?: string | null; campus: string | null; program: string | null; target_score: number | null} | null
   stats: {streak_days: number}
 }
