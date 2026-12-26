@@ -15,7 +15,7 @@ const requested=ref(route.hash==='#matches'?'Pertandingan':'')
 const tabs=computed(()=>groups.filter(g=>props.data.mine || g.keys.some(k=>Object.hasOwn(values.value,k))))
 const active=computed(()=>tabs.value.find(g=>g.name===requested.value) || tabs.value[0])
 const highlights=computed(()=>props.data.order.filter(k=>['friends','streak','xp','level'].includes(k)&&values.value[k]!=null))
-const sections=computed(()=>props.data.order.filter(k=>active.value?.keys.includes(k)&&values.value[k]!=null&&(!Array.isArray(values.value[k])||values.value[k].length)))
+const sections=computed(()=>props.data.order.filter(k=>active.value?.keys.includes(k)&&!(props.history&&k==='matches')&&values.value[k]!=null&&(!Array.isArray(values.value[k])||values.value[k].length)))
 </script>
 <template>
   <article class="portrait overflow-hidden rounded-2xl bg-white">
