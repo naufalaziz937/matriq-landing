@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'default' });
+definePageMeta({ layout: 'default', validate: to => getMenuByRole(ROLES.ADMIN).some(item => item.path === to.path) });
 
 import { computed, onMounted } from 'vue';
 import { useAuthStore } from '~/stores/api/auth';

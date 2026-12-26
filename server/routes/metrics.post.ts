@@ -1,7 +1,7 @@
 import { stages } from '../../utils/funnel'
 export default defineEventHandler((event) => {
   const host = getRequestHeader(event, 'host')
-  if (!useRuntimeConfig(event).public.rustBranchPreview || host !== 'matriq-rust.vercel.app'
+  if (!useRuntimeConfig(event).public.rustBranchPreview || !['matriq-rust.vercel.app','matriqedu.vercel.app'].includes(host || '')
     || getRequestHeader(event, 'origin') !== 'https://' + host) {
     throw createError({ statusCode: 403 })
   }

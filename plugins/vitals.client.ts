@@ -2,7 +2,7 @@ import { stages, type Stage } from '~/utils/funnel'
 import { onCLS, onINP, onLCP, type Metric } from 'web-vitals'
 
 export default defineNuxtPlugin((app) => {
-  if (!useRuntimeConfig().public.rustBranchPreview || location.hostname !== 'matriq-rust.vercel.app'
+  if (!useRuntimeConfig().public.rustBranchPreview || !['matriq-rust.vercel.app','matriqedu.vercel.app'].includes(location.hostname)
     || navigator.doNotTrack === '1') return
 
   const mark = (stage: Stage) => {
