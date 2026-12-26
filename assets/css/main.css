@@ -14,20 +14,21 @@ body {
 }
 
 
-/* Custom subtle scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Keep native gestures, overlay behavior and high contrast preferences. */
+@media (forced-colors:none){
+ :root{--scroll-thumb:#285bff;--scroll-hover:#1642cf;--scroll-active:#151b45;--scroll-track:#edf2fe}
+ html[data-theme=dark]{--scroll-thumb:#88aeff;--scroll-hover:#b0ccff;--scroll-active:#ffc443;--scroll-track:#182744}
+ @supports selector(::-webkit-scrollbar){
+ html,html body *{scrollbar-color:auto!important;scrollbar-width:auto!important}
+ ::-webkit-scrollbar{width:10px;height:10px}
+ ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--scroll-track)}
+ ::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid var(--scroll-track);border-radius:99px}
+ ::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover)}
+ ::-webkit-scrollbar-thumb:active{background:var(--scroll-active)}
+ }
+ @supports not selector(::-webkit-scrollbar){
+ html,html body *{scrollbar-color:var(--scroll-thumb) var(--scroll-track)!important;scrollbar-width:thin}
+ }
 }
 
 /* Donut Chart Rotation */
