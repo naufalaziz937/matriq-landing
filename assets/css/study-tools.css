@@ -21,3 +21,4 @@
  .study-tools{padding-bottom:90px}
  .study-tools :is(input,button,a,select){scroll-margin-block:72px 180px}
 }
+.study-tools button.reset-filter{align-self:end;justify-self:start;height:44px;padding:0 .9rem;font-size:.875rem;border-radius:.75rem}

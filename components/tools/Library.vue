@@ -11,7 +11,7 @@ const ReferenceExcel=defineAsyncComponent(()=>import('./ReferenceExcel.vue'))
 const spreadsheet=ref('')
 const Editor=defineAsyncComponent(()=>import('./Editor.vue'))
 import Entry from './Entry.vue'
-import {Search} from 'lucide-vue-next'
+import {Search,RotateCcw} from 'lucide-vue-next'
 const props=defineProps({tab:String})
 const auth=useAuthStore(),student=Number(auth.user.role)===2,admin=Number(auth.user.role)===1
 const {call,busy,error}=usePlanning('reference')
@@ -188,7 +188,7 @@ onUnmounted(()=>clearTimeout(timer))
 <label v-if="!student">Status<select v-app-select v-model="q.status" @change="search(true)"><option value="">Semua</option><option v-for="(label,k) in states" :key="k" :value="k">{{label}}</option></select></label>
 <label>Urutan<select v-app-select v-model="q.sort" @change="search(true)"><option v-for="(v,k) in sorts" :key="k" :value="k">{{v}}</option></select></label>
 <label>Per halaman<select v-app-select v-model="q.limit" @change="search(true)"><option v-for="n in [12,24,48]" :value="n" :key="n">{{n}}</option></select></label>
-<button type="button" @click="resetFilters">Reset filter</button>
+<button class="reset-filter" type="button" @click="resetFilters"><RotateCcw :size="16" aria-hidden="true"/>Reset filter</button>
 </div>
 <BulkTools v-if="!student&&data" ref="bulk" :rows="data.rows" :scope="scope" :admin="admin" :loading="waiting||busy" :resource="word?'istilah':'rumus'" :request="batch" @done="n=>{message=n+' materi diperbarui.';load()}"/>
 <div v-if="student&&word&&!q.search&&recent.length" class="actions">Terakhir dibuka
