@@ -1,21 +1,26 @@
-@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  html[data-cursor=sunburst], html[data-cursor=sunburst] body,
-  html[data-cursor=sunburst] .cursor-default {
-    cursor: url('/cursors/normal.svg') 3 2, auto;
-  }
-  html[data-cursor=sunburst] body :is(a[href],button,summary,label[for],label:has(:where(input[type=checkbox],input[type=radio])),input[type=color],[role=button],[role=tab],[role=menuitem],[role=option],select,input:is([type=radio],[type=checkbox],[type=submit],[type=button],[type=file],[type=range]),.cursor-pointer):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
-    cursor: url('/cursors/hand.svg') 13 2, pointer !important;
-  }
-  html[data-cursor=sunburst] body :is([draggable=true],.dragging input[type=file],.cursor-grab,.cursor-grabbing,[aria-grabbed=true]):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
-    cursor: url('/cursors/grab.svg') 16 16, grab !important;
-  }
-  html[data-cursor=sunburst] body .scratch canvas {
-    cursor: url('/cursors/pen.svg') 4 28, crosshair !important;
-  }
-  html[data-cursor=sunburst] body :is(input:not([type]),input[type=text],input[type=search],input[type=password],input[type=email],input[type=tel],input[type=url],input[type=number],[contenteditable=true],.cursor-text):where(:not(:disabled,[aria-disabled=true],.cursor-not-allowed)) {
-    cursor: text !important;
-  }
-  html[data-cursor=sunburst] body :is(:disabled,[aria-disabled=true],.cursor-not-allowed) {
-    cursor: not-allowed !important;
-  }
-}
+html[data-cursor=sunburst]{cursor:var(--sun-normal);caret-color:#285bff}
+html[data-theme=dark][data-cursor=sunburst]{caret-color:#78dcc2}
+html[data-cursor=sunburst] body{cursor:var(--sun-normal)}
+html[data-cursor=sunburst] body :is(.cursor-default,.statement){cursor:var(--sun-normal)!important}
+html[data-cursor=sunburst] body :is(a[href],button,summary,label[for],label:has(input:is([type=checkbox],[type=radio])),[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],select,input:is([type=radio],[type=checkbox],[type=submit],[type=button],[type=file],[type=range])){cursor:var(--sun-pointer)!important}
+html[data-cursor=sunburst] body :is(input:not([type]),input:is([type=text],[type=search],[type=password],[type=email],[type=tel],[type=url],[type=number]),textarea,[contenteditable=true],.select-text,pre,code){cursor:var(--sun-text)!important}
+html[data-cursor=sunburst] body [style*="writing-mode: vertical"]{cursor:var(--sun-vertical-text)!important}
+html[data-cursor=sunburst] body :is([draggable=true],.binary,.sort .row,.cursor-grab){cursor:var(--sun-grab)!important}
+html[data-cursor=sunburst] body :is([draggable=true],.binary,.sort .row,.cursor-grab):is(:active,.drag,.dragging,[aria-grabbed=true]){cursor:var(--sun-grabbing)!important}
+html[data-cursor=sunburst] body :is([aria-haspopup=menu],[data-context-menu]){cursor:var(--sun-context-menu)!important}
+html[data-cursor=sunburst] body :is([aria-label^="Salin"],[title^="Salin"]){cursor:var(--sun-copy)!important}
+html[data-cursor=sunburst] body a[target=_blank]{cursor:var(--sun-alias)!important}
+html[data-cursor=sunburst] body :is(abbr[title],[data-tip]:not(button,a),[role=tooltip]){cursor:var(--sun-help)!important}
+html[data-cursor=sunburst] body :is([role=gridcell],td[tabindex]){cursor:var(--sun-cell)!important}
+html[data-cursor=sunburst] body :is([aria-busy=true],.mq-bones){cursor:var(--sun-wait)!important}
+html[data-cursor=sunburst] body :is([role=progressbar],progress){cursor:var(--sun-progress)!important}
+html[data-cursor=sunburst] body :is([aria-dropeffect=none],.drop-invalid){cursor:var(--sun-no-drop)!important}
+html[data-cursor=sunburst] body :is(.scratch canvas:not([data-tool-cursor]),[data-drawing]){cursor:var(--sun-pen)!important}
+html[data-cursor=sunburst] body :is([aria-label^="Perbesar"],[title^="Perbesar"]){cursor:var(--sun-zoom-in)!important}
+html[data-cursor=sunburst] body :is([aria-label^="Perkecil"],[title^="Perkecil"]){cursor:var(--sun-zoom-out)!important}
+html[data-cursor=sunburst] body :is([role=separator][aria-orientation=vertical],.resize-x){cursor:var(--sun-col-resize)!important}
+html[data-cursor=sunburst] body :is([role=separator][aria-orientation=horizontal],.resize-y:not(textarea)){cursor:var(--sun-row-resize)!important}
+html[data-cursor=sunburst] body :is([aria-label^="Pilih semua"],[data-select-area]){cursor:var(--sun-selection)!important}
+html[data-cursor=sunburst] body input[type=color]{cursor:var(--sun-crosshair)!important}
+html[data-cursor=sunburst] body :is(:disabled,[aria-disabled=true],.cursor-not-allowed):not([aria-busy=true]){cursor:var(--sun-not-allowed)!important}
+html[data-cursor=sunburst] body [data-sun-frame][data-sun-frame][data-sun-frame]{cursor:var(--sun-frame)!important}
