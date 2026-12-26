@@ -17,7 +17,7 @@ async function run(){
         await profile.click()
         const menu=p.locator('.mq-profile')
         await menu.getByRole('button',{name:mode}).click()
-        assert.deepEqual(await menu.locator('a').allInnerTexts(),['Profil Saya','Cari Teman','Pengaturan'])
+        assert.deepEqual(await menu.locator('a').allInnerTexts(),['Profil Saya','Cari Teman','Riwayat Pertandingan','Pengaturan'])
         assert(!/Upgrade|MatrIQ Pro/.test(await menu.innerText()))
         await p.waitForTimeout(350)
         const box=await menu.boundingBox()

@@ -1,7 +1,7 @@
 <template>
   <header
     class="relative z-30 flex min-h-20 flex-wrap items-center gap-3 bg-[#F8FAFC]/95 px-4 py-3 backdrop-blur sm:px-6 lg:flex-nowrap lg:px-8"
-    data-purpose="top-navigation"
+    data-purpose="top-navigation" :class="{personal}"
   >
     <button
       type="button"
@@ -12,13 +12,17 @@
       <Menu class="h-5 w-5" />
     </button>
 
-    <GlobalSearch @search="emit('search',$event)" :compact="route.path==='/friends'" />
+    <nav v-if="personal" aria-label="Navigasi profil" class="flex items-center gap-2">
+      <button type="button" title="Kembali" aria-label="Kembali" class="back" @click="back"><ArrowLeft :size="18"/></button>
+      <NuxtLink to="/dashboard" aria-label="Beranda MatrIQ"><img src="/mascot/logo-teks.svg" class="size-11" alt="MatrIQ"/></NuxtLink>
+    </nav>
+    <GlobalSearch :class="{'personal-search':personal}" @search="emit('search',$event)" :compact="personal || route.path==='/friends'" />
 
     <!-- Right Header Actions (AI Parser, Notification & Profile) -->
     <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-4">
       <!-- Database & AI Parser Action Badges -->
       <button
-        v-if="canImport"
+        v-if="!personal && canImport"
         @click="$emit('open-ai-parser')"
         class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all"
         :data-tip="role === 1 ? 'AI Question Parser (DOCX / PDF)' : undefined"
@@ -28,7 +32,7 @@
       </button>
 
       <NuxtLink v-if="role === 2" to="/analytics" :aria-label="`Streak ${streakDays} hari`" class="inline-flex min-h-10 items-center gap-1 rounded-full px-1 text-xs font-bold text-blue-700"><Flame class="h-3.5 w-3.5 text-orange-500" />{{ streakDays }}<span class="hidden sm:inline">Hari</span></NuxtLink>
-      <NuxtLink v-if="role === 2 || role === 3" to="/classroom" aria-label="Classroom" title="Classroom" class="classroom-link">
+      <NuxtLink v-if="!personal && (role === 2 || role === 3)" to="/classroom" aria-label="Classroom" title="Classroom" class="classroom-link">
         <GraduationCap :size="21" aria-hidden="true" />
       </NuxtLink>
 
@@ -65,6 +69,7 @@
         <FlyoutPanel v-model="showProfileMenu" :anchor="profileButton" label="Menu profil" class="mq-profile">
           <NuxtLink to="/profile"><UserCircle :size="18" /> Profil Saya</NuxtLink>
           <NuxtLink v-if="role === 2" to="/friends?tab=search"><UserSearch :size="18" /> Cari Teman</NuxtLink>
+          <NuxtLink v-if="role === 2" to="/history"><Swords :size="18"/> Riwayat Pertandingan</NuxtLink>
           <hr class="my-1">
           <NuxtLink to="/account"><Settings :size="18" /> Pengaturan</NuxtLink>
           <label v-if="role === 2" class="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-xs font-semibold">
@@ -89,7 +94,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import {
   X,
   Flame,
-  GraduationCap, UserSearch, Settings,
+  ArrowLeft, Swords, GraduationCap, UserSearch, Settings,
   ChevronDown,
   Sparkles,
   UserCircle,
@@ -102,6 +107,7 @@ import { canAccessPage, getRoleLabel } from "~/utils/roles";
 import NotificationPopover from "~/components/layout/NotificationPopover.vue";
 
 const props = defineProps<{
+  personal?: boolean;
   user?: {
     name?: string;
     nama?: string;
@@ -141,6 +147,11 @@ const streakDays = computed(() => Number(dashboardStore.stats?.streak_days || 0)
 const displayRole = computed(() => getRoleLabel(role.value));
 const displayClass = computed(() => currentUser.value?.profile?.kelas || currentUser.value?.class_level || "");
 const profileSubtitle = computed(() => role.value === 2 && displayClass.value ? `${displayRole.value} · ${displayClass.value}` : displayRole.value);
+const router=useRouter()
+function back(){
+  if (typeof history.state?.back==='string' && history.state.back.startsWith('/')) router.back()
+  else navigateTo(route.path==='/showcase'?'/profile':'/dashboard')
+}
 async function handleLogout() {
   if (authStore.loggingOut) return;
   showProfileMenu.value = false;
@@ -157,3 +168,10 @@ onMounted(async () => {
   }
 });
 </script>
+<style scoped>
+header.personal{margin:auto;flex-wrap:nowrap;gap:.75rem;border-bottom:2px solid var(--learn-border);background:var(--learn-surface);padding-inline:max(1rem,calc((100vw - 992px)/2))}
+.back{display:grid;place-items:center;border-radius:12px;border:2px solid #151b45;color:#151b45;background:#ffc443;box-shadow:2px 2px #151b45;width:40px;height:40px}
+.back:hover{transform:translateY(-1px)}
+.back:active{box-shadow:none;transform:translate(2px,2px)}
+@media(max-width:550px){header.personal{padding:.6rem .7rem;gap:.3rem;min-height:68px}.personal nav{gap:.3rem}.personal :deep(.personal-search){display:contents}.personal :deep(.personal-search>button){display:none}.personal [aria-label="Buka menu profil"]{gap:.25rem;padding-left:0}}
+</style>
