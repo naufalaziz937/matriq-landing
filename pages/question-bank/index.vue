@@ -253,6 +253,7 @@ onMounted(async () => {
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" class="inline-flex items-center gap-2 rounded-2xl border border-soft-blue px-4 py-2.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low" @click="openCategories"><Tag class="h-4 w-4"/>Kategori/Topik</button>
         <BankAction v-if="Number(authStore.user?.role)===1" to="/duplicates">Tinjau duplikat</BankAction>
+        <BankAction v-if="Number(authStore.user?.role)===1" @click="navigateTo('/dashboard?action=import')">Import AI Soal</BankAction>
         <BankAction v-if="canAccessPage(authStore.user?.role, 'question.ai-import')" @click="showImport = true"><FileUp class="h-4 w-4" />Import Excel</BankAction>
         <BankAction v-if="canAccessPage(authStore.user?.role, 'question.create')" primary to="/question-bank/create"><Plus class="h-4 w-4" />Tambah Soal</BankAction>
       </div>

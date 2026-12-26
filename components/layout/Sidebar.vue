@@ -71,7 +71,7 @@
     </div>
 
     <!-- Bottom Mascot Illustration -->
-    <div class="relative px-0 pb-0 overflow-hidden pt-6">
+    <div v-if="Number(authStore.user?.role)!==1" class="relative px-0 pb-0 overflow-hidden pt-6">
       <!-- Floating handwritten message -->
       <div class="absolute top-3 left-6 -rotate-6 animate-pulse-subtle z-10 pointer-events-none">
         <p class="font-handwriting text-[19px] font-bold text-slate-700 leading-tight">
