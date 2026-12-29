@@ -1,5 +1,5 @@
 export default `
-@font-face{font-family:Jakarta;font-weight:200 800;font-display:swap;src:url(/fonts/plus-jakarta-sans-latin.woff2) format("woff2")}
+@font-face{font-family:Jakarta;font-weight:200 800;font-display:optional;src:url(/fonts/plus-jakarta-sans-latin.woff2) format("woff2")}
 *{box-sizing:border-box}
 html{--ink:#151b45;--paper:#fff9e9;--card:#fff;--link:#1742c6;--edge:#151b45;--dim:#404667;--accent:#ffc443;--mint:#78dcc2;--blue:#214ee0;background:var(--paper);color:var(--ink);font:500 17px/1.65 Jakarta,system-ui,sans-serif;overflow-wrap:anywhere}
 html.dark{--ink:#fff7de;--paper:#111630;--card:#1c244c;--dim:#d2dafb;--link:#92e9d3;--edge:#868fc0;color-scheme:dark}

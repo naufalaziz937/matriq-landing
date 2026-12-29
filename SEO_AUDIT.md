@@ -37,6 +37,8 @@ Lighthouse mobile melalui Brave, satu pengamatan per halaman pada production seb
 
 Setelah perubahan, Playwright membuka 92 URL pada 360 dan 1366 px tanpa JavaScript dan tanpa akses backend. Uji terpisah dengan JavaScript pada 375, 768, dan 1366 px memeriksa tema, keyboard dan tata letak. Beranda lokal mencatat CLS 0 di tiga ukuran. Total berkas untuk daftar kampus turun 72,3% tanpa mengubah gambar detail.
 
+Uji Preview pada lebar 375 px menemukan CLS 0,121 di daftar institut. Penundaan font 650 ms mereproduksi pergeseran tautan provinsi. Dengan font-display optional, browser mempertahankan font sistem saat Jakarta terlambat. Uji pembanding menghasilkan CLS 0. Font Jakarta tetap dipramuat.
+
 Lighthouse mendeteksi pemborosan gambar dan ukuran DOM di direktori. Prioritaskan pemantauan PTN sesudah rilis. Bandingkan p75 pengguna aktual dengan target LCP 2,5 detik, INP 200 ms, CLS 0,1 bila sampel mencukupi.
 
 ## Google dan Bing
