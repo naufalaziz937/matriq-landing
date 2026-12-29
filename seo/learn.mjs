@@ -1,3 +1,5 @@
+import glossary from './glossary.mjs'
+
 // Public worked examples are independent of the authenticated question bank.
 const source = '<a href="https://files.snpmb.id/web2027/Informasi%20SNPMB%202027.pdf#page=23">Informasi SNPMB 2027, halaman 23</a>'
 const reveal = (answer, label = 'Buka pembahasan') => `<details><summary>${label}</summary><p>${answer}</p></details>`
@@ -105,11 +107,12 @@ const materials = subjects.map(s => ({
 }))
 
 export default [
+  glossary,
   {
     path: '/materi-utbk', title: 'Materi UTBK 2027 dan 7 Subtes SNBT | Matriq',
     description: 'Pelajari empat subtes TPS dan tiga subtes Tes Literasi UTBK 2027. Pilih topik, coba soal, lalu periksa langkah penyelesaiannya.',
     heading: 'Materi UTBK-SNBT 2027', intro: 'Mulai dari satu subtes yang paling sering membuatmu ragu. Setiap materi dilengkapi contoh dan satu latihan lanjutan yang bisa kamu kerjakan tanpa akun.',
-    html: `<h2>Tes Potensi Skolastik</h2><p>Pilih latihan TPS untuk menilai argumen, memahami kosakata, menyunting kalimat, atau membandingkan bilangan.</p>${cards(subjects.slice(0, 4))}
+    html: `<p>Menemukan istilah yang belum familier? Cari artinya di <a href="/kamus-utbk">Kamus UTBK</a>.</p><h2>Tes Potensi Skolastik</h2><p>Pilih latihan TPS untuk menilai argumen, memahami kosakata, menyunting kalimat, atau membandingkan bilangan.</p>${cards(subjects.slice(0, 4))}
       <h2>Tes Literasi</h2><p>Temukan bukti dalam bacaan dan gunakan informasi untuk menjawab persoalan sehari-hari.</p>${cards(subjects.slice(4))}
       <h2>Apa yang berubah pada 2027?</h2><p>Pada <a href="https://files.snpmb.id/web2026/Paparan%20Informasi%20SNPMB%202026%20untuk%20Peluncuran.pdf#page=17">paparan SNPMB 2026</a>, peserta mengenal Literasi dalam Bahasa Indonesia. Paparan ${source} menggunakan nama Literasi Ilmu Pengetahuan. Totalnya 160 soal dalam 195 menit untuk seluruh tes.</p>
       <p><a href="/panduan-belajar">Rencana latihan satu minggu</a> · <a href="/bank-rumus">Kumpulan rumus</a> · <a href="/faq-utbk">Pertanyaan seputar UTBK</a></p>`
@@ -130,7 +133,7 @@ export default [
     description: 'Kumpulan rumus UTBK dengan contoh hitung dan batas pemakaian. Pelajari perubahan persen, rata-rata gabungan, peluang, dan kecepatan.',
     heading: 'Bank rumus UTBK', intro: 'Pilih rumus berdasarkan apa yang ditanyakan. Periksa satuan dan syaratnya sebelum memasukkan angka.',
     html: `<h2 id="persentase">Perubahan persentase</h2><p><a href="/materi-utbk/pengetahuan-kuantitatif#latihan">Ubah pecahan menjadi persen</a> atau <a href="/materi-utbk/penalaran-matematika#latihan">coba soal skala dan luas</a>.</p><p><strong>(nilai akhir − nilai awal) ÷ nilai awal × 100%</strong></p><p>Untuk harga awal yang positif, kenaikan dari Rp40.000 menjadi Rp50.000 setara dengan 10.000 ÷ 40.000 × 100% = 25%. Jika harga awal nol, rumus ini tidak berlaku.</p>
-    <h2>Rata-rata gabungan</h2><p><strong>Jumlah seluruh nilai ÷ jumlah seluruh peserta</strong></p><p>Tiga peserta rata-rata 80 dan dua peserta lain rata-rata 70. Rata-rata gabungan adalah (3 × 80 + 2 × 70) ÷ 5 = 76. Rata-rata sederhana dari 80 dan 70 mengabaikan ukuran kelompok.</p>
+    <p><a href="/kamus-utbk#angka">Bedakan persen dan poin persentase</a>.</p><h2>Rata-rata gabungan</h2><p><strong>Jumlah seluruh nilai ÷ jumlah seluruh peserta</strong></p><p>Tiga peserta rata-rata 80 dan dua peserta lain rata-rata 70. Rata-rata gabungan adalah (3 × 80 + 2 × 70) ÷ 5 = 76. Rata-rata sederhana dari 80 dan 70 mengabaikan ukuran kelompok.</p>
     <h2>Peluang satu kejadian</h2><p><strong>Banyak hasil yang memenuhi syarat ÷ banyak semua hasil</strong></p><p>Gunakan saat setiap hasil sama mungkin. Jika satu kelereng diambil secara acak dari tiga merah dan lima biru, peluang merah adalah 3/8.</p>
     <h2>Kelajuan rata-rata</h2><p><strong>Jarak total ÷ waktu total</strong></p><p>Sepeda menempuh 12 km dalam 45 menit. Ubah 45 menit menjadi 0,75 jam. Kelajuan rata-ratanya 12 ÷ 0,75 = 16 km/jam.</p>
     <p><a href="/materi-utbk/pengetahuan-kuantitatif">Latihan persentase</a> · <a href="/materi-utbk/penalaran-matematika">Latihan pemodelan biaya</a></p>`
@@ -165,6 +168,7 @@ export default [
     description: 'Cari tahu perbedaan UTBK dan SNBT, materi yang diuji, cara berlatih tanpa akun, serta cara mencari informasi kampus melalui Matriq.',
     heading: 'Pertanyaan seputar UTBK dan Matriq', intro: 'Gunakan panduan ini untuk memilih langkah belajar dan menemukan informasi resmi tentang seleksi.',
     html: `<h2>Tentang ujian</h2>
+    ${reveal('Mulai dari <a href="/kamus-utbk#argumen">arti premis dan syarat perlu</a>, lalu uji simpulan di <a href="/materi-utbk/penalaran-umum">Penalaran Umum</a>.', 'Bagaimana cara membaca istilah dalam soal penalaran?')}
     ${reveal('UTBK adalah ujian tulis berbasis komputer. SNBT adalah jalur seleksi nasional berdasarkan tes yang menggunakan hasil ujian tersebut. Untuk ketentuan pendaftaran, buka <a href="https://snpmb.id/utbk-snbt">portal SNPMB</a>.', 'Apa bedanya UTBK dan SNBT?')}
     ${reveal(`Menurut ${source}, ada 90 soal TPS dan 70 soal Tes Literasi. Lihat <a href="/materi-utbk">rincian ketujuh subtes</a> untuk menentukan urutan belajarmu.`, 'Berapa jumlah soal UTBK 2027?')}
     <h2>Belajar di Matriq</h2>

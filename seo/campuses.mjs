@@ -43,12 +43,12 @@ function related(c) {
 
 function profile(c) {
   const count = courses(c).length
-  const text = c.nama + ' (' + c.singkatan + ')'
+  const text = c.nama.length > 46 ? c.singkatan : c.nama + ' (' + c.singkatan + ')'
   return {
     path: route(c),
     heading: c.nama,
     title: c.singkatan + (c.jalur.length ? ' — Program studi dan jalur masuk' : ' — Program studi dan lokasi') + ' | Matriq',
-    description: text + ' di ' + place(c) + '. Lihat ' + count + ' nama program studi di Matriq dan bandingkan kampus terkait.',
+    description: text + ' di ' + place(c) + '. Lihat ' + count + ' nama program studi dan bandingkan kampus terkait.',
     intro: c.singkatan + ' · ' + c.jenis + (c.ptkn ? ' keagamaan negeri' : ' negeri') + ' · ' + place(c),
     lastmod: '2026-12-29',
     schema: {
