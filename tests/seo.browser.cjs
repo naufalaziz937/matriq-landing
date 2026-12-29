@@ -13,12 +13,12 @@ const base=process.argv[2]||'http://localhost:34217'
     new PerformanceObserver(entries=>{for(const entry of entries.getEntries())if(!entry.hadRecentInput)window.cls+=entry.value}).observe({type:'layout-shift',buffered:true})
     new PerformanceObserver(entries=>{window.lcp=entries.getEntries().at(-1).startTime}).observe({type:'largest-contentful-paint',buffered:true})
    })
-   for(const path of ['/','/','/materi-utbk','/quiz-kilat','/ptn','/ptn/universitas-indonesia','/bank-soal','/bank-rumus','/panduan-belajar']){
+   for(const path of ['/','/','/materi-utbk','/quiz-kilat','/ptn','/ptn/jenis-institut','/ptn/universitas-indonesia','/materi-utbk/pengetahuan-kuantitatif','/bank-soal','/bank-rumus','/panduan-belajar']){
     const res=await page.goto(base+path,{waitUntil:'load'})
     assert.equal(res.status(),200,path)
     await page.evaluate(()=>document.fonts.ready)
     await page.waitForTimeout(150)
-    const info=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelectorAll('h1').length,Array.from(document.images).every(i=>i.naturalWidth>0),window.cls,Math.round(window.lcp||0),Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd)])
+    const info=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelectorAll('h1').length,Array.from(document.images).every(i=>i.naturalWidth>0||(!i.complete&&i.loading==='lazy'&&i.getBoundingClientRect().top>=innerHeight)),window.cls,Math.round(window.lcp||0),Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd)])
     assert.deepEqual(info.slice(0,3),[0,1,true],path+' '+width+' '+info)
     assert(info[3]<=0.1,'CLS '+path+' '+info[3])
     if(path==='/'){

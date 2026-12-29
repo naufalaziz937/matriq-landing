@@ -19,14 +19,18 @@ const home = {
   html:`<h2>Mau mulai dari mana?</h2><div class="grid">${cards.map(([slug,label,desc])=>`<section class="card"><h3><a href="/${slug}">${label}</a></h3><p>${desc}</p></section>`).join('')}</div>
   <section class="panel"><h2>Coba satu soal dulu</h2><p>Harga buku turun 20%, lalu naik 20% dari harga diskon. Apakah harganya kembali seperti semula?</p>
   <details><summary>Lihat cara menghitungnya</summary><p>Misalkan harga awal Rp50.000. Setelah diskon, harganya Rp40.000. Kenaikan 20% dari Rp40.000 hanya Rp8.000. Harga akhirnya Rp48.000, atau 4% lebih murah daripada harga awal.</p></details>
-  <a href="/bank-rumus">Pelajari cara menghitung persentase →</a></section>`
+  <a href="/bank-rumus#persentase">Pelajari cara menghitung persentase →</a></section>`
 }
 home.description = home.intro
 const about = {
-  path:'/tentang-matriq', title:'Tentang Matriq dan cara belajar bersama teman',
+  path:'/tentang-matriq', lastmod:'2026-12-29', title:'Tentang Matriq dan cara belajar bersama teman',
   heading:'Tentang Matriq', intro:'Matriq membantu calon mahasiswa berlatih untuk UTBK-SNBT, mencatat hasil tryout, dan menyiapkan pilihan kampus secara gratis.',
   description:'Kenali cara memakai Matriq untuk belajar mandiri, membentuk kelas bersama teman, dan mengevaluasi hasil latihan UTBK.',
-  html:`<h2>Belajar mandiri</h2><p>Mulai dari <a href="/materi-utbk">materi per subtes</a>. Kerjakan contoh tanpa membuka pembahasan. Jika salah, tulis kembali langkah yang terlewat dan coba soal serupa esok hari.</p>
+  html:`<h2>Siapa yang menyusun contoh soal?</h2><p>Matriq menyediakan latihan mandiri. Acuan nama subtes dan jumlah soal adalah <a href="https://files.snpmb.id/web2027/Informasi%20SNPMB%202027.pdf#page=23">informasi SNPMB 2027</a>. Contoh publik disusun khusus untuk belajar, terpisah dari bank soal dalam akun.</p>
+  <p>Untuk memeriksa pembahasan, hitung kembali dengan cara lain atau cari kalimat yang mendukung simpulan. Jika menemukan kekeliruan, gunakan kanal Bantuan yang tersedia setelah <a href="/login">masuk</a>. Sertakan alamat halaman, potongan soal, dan langkah yang perlu diperiksa. Jangan kirim kata sandi atau data pribadi.</p>
+  <h2>Privasi dan penggunaan</h2><p>Kamu bisa membaca materi tanpa akun. Masuk untuk menyimpan progres. Saat membagikan pembahasan, gunakan tautan halaman publik agar riwayat belajar dan data akun tetap pribadi.</p>
+  <p>Halaman belajar publik mengirim tahap kunjungan dan metrik kecepatan ke Matriq tanpa menyertakan identitas akun, alamat halaman, atau cookie dalam laporan tersebut. Pengukuran ini dilewati saat sinyal Do Not Track aktif.</p>
+  <h2>Belajar mandiri</h2><p>Mulai dari <a href="/materi-utbk">materi per subtes</a>. Kerjakan contoh tanpa membuka pembahasan. Jika salah, tulis kembali langkah yang terlewat dan coba soal serupa esok hari.</p>
   <h2>Belajar bersama</h2><p>Setelah masuk, gunakan kelas untuk mengerjakan tugas bersama teman. Bahas alasan memilih jawaban, lalu bandingkan pendekatanmu dengan cara yang dipakai teman.</p>
   <h2>Menentukan tujuan</h2><p>Buka <a href="/ptn">direktori PTN</a> untuk melihat pilihan kampus. Gunakan hasil latihan sebagai bahan evaluasi. Matriq tidak menentukan kelulusan dan tidak mewakili panitia SNPMB.</p>`
 }
@@ -74,6 +78,7 @@ export function render(page, index) {
 <img width="448" height="448" fetchpriority="high" alt="" src="/mascot/duduk-bg-448.webp"></div>${html}`:
 `<article class="${path==='/ptn'?'wide':''}"><nav class="crumb" aria-label="Jejak halaman">${trail.map((p,i)=>i===trail.length-1?`<span aria-current="page">${esc(heading)}</span>`:`<a href="${p.path}">${i?esc(p.heading):'Beranda'}</a>`).join(' / ')}</nav>
 <h1>${esc(heading)}</h1><p class="lead">${esc(page.intro)}</p>${html}
+${page.lastmod && !path.startsWith('/ptn') ? '<p><small>Diperbarui <time datetime="'+esc(page.lastmod)+'">'+new Date(page.lastmod).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'UTC'})+'</time></small></p>' : ''}
 <div class="actions"><a href="/register" class="btn primary">Daftar gratis</a><a href="/panduan-belajar">Panduan belajar</a></div></article>`}</main>
 <footer><strong>Matriq</strong><a href="/tentang-matriq">Tentang Matriq</a><a href="/bank-rumus">Bank Rumus</a><a href="/panduan-belajar">Panduan belajar</a><a href="/faq-utbk">Tanya jawab</a></footer>
 <script>

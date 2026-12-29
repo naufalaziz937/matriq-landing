@@ -49,6 +49,8 @@ for (const [path,page] of pages) {
   if(path!=='/')assert.equal(graph[0].itemListElement.at(-1).item,origin+path)
   if(path.startsWith('/ptn/')&&!path.startsWith('/ptn/jenis-'))assert.equal(graph[1]['@type'],'CollegeOrUniversity')
   assert(Buffer.byteLength(html)<125000,path)
+  if(path.startsWith('/materi-utbk/'))assert(html.includes('id="latihan"')&&html.includes('Kesalahan yang sering terjadi'))
+  if(path==='/ptn')assert.equal(new Set(Array.from(html.matchAll(/src="(\/ptn-logos\/[^"]+)"/g),m=>m[1])).size,JSON.parse(read('seo/campuses.json')).length)
   assert(!/<img (?![^>]*alt=)/.test(html))
   for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+\.[a-z0-9]+)"/g))assets.add(src)
   const outgoing = new Set()

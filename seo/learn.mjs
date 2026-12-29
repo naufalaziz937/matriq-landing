@@ -75,10 +75,31 @@ const subjects = [
 ]
 const pathFor = subject => '/materi-utbk/' + subject.name.toLowerCase().replaceAll(' ', '-')
 const cards = list => `<div class="grid">${list.map(s => `<a class="card" href="${pathFor(s)}"><strong>${s.name}</strong><p>${s.count} soal · ${s.topic}</p></a>`).join('')}</div>`
+// Each extension teaches a second skill, with its own correction and next reading.
+const practice = {
+  'Penalaran Umum': ['Pola bilangan', 'Selisih banyak kursi pada empat baris adalah 3, 5, dan 7. Baris keempat berisi 28 kursi. Jika selisih terus bertambah dua, berapa isi baris kelima?', 'Selisih berikutnya 9, jadi ada 28 + 9 = 37 kursi. Cek mundur dengan mengurangi 9 dari 37.', 'Angka 9 menyatakan tambahan kursi. Jangan membacanya sebagai jumlah kursi satu baris.', 'Pengetahuan Kuantitatif'],
+  'Pengetahuan dan Pemahaman Umum': ['Makna kata dalam konteks', '“Taman itu menjadi paru-paru kota.” Apa yang ingin ditekankan penulis?', 'Penulis menekankan fungsi taman dalam menjaga kualitas udara. Coba ganti frasa itu dengan “ruang hijau yang membantu menjaga udara kota” dan baca ulang kalimatnya.', 'Arti pertama dalam kamus belum tentu cocok untuk ungkapan kiasan.', 'Pemahaman Bacaan dan Menulis'],
+  'Pemahaman Bacaan dan Menulis': ['Latihan konjungsi', 'Lengkapi dua kalimat ini. “Jembatan itu sedang diperbaiki. …, bus mengambil jalan memutar.” Pilih “Namun” atau “Oleh karena itu”.', 'Pilih “Oleh karena itu”. Perbaikan jembatan menjadi sebab dan perubahan rute menjadi akibat. Tanda koma mengikuti penghubung antarkalimat.', '“Namun” menyatakan pertentangan. Periksa hubungan kedua gagasan sebelum melihat tanda baca.', 'Pengetahuan dan Pemahaman Umum'],
+  'Pengetahuan Kuantitatif': ['Pecahan dan persentase', 'Tiga dari delapan petak kebun ditanami cabai. Jika tiap petak sama luas, berapa persen luas kebun yang ditanami cabai?', 'Bagian cabai adalah 3/8. Satu petak setara 12,5% sehingga tiga petak setara 37,5%. Cek dengan mengalikan 0,375 dan 8.', 'Membagi 3 dengan 5 membandingkan cabai dengan petak lain. Yang ditanyakan adalah bagian dari seluruh kebun.', 'Penalaran Matematika'],
+  'Literasi Ilmu Pengetahuan': ['Membaca hasil percobaan', 'Dua kelompok bibit tumbuh rata-rata 4 cm dan 6 cm dalam seminggu. Kelompok kedua mendapat lebih banyak air sekaligus cahaya. Bisakah selisih itu dikaitkan hanya dengan air?', 'Belum. Selisih 2 cm teramati, tetapi cahaya juga berbeda. Untuk menguji pengaruh air, samakan pencahayaan dan kondisi lain, lalu bedakan jumlah air.', 'Bedakan hasil pengamatan dari penjelasan sebabnya. Tandai semua faktor yang berubah.', 'Penalaran Umum'],
+  'Literasi Bahasa Inggris': ['Inference dari bukti teks', '“The hall was nearly empty at six. By seven, visitors were standing along the back wall because every seat was taken.” Apakah jumlah pengunjung bertambah?', 'Ya. Bandingkan “nearly empty” dengan “every seat was taken”. Adanya pengunjung yang berdiri memperkuat simpulan itu.', 'Teks tidak menyebut kapasitas aula. Jangan menyimpulkan jumlah pasti pengunjung.', 'Literasi Ilmu Pengetahuan'],
+  'Penalaran Matematika': ['Rasio dan skala', 'Pada denah berskala 1 : 200, panjang dan lebar taman adalah 4 cm dan 3 cm. Berapa luas taman sebenarnya?', 'Panjang sebenarnya 800 cm atau 8 m, lebarnya 600 cm atau 6 m. Luasnya 48 m². Cara lain, kalikan 12 cm² dengan 200² lalu bagi 10.000 untuk mengubah cm² ke m².', 'Faktor skala berlaku pada kedua sisi. Mengalikan luas dengan 200 sekali saja akan menghasilkan luas yang terlalu kecil.', 'Pengetahuan Kuantitatif']
+}
+
+function extension(subject) {
+  const [topic, task, answer, trap, next] = practice[subject.name]
+  const related = subjects.find(s => s.name === next)
+  const formulas = [subject.name, next].includes('Pengetahuan Kuantitatif')
+  return `<h2 id="latihan">${topic}</h2><p>${task}</p>${reveal(answer)}
+    <h3>Kesalahan yang sering terjadi</h3><p>${trap}</p>
+    <p>Lanjut ke <a href="${pathFor(related)}">${related.name}</a>${formulas ? ' · <a href="/bank-rumus">Rumus PK dan PM</a>' : ''} · <a href="/quiz-kilat">Coba Quiz Kilat</a></p>`
+}
 const materials = subjects.map(s => ({
+  lastmod:'2026-12-29',
   path: pathFor(s), title: `${s.name} UTBK 2027 | Matriq`, description: s.intro, heading: s.name, intro: s.intro,
   html: `<h2>${s.topic}</h2><p>${s.method}</p><h2>Contoh soal</h2><p>${s.question}</p>${reveal(s.answer)}
     <h2>Coba sendiri</h2><p>${s.retry}</p>${reveal(s.check, 'Periksa jawabanmu')}
+    ${extension(s)}
     <p>Subtes ini mencakup ${s.count} soal menurut ${source}. Contoh di sini merupakan latihan buatan Matriq.</p>
     <p><a href="/materi-utbk">Semua subtes</a> · <a href="/bank-soal">Latihan campuran</a> · <a href="/panduan-belajar">Susun jadwal belajar</a></p>`
 }))
@@ -95,7 +116,7 @@ export default [
   },
   ...materials,
   {
-    path: '/panduan-belajar', title: 'Cara Belajar UTBK 2027 dalam Siklus 7 Hari | Matriq',
+    path: '/panduan-belajar', title: 'Belajar UTBK 2027 dari Nol dalam 7 Hari | Matriq',
     description: 'Susun jadwal belajar UTBK 2027 dengan sesi 30 menit, catatan kesalahan, latihan campuran, dan evaluasi mingguan yang bisa kamu ulang.',
     heading: 'Panduan belajar UTBK selama satu minggu', intro: 'Siapkan setengah jam sehari dan satu lembar catatan. Target minggu pertama adalah mengetahui langkah mana yang perlu kamu perbaiki.',
     html: `<h2>Hari 1 dan 2 · Petakan kesulitan</h2><p>Kerjakan contoh di <a href="/materi-utbk">empat subtes TPS</a> pada hari pertama dan tiga subtes literasi pada hari kedua. Tandai jawaban yang kamu tebak, meskipun ternyata benar.</p>
@@ -108,7 +129,7 @@ export default [
     path: '/bank-rumus', title: 'Bank Rumus UTBK untuk PK dan PM | Matriq',
     description: 'Kumpulan rumus UTBK dengan contoh hitung dan batas pemakaian. Pelajari perubahan persen, rata-rata gabungan, peluang, dan kecepatan.',
     heading: 'Bank rumus UTBK', intro: 'Pilih rumus berdasarkan apa yang ditanyakan. Periksa satuan dan syaratnya sebelum memasukkan angka.',
-    html: `<h2>Perubahan persentase</h2><p><strong>(nilai akhir − nilai awal) ÷ nilai awal × 100%</strong></p><p>Untuk harga awal yang positif, kenaikan dari Rp40.000 menjadi Rp50.000 setara dengan 10.000 ÷ 40.000 × 100% = 25%. Jika harga awal nol, rumus ini tidak berlaku.</p>
+    html: `<h2 id="persentase">Perubahan persentase</h2><p><a href="/materi-utbk/pengetahuan-kuantitatif#latihan">Ubah pecahan menjadi persen</a> atau <a href="/materi-utbk/penalaran-matematika#latihan">coba soal skala dan luas</a>.</p><p><strong>(nilai akhir − nilai awal) ÷ nilai awal × 100%</strong></p><p>Untuk harga awal yang positif, kenaikan dari Rp40.000 menjadi Rp50.000 setara dengan 10.000 ÷ 40.000 × 100% = 25%. Jika harga awal nol, rumus ini tidak berlaku.</p>
     <h2>Rata-rata gabungan</h2><p><strong>Jumlah seluruh nilai ÷ jumlah seluruh peserta</strong></p><p>Tiga peserta rata-rata 80 dan dua peserta lain rata-rata 70. Rata-rata gabungan adalah (3 × 80 + 2 × 70) ÷ 5 = 76. Rata-rata sederhana dari 80 dan 70 mengabaikan ukuran kelompok.</p>
     <h2>Peluang satu kejadian</h2><p><strong>Banyak hasil yang memenuhi syarat ÷ banyak semua hasil</strong></p><p>Gunakan saat setiap hasil sama mungkin. Jika satu kelereng diambil secara acak dari tiga merah dan lima biru, peluang merah adalah 3/8.</p>
     <h2>Kelajuan rata-rata</h2><p><strong>Jarak total ÷ waktu total</strong></p><p>Sepeda menempuh 12 km dalam 45 menit. Ubah 45 menit menjadi 0,75 jam. Kelajuan rata-ratanya 12 ÷ 0,75 = 16 km/jam.</p>
@@ -118,7 +139,7 @@ export default [
     path: '/bank-soal', title: 'Bank Soal UTBK 2027 dan Pembahasan Gratis | Matriq',
     description: 'Coba latihan soal SNBT gratis untuk logika, penyuntingan kalimat, dan matematika. Buka pembahasan setelah menjawab lalu pilih materi lanjutan.',
     heading: 'Latihan soal UTBK 2027', intro: 'Kerjakan tiga contoh orisinal Matriq ini di kertas. Tulis alasanmu sebelum membuka pembahasan agar kamu bisa membedakan jawaban yang dipahami dari tebakan.',
-    html: `<h2>1. Menilai simpulan</h2><p>Hanya peserta yang membawa kartu yang boleh masuk. Nia membawa kartu. Apakah Nia pasti boleh masuk?</p>
+    html: `<p>Pilih topik untuk berlatih lebih jauh. <a href="/materi-utbk/penalaran-umum">Simpulan logis</a> · <a href="/materi-utbk/pemahaman-bacaan-dan-menulis#latihan">Konjungsi</a> · <a href="/materi-utbk/literasi-bahasa-inggris#latihan">Inferensi bahasa Inggris</a></p><h2>1. Menilai simpulan</h2><p>Hanya peserta yang membawa kartu yang boleh masuk. Nia membawa kartu. Apakah Nia pasti boleh masuk?</p>
     ${reveal('Belum tentu. Membawa kartu merupakan syarat yang harus dipenuhi. Aturan tidak mengatakan bahwa itu satu-satunya syarat. Pelajari <a href="/materi-utbk/penalaran-umum">cara menguji simpulan</a>.')}
     <h2>2. Menyunting kalimat</h2><p>Perbaiki kalimat “Para peserta-peserta diminta untuk segera berkumpul di aula” dengan menghilangkan penanda jamak yang berulang.</p>
     ${reveal('“Para peserta diminta untuk segera berkumpul di aula.” Kata para sudah menyatakan jamak. Kamu juga bisa menghapus para dan mempertahankan peserta-peserta. Coba <a href="/materi-utbk/pemahaman-bacaan-dan-menulis">latihan penyuntingan</a> berikutnya.')}
