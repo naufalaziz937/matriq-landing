@@ -6,6 +6,8 @@ const byName = (a, b) => a.localeCompare(b, 'id')
 const provinces = [...new Set(rows.map(c => c.provinsi))].sort(byName)
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+const logo = (c, size = 32) => '<img class="ptn-logo" src="/ptn-logos/' + escape(c.slug) +
+  '.webp" width="' + size + '" height="' + size + '" alt="" loading="lazy" decoding="async">'
 const route = c => '/ptn/' + c.slug
 const place = c => c.kota + ', ' + c.provinsi
 const region = p => p.toLowerCase().replace(/[^a-z0-9]+/g, '-')
@@ -40,13 +42,13 @@ function profile(c) {
     title: c.singkatan + (c.jalur.length ? ' — Program studi dan jalur masuk' : ' — Program studi dan lokasi') + ' | Matriq',
     description: text + ' di ' + place(c) + '. Lihat ' + count + ' nama program studi di Matriq dan bandingkan kampus terkait.',
     intro: c.singkatan + ' · ' + c.jenis + (c.ptkn ? ' keagamaan negeri' : ' negeri') + ' · ' + place(c),
-    lastmod: c.verifikasi,
+    lastmod: '2026-12-29',
     schema: {
       '@type':'CollegeOrUniversity', name:c.nama, alternateName:c.singkatan,
       address:{ '@type':'PostalAddress', addressLocality:c.kota, addressRegion:c.provinsi, addressCountry:'ID' },
       ...(c.website ? { url:c.website } : {})
     },
-    html: '<h2>Jalur masuk ' + escape(c.singkatan) + '</h2><p>' + admissions(c) + '</p>' +
+    html: logo(c,80) + '<h2>Jalur masuk ' + escape(c.singkatan) + '</h2><p>' + admissions(c) + '</p>' +
       (c.jalur.length ? '<p>Cocokkan tahun seleksi dan syarat tiap prodi dengan pengumuman kampus. Jalur yang tercatat bisa berubah pada periode berikutnya.</p>' :
         '<p>Periksa pengumuman penerimaan mahasiswa baru di situs kampus untuk mengetahui jalur dan jadwal seleksi tiap program studi.</p>') +
       '<p>' + site(c) + '</p>' +
@@ -68,20 +70,56 @@ function entry(c) {
     admissions(c) + (sources ? '<br>' + sources : '') + '</p></details>'
 }
 
+const islands = {
+  Sumatra: /Aceh|Sumatera|Riau|Bangka|Lampung|Jambi|Bengkulu/,
+  Jawa: /Jawa|Jakarta|Banten|Yogyakarta/,
+  Kalimantan: /Kalimantan/,
+  Sulawesi: /Sulawesi|Gorontalo/,
+  'Bali dan Nusa Tenggara': /Bali|Nusa Tenggara/,
+  Maluku: /Maluku/,
+  Papua: /Papua/
+}
+const islandLinks = Object.entries(islands).map(([name, pattern]) =>
+  '<details><summary>' + name + '</summary><p>' +
+  provinces.filter(p => pattern.test(p)).map(p => link('#' + region(p), p)).join(' · ') +
+  '</p></details>').join('')
+
+const groups = [
+  ['universitas','Universitas negeri', c => c.jenis === 'Universitas'],
+  ['institut','Institut negeri', c => c.jenis === 'Institut'],
+  ['politeknik','Politeknik negeri', c => c.jenis === 'Politeknik'],
+  ['keagamaan','Perguruan tinggi keagamaan negeri', c => c.ptkn]
+].map(([slug, label, matches]) => {
+  const items = rows.filter(matches)
+  const locations = [...new Set(items.map(c => c.provinsi))].sort(byName)
+  return {
+    path: '/ptn/jenis-' + slug, heading: label + ' di Indonesia',
+    title: label + ' per provinsi | Matriq',
+    description: 'Bandingkan ' + items.length + ' ' + label.toLowerCase() + ' di ' + locations.length +
+      ' provinsi. Cari lokasi kampus, lalu cek pilihan program dan sumber penerimaannya.',
+    intro: 'Katalog Matriq mencatat ' + items.length + ' kampus dalam kelompok ini. Pilih provinsi untuk membandingkan kota dan jalur penerimaan yang tersedia.',
+    html: '<nav aria-label="Provinsi"><p>' + locations.map(p => link('#' + region(p), p)).join(' · ') + '</p></nav>' +
+      locations.map(p => '<h2 id="' + region(p) + '">' + escape(p) + '</h2>' +
+        list(items.filter(c => c.provinsi === p).map(c => (profiles.includes(c) ? link(route(c), c.nama) : escape(c.nama)) +
+          ' · ' + escape(c.kota) + '<br>' + admissions(c) + (c.website ? ' · ' + site(c) : ''))) +
+        '<p>' + link('/ptn#' + region(p), 'Semua jenis PTN di ' + p) + '</p>').join('')
+  }
+})
+
 const directory = {
   path: '/ptn',
   title: 'Daftar PTN di Indonesia menurut provinsi | Matriq',
   heading: 'Daftar PTN di Indonesia',
   description: 'Temukan ' + rows.length + ' perguruan tinggi negeri di ' + provinces.length + ' provinsi. Cek lokasi, situs kampus, informasi seleksi dan pilihan prodi yang tercatat di Matriq.',
   intro: 'Pilih provinsi atau gunakan fitur cari di browser untuk menemukan kampus berdasarkan singkatan, kota, atau nama lengkap.',
-  lastmod: rows.map(c => c.verifikasi).sort().at(-1),
+  lastmod: '2026-12-29',
   html: '<p>Katalog ini memuat universitas, institut, politeknik dan sekolah tinggi negeri, termasuk perguruan tinggi keagamaan. Sekolah kedinasan tidak termasuk.</p>' +
     '<p>Buka nama kampus untuk melihat jalur masuk yang tercatat. Untuk ' + profiles.length + ' kampus dengan data prodi, tautan mengarah ke halaman perbandingan program studi.</p>' +
-    '<nav aria-label="Pilih provinsi"><p>' + provinces.map(p => link('#' + region(p), p)).join(' · ') + '</p></nav>' +
+    '<h2>Jenis kampus</h2><p>' + groups.map(g => link(g.path,g.heading)).join(' · ') + '</p><h2>Pulau dan provinsi</h2>' + islandLinks +
     provinces.map(p => '<h2 id="' + region(p) + '">' + escape(p) + '</h2>' +
-      list(rows.filter(c => c.provinsi === p).map(entry))).join('') +
+      list(rows.filter(c => c.provinsi === p).map(c => '<div class="ptn-row">' + logo(c) + '<div>' + entry(c) + '</div></div>'))).join('') +
     '<h2>Tentang direktori</h2><p>Sumber perguruan tinggi ' + source(rows[0].sumber[0]) +
     '. Verifikasi terakhir pada ' + date(rows.map(c => c.verifikasi).sort().at(-1)) +
     '. Periksa kembali persyaratan seleksi untuk tahun tujuanmu di situs resmi masing-masing kampus.</p>' + cta
 }
-export default [directory, ...profiles.map(profile)]
+export default [directory, ...groups, ...profiles.map(profile)]

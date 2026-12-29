@@ -47,7 +47,7 @@ for (const [path,page] of pages) {
   }
   assert(graph.every(x=>x['@type']))
   if(path!=='/')assert.equal(graph[0].itemListElement.at(-1).item,origin+path)
-  if(path.startsWith('/ptn/'))assert.equal(graph[1]['@type'],'CollegeOrUniversity')
+  if(path.startsWith('/ptn/')&&!path.startsWith('/ptn/jenis-'))assert.equal(graph[1]['@type'],'CollegeOrUniversity')
   assert(Buffer.byteLength(html)<125000,path)
   assert(!/<img (?![^>]*alt=)/.test(html))
   for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+\.[a-z0-9]+)"/g))assets.add(src)

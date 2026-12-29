@@ -16,6 +16,10 @@ header{border-bottom:2px solid var(--edge)}
 header a,.btn{text-decoration:none}
 header nav a:hover,footer a:hover{text-decoration:underline}
 .brand{font-size:1.5rem;font-weight:800;letter-spacing:-.06em;gap:.45rem;color:var(--ink)}
+.ptn-row{display:flex;align-items:flex-start;gap:.65rem;margin:.75rem 0}
+.ptn-row>div{min-width:0;flex:1}
+.ptn-row details{margin:0}
+img.ptn-logo{flex:none;object-fit:contain;aspect-ratio:1;height:auto;background:white;padding:3px;border-radius:8px}
 .brand img{border-radius:12px}
 .btn,button{display:inline-flex;align-items:center;justify-content:center;font:800 1rem/1.3 Jakarta,sans-serif;color:#151b45;background:var(--accent);border:2px solid #151b45;box-shadow:3px 4px #151b45;border-radius:14px;padding:.8rem 1.15rem}
 button{padding:.65rem;background:var(--mint);min-width:44px;min-height:44px}
