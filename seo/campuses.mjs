@@ -1,5 +1,13 @@
 import rows from './campuses.json' with { type: 'json' }
 
+// Public institutional sites verified separately from the admissions catalogue.
+const institutions = {
+  'institut-agama-hindu-negeri-gde-pudja-mataram': 'https://gdepudja.ac.id/',
+  'politeknik-pariwisata-nhi-bandung': 'https://poltekpar-nhi.ac.id/',
+  'sekolah-tinggi-agama-hindu-negeri-jawa-dwipa-klaten-jawa-tengah': 'https://stahnjapa.ac.id/'
+}
+for (const row of rows) row.website ||= institutions[row.slug]
+
 // No automatic publication of bare directory records as standalone pages.
 const profiles = rows.filter(c => c.prodi.length || c.um?.length)
 const byName = (a, b) => a.localeCompare(b, 'id')

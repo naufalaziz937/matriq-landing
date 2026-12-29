@@ -75,7 +75,7 @@ export function render(page, index) {
 <div class="actions"><button type="button" aria-label="Mode gelap" id="mode">◐</button><a class="btn" id="login" href="/login">Masuk</a></div></header>
 <main id="isi">${root?`<div class="hero"><div><span class="label">PERSIAPAN 2027</span><h1>${heading}</h1><p class="lead">${esc(page.intro)}</p>
 <div class="actions"><a href="/register" class="btn primary">Mulai belajar gratis</a><a href="/bank-soal">Coba contoh soal →</a></div></div>
-<img width="448" height="448" fetchpriority="high" alt="" src="/mascot/duduk-bg-448.webp"></div>${html}`:
+<img width="448" height="448" fetchpriority="high" alt="" srcset="/mascot/duduk-bg-320.webp 320w, /mascot/duduk-bg-448.webp 448w" sizes="(max-width:840px) 290px, 448px" src="/mascot/duduk-bg-448.webp"></div>${html}`:
 `<article class="${path==='/ptn'?'wide':''}"><nav class="crumb" aria-label="Jejak halaman">${trail.map((p,i)=>i===trail.length-1?`<span aria-current="page">${esc(heading)}</span>`:`<a href="${p.path}">${i?esc(p.heading):'Beranda'}</a>`).join(' / ')}</nav>
 <h1>${esc(heading)}</h1><p class="lead">${esc(page.intro)}</p>${html}
 ${page.lastmod && !path.startsWith('/ptn') ? '<p><small>Diperbarui <time datetime="'+esc(page.lastmod)+'">'+new Date(page.lastmod).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'UTC'})+'</time></small></p>' : ''}

@@ -16,6 +16,7 @@ header{border-bottom:2px solid var(--edge)}
 header a,.btn{text-decoration:none}
 header nav a:hover,footer a:hover{text-decoration:underline}
 .brand{font-size:1.5rem;font-weight:800;letter-spacing:-.06em;gap:.45rem;color:var(--ink)}
+@media screen{.hero~.panel{content-visibility:auto;contain-intrinsic-height:auto 300px}}
 .ptn-row{display:flex;align-items:flex-start;gap:.65rem;margin:.75rem 0}
 .ptn-row>div{min-width:0;flex:1}
 .ptn-row details{margin:0}

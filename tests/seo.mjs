@@ -14,7 +14,7 @@ assert(og.length<400000)
 assert.equal(pages.size,learn.length+campuses.length+2)
 assert.deepEqual(Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g),m=>m[1]),Array.from(pages.keys(),path=>origin+path))
 assert(robots.includes('Sitemap: '+origin+'/sitemap.xml')&&!/disallow:/i.test(robots))
-const assets = new Set(['/favicon.ico','/favicon.svg','/icon-192.png','/matriq-og.png','/manifest.webmanifest',google])
+const assets = new Set(['/mascot/duduk-bg-320.webp','/favicon.ico','/favicon.svg','/icon-192.png','/matriq-og.png','/manifest.webmanifest',google])
 const links = new Map(), titles = new Set(), descriptions = new Set()
 for (const [path,page] of pages) {
   const html = render(page,true)
@@ -73,7 +73,10 @@ console.log('PASS metadata, JSON-LD, sitemap, links, assets, budget and verifica
 const base=process.argv[2]
 if(base){
   const request=async path=>fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(30000)})
-  for(const path of [...assets,'/robots.txt','/sitemap.xml','/matriq-vitals.js']){
+  const files=[...assets,'/robots.txt','/sitemap.xml','/matriq-vitals.js']
+  await Promise.all(Array.from({length:4},async()=>{
+   while(files.length){
+    const path=files.shift()
     const res=await request(path)
     assert.equal(res.status,200,path)
     const body=Buffer.from(await res.arrayBuffer())
@@ -82,6 +85,7 @@ if(base){
     if(path==='/sitemap.xml')assert.equal(body.toString().trim(),sitemap.trim())
     if(/\.(png|svg|ico|webp)$/.test(path))assert(res.headers.get('content-type').startsWith('image/'),path)
   }
+  }))
   const queue=Array.from(seen)
   await Promise.all(Array.from({length:4},async()=>{
     while(queue.length){
