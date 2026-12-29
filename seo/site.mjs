@@ -13,9 +13,9 @@ const cards = [
   ['ptn','Daftar PTN','Bandingkan pilihan kampus dan cek jalur masuk dari sumber resmi.']
 ]
 const home = {
-  path:'/', title:'Matriq — Platform Belajar UTBK-SNBT Gratis',
+  path:'/', title:'Matriq — Belajar UTBK 2027 Gratis, Latihan Soal dan Quiz Kilat',
   heading:'Belajar UTBK-SNBT <mark>gratis</mark>',
-  intro:'Latihan soal, main Quiz Kilat, dan pelajari bank rumus bersama Matriq. Mulai dari satu soal hari ini, lalu pantau kemajuanmu bersama teman.',
+  intro:'Belajar untuk UTBK-SNBT 2027 bersama Matriq. Coba soal dari tujuh subtes, baca pembahasannya, lalu uji pemahamanmu lewat Quiz Kilat.',
   html:`<h2>Mau mulai dari mana?</h2><div class="grid">${cards.map(([slug,label,desc])=>`<section class="card"><h3><a href="/${slug}">${label}</a></h3><p>${desc}</p></section>`).join('')}</div>
   <section class="panel"><h2>Coba satu soal dulu</h2><p>Harga buku turun 20%, lalu naik 20% dari harga diskon. Apakah harganya kembali seperti semula?</p>
   <details><summary>Lihat cara menghitungnya</summary><p>Misalkan harga awal Rp50.000. Setelah diskon, harganya Rp40.000. Kenaikan 20% dari Rp40.000 hanya Rp8.000. Harga akhirnya Rp48.000, atau 4% lebih murah daripada harga awal.</p></details>
@@ -50,14 +50,14 @@ export function render(page, index) {
   const trail = [home,parent,page].filter((p,i,a)=>p&&a.indexOf(p)===i)
   const graph = root ? [
     {'@type':'Organization','@id':origin+'/#org',name,url,logo:origin+'/icon-512.png'},
-    {'@type':'WebSite',name,url,inLanguage:'id-ID',publisher:{'@id':origin+'/#org'}},
-    {'@type':'WebApplication',name,url,applicationCategory:'EducationalApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:0,priceCurrency:'IDR'},description:page.description}
+    {'@type':'WebSite','@id':origin+'/#website',name,alternateName:'Matriq UTBK',url,inLanguage:'id-ID',publisher:{'@id':origin+'/#org'}},
+    {'@type':'WebApplication','@id':origin+'/#app',publisher:{'@id':origin+'/#org'},name,url,applicationCategory:'EducationalApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:0,priceCurrency:'IDR'},description:page.description}
   ] : [
     {'@type':'BreadcrumbList',itemListElement:trail.map((p,i)=>({'@type':'ListItem',position:i+1,name:i?p.heading:'Beranda',item:origin+p.path}))},
     page.schema || {'@type':path==='/panduan-belajar'||path.startsWith('/materi-utbk/')?'Article':'WebPage',headline:heading,name:heading,url,inLanguage:'id-ID',description:page.description}
   ]
   return `<!doctype html><html lang="id-ID"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
+<meta name="application-name" content="Matriq"><title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
 <link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:locale" content="id_ID"><meta property="og:site_name" content="Matriq"><meta property="og:type" content="website">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/matriq-og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Matriq • Belajar UTBK-SNBT gratis">

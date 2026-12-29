@@ -30,6 +30,21 @@ for (const [path,page] of pages) {
     set.add(value)
   }
   const graph=JSON.parse(html.match(/application\/ld\+json">([^<]+)</)[1])['@graph']
+  assert.equal(html.match(/rel="canonical"/g)?.length,1)
+  assert(html.includes('property="og:site_name" content="Matriq"'))
+  const sites=graph.filter(x=>x['@type']==='WebSite')
+  assert.equal(sites.length,path==='/'?1:0)
+  if(path==='/'){
+    const site=sites[0]
+    assert.equal(site.name,'Matriq')
+    assert.equal(site.alternateName,'Matriq UTBK')
+    assert.equal(site['@id'],origin+'/#website')
+    assert.equal(site.url,origin+'/')
+    const org=graph.find(x=>x['@id']===site.publisher['@id'])
+    assert.equal(org.name,site.name)
+    assets.add(new URL(org.logo).pathname)
+    assert.equal(JSON.parse(read('public/manifest.webmanifest')).name,site.name)
+  }
   assert(graph.every(x=>x['@type']))
   if(path!=='/')assert.equal(graph[0].itemListElement.at(-1).item,origin+path)
   if(path.startsWith('/ptn/'))assert.equal(graph[1]['@type'],'CollegeOrUniversity')
