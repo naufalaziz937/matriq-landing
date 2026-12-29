@@ -52,6 +52,8 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     rustPreview: false,
+    googleSiteVerification: '',
+    bingSiteVerification: '',
     public: {
       searchProduction: process.env.VERCEL_ENV === 'production' && process.env.VERCEL_GIT_COMMIT_REF === 'main',
       rustBranchPreview,

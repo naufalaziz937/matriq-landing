@@ -45,7 +45,16 @@ Allow: /
 Sitemap: ${origin}/sitemap.xml
 `
 
-export function render(page, index) {
+function verificationTags(config) {
+  const entries = [
+    ['google-site-verification', config.googleSiteVerification],
+    ['msvalidate.01', config.bingSiteVerification]
+  ]
+  return entries.filter(([,value]) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,256}$/.test(value))
+    .map(([key,value]) => '<meta name="' + key + '" content="' + esc(value) + '">').join('')
+}
+
+export function render(page, index, verification = {}) {
   const {path,heading,html} = page
   const url = origin + path
   const title = esc(page.title), desc = esc(page.description)
@@ -61,7 +70,7 @@ export function render(page, index) {
     page.schema || {'@type':path==='/panduan-belajar'||path.startsWith('/materi-utbk/')?'Article':'WebPage',headline:heading,name:heading,url,inLanguage:'id-ID',description:page.description}
   ]
   return `<!doctype html><html lang="id-ID"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="application-name" content="Matriq"><title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
+${root && index ? verificationTags(verification) : ''}<meta name="application-name" content="Matriq"><title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
 <link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:locale" content="id_ID"><meta property="og:site_name" content="Matriq"><meta property="og:type" content="website">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/matriq-og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Matriq • Belajar UTBK-SNBT gratis">

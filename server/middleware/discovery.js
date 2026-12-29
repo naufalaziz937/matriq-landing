@@ -3,7 +3,8 @@ import { pages, render, robots, sitemap, origin } from '../../seo/site.mjs'
 export default defineEventHandler(event => {
   const { pathname, search } = getRequestURL(event)
   const host = getRequestHeader(event, 'host')?.toLowerCase()
-  const production = 'https://' + host === origin && useRuntimeConfig(event).public.searchProduction
+  const config = useRuntimeConfig(event)
+  const production = 'https://' + host === origin && config.public.searchProduction === true
   const read = ['GET','HEAD'].includes(event.method)
   if (read && (pathname === '/robots.txt' || pathname === '/sitemap.xml')) {
     const xml = pathname === '/sitemap.xml'
@@ -19,9 +20,12 @@ export default defineEventHandler(event => {
     setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
     if (production) setHeader(event, 'Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=60')
     else setHeader(event, 'X-Robots-Tag', 'noindex, follow')
-    return render(page, production)
+    return render(page, production, {
+      googleSiteVerification: config.googleSiteVerification,
+      bingSiteVerification: config.bingSiteVerification
+    })
   }
-  if (!pathname.startsWith('/_nuxt/') && !pathname.match(/\.(?:png|ico|svg|webp|woff2|css|js)$/i)) {
+  if (pathname.startsWith('/api/') || (!pathname.startsWith('/_nuxt/') && !pathname.match(/\.(?:png|ico|svg|webp|woff2|css|js)$/i))) {
     setHeader(event, 'X-Robots-Tag', 'noindex, noarchive')
   }
 })

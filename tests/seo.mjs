@@ -8,6 +8,18 @@ import campuses from '../seo/campuses.mjs'
 const google = '/google4d62592fd84e9b77.html'
 const verification = read('public'+google)
 assert.equal(createHash('sha256').update(verification).digest('hex'),'2a943591d5805f2685b4c67964bbca9976775207fa641d23fa2aa70a7c629587')
+const ownership = {
+  googleSiteVerification: process.env.NUXT_GOOGLE_SITE_VERIFICATION,
+  bingSiteVerification: process.env.NUXT_BING_SITE_VERIFICATION
+}
+const root = pages.get('/')
+const verificationPattern = /name="(?:google-site-verification|msvalidate\.01)"/g
+for(const html of [render(root,false,ownership),render(pages.get('/bank-soal'),true,ownership),
+  render(root,true,{googleSiteVerification:'<meta>',bingSiteVerification:'" onload="'})]){
+  assert.doesNotMatch(html,verificationPattern)
+}
+const tagCount=Object.values(ownership).filter(Boolean).length
+assert.equal(render(root,true,ownership).match(verificationPattern)?.length||0,tagCount)
 const og = read('public/matriq-og.png')
 assert.deepEqual([og.readUInt32BE(16),og.readUInt32BE(20)],[1200,630])
 assert(og.length<400000)
