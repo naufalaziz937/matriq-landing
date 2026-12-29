@@ -14,7 +14,7 @@ const byName = (a, b) => a.localeCompare(b, 'id')
 const provinces = [...new Set(rows.map(c => c.provinsi))].sort(byName)
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-const logo = (c, size = 32) => '<img class="ptn-logo" src="/ptn-logos/' + escape(c.slug) +
+const logo = (c, size = 32) => '<img class="ptn-logo" src="/ptn-logos/' + (size === 32 ? 's/' : '') + escape(c.slug) +
   '.webp" width="' + size + '" height="' + size + '" alt="" loading="lazy" decoding="async">'
 const route = c => '/ptn/' + c.slug
 const place = c => c.kota + ', ' + c.provinsi
@@ -125,7 +125,7 @@ const directory = {
     '<p>Buka nama kampus untuk melihat jalur masuk yang tercatat. Untuk ' + profiles.length + ' kampus dengan data prodi, tautan mengarah ke halaman perbandingan program studi.</p>' +
     '<h2>Jenis kampus</h2><p>' + groups.map(g => link(g.path,g.heading)).join(' · ') + '</p><h2>Pulau dan provinsi</h2>' + islandLinks +
     provinces.map(p => '<h2 id="' + region(p) + '">' + escape(p) + '</h2>' +
-      list(rows.filter(c => c.provinsi === p).map(c => '<div class="ptn-row">' + logo(c) + '<div>' + entry(c) + '</div></div>'))).join('') +
+      '<ul>' + rows.filter(c => c.provinsi === p).map(c => '<li class="ptn-row">' + logo(c) + '<div>' + entry(c) + '</div></li>').join('') + '</ul>').join('') +
     '<h2>Tentang direktori</h2><p>Sumber perguruan tinggi ' + source(rows[0].sumber[0]) +
     '. Verifikasi terakhir pada ' + date(rows.map(c => c.verifikasi).sort().at(-1)) +
     '. Periksa kembali persyaratan seleksi untuk tahun tujuanmu di situs resmi masing-masing kampus.</p>' + cta

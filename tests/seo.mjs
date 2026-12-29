@@ -34,6 +34,7 @@ for (const [path,page] of pages) {
   assert(!/^\/(admin|profile|users|api|dashboard|settings|login|register|classroom|inbox|history|quiz$)/.test(path))
   assert(html.includes('<html lang="id-ID">')&&html.includes('content="index,follow')&&!html.includes('noindex')&&!html.includes('undefined'),path)
   assert(render(page,false).includes('noindex,follow'))
+  assert(!/<h[34]>/.test(html.split('<h2')[0]),path)
   assert.equal(html.match(/<h1>/g)?.length,1,path)
   assert(html.includes('rel="canonical" href="'+origin+path+'"'))
   for(const key of ['og:title','og:description','og:image','og:url','twitter:card','twitter:image','description']) assert(html.includes('"'+key+'" content="'),key)
@@ -63,6 +64,8 @@ for (const [path,page] of pages) {
   assert(Buffer.byteLength(html)<125000,path)
   if(path.startsWith('/materi-utbk/'))assert(html.includes('id="latihan"')&&html.includes('Kesalahan yang sering terjadi'))
   if(path==='/ptn')assert.equal(new Set(Array.from(html.matchAll(/src="(\/ptn-logos\/[^"]+)"/g),m=>m[1])).size,JSON.parse(read('seo/campuses.json')).length)
+  if(path==='/ptn')assert(!/<img class="ptn-logo" src="(?!\/ptn-logos\/s\/)/.test(html))
+  if(path==='/kamus-utbk')assert.equal(html.match(/<dfn>/g)?.length,12)
   assert(!/<img (?![^>]*alt=)/.test(html))
   for(const [,src] of html.matchAll(/(?:src|href)="(\/[^"]+\.[a-z0-9]+)"/g))assets.add(src)
   const outgoing = new Set()
@@ -104,11 +107,17 @@ if(base){
       const path=queue.shift(),res=await request(path)
       assert.equal(res.status,200,path)
       const html=await res.text()
+      const entry=pages.get(path)
+      const expected=render(entry,base===origin)
+      for(const pattern of [/<title>.*?<\/title>/,/<meta name="description"[^>]*>/,/<meta property="og:url"[^>]*>/,/<script type="application\/ld\+json">[^<]+/]){
+        assert.equal(html.match(pattern)?.[0],expected.match(pattern)?.[0],path)
+      }
+      assert(html.includes('<main id="isi">')&&!html.includes('id="__nuxt"'),path)
       assert(html.includes('rel="canonical" href="'+origin+path+'"')&&html.includes('<h1>'),path)
       assert.equal(/noindex/i.test((res.headers.get('x-robots-tag')||'')+html),base!==origin,path)
     }
   }))
-  for(const path of ['/profile','/dashboard','/login','/register','/classroom','/users','/settings','/inbox','/api/profile']){
+  for(const path of ['/profile','/dashboard','/login','/register','/classroom','/users','/settings','/inbox','/student-progress','/reports','/api/profile']){
     const res=await request(path)
     assert(res.headers.get('x-robots-tag')?.includes('noindex'),path)
   }
