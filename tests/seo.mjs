@@ -50,11 +50,24 @@ for (const [path,page] of pages) {
   if(path==='/'){
     const site=sites[0]
     assert.equal(site.name,'Matriq')
-    assert.equal(site.alternateName,'Matriq UTBK')
+    assert.equal(site.alternateName,'Matriq Edu')
     assert.equal(site['@id'],origin+'/#website')
     assert.equal(site.url,origin+'/')
     const org=graph.find(x=>x['@id']===site.publisher['@id'])
+    assert.equal(graph.filter(x=>x['@type']==='Organization').length,1)
+    assert.equal(org['@type'],'Organization')
+    assert.equal(org.url,site.url)
     assert.equal(org.name,site.name)
+    assert.equal(org.alternateName,site.alternateName)
+    assert.equal(org.logo,origin+'/icon-512.png')
+    assert.match(html,/<h1>[^]*?di Matriq<\/h1>/)
+    assert(html.includes('class="label">Matriq Edu'))
+    assert(html.includes('name="application-name" content="Matriq"'))
+    assert(html.includes('rel="icon" href="/favicon.svg"'))
+    for(const size of [192,512]){
+      const icon=read('public/icon-'+size+'.png')
+      assert.deepEqual([icon.readUInt32BE(16),icon.readUInt32BE(20)],[size,size])
+    }
     assets.add(new URL(org.logo).pathname)
     assert.equal(JSON.parse(read('public/manifest.webmanifest')).name,site.name)
   }

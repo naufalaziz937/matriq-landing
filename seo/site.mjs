@@ -4,6 +4,7 @@ import style from './style.mjs'
 
 export const origin = 'https://matriqedu.vercel.app'
 const name = 'Matriq'
+const alternateName = 'Matriq Edu'
 const cards = [
   ['bank-soal','Bank Soal','Coba satu soal penalaran dan cek alasan di balik jawabannya.'],
   ['quiz-kilat','Quiz Kilat','Punya waktu sebentar? Uji satu konsep sebelum lanjut belajar.'],
@@ -14,8 +15,8 @@ const cards = [
 ]
 const home = {
   path:'/', title:'Matriq — Belajar UTBK 2027 Gratis, Latihan Soal dan Quiz Kilat',
-  heading:'Belajar UTBK-SNBT <mark>gratis</mark>',
-  intro:'Belajar untuk UTBK-SNBT 2027 bersama Matriq. Coba soal dari tujuh subtes, baca pembahasannya, lalu uji pemahamanmu lewat Quiz Kilat.',
+  heading:`Belajar UTBK <mark>gratis</mark> di ${name}`,
+  intro:'Coba soal dari tujuh subtes UTBK-SNBT 2027, baca pembahasannya, lalu uji pemahamanmu lewat Quiz Kilat.',
   html:`<h2>Mau mulai dari mana?</h2><div class="grid">${cards.map(([slug,label,desc])=>`<section class="card"><h3><a href="/${slug}">${label}</a></h3><p>${desc}</p></section>`).join('')}</div>
   <section class="panel"><h2>Coba satu soal dulu</h2><p>Harga buku turun 20%, lalu naik 20% dari harga diskon. Apakah harganya kembali seperti semula?</p>
   <details><summary>Lihat cara menghitungnya</summary><p>Misalkan harga awal Rp50.000. Setelah diskon, harganya Rp40.000. Kenaikan 20% dari Rp40.000 hanya Rp8.000. Harga akhirnya Rp48.000, atau 4% lebih murah daripada harga awal.</p></details>
@@ -62,27 +63,27 @@ export function render(page, index, verification = {}) {
   const parent = path.includes('/',1) ? pages.get('/'+path.split('/')[1]) : null
   const trail = [home,parent,page].filter((p,i,a)=>p&&a.indexOf(p)===i)
   const graph = root ? [
-    {'@type':'Organization','@id':origin+'/#org',name,url,logo:origin+'/icon-512.png'},
-    {'@type':'WebSite','@id':origin+'/#website',name,alternateName:'Matriq UTBK',url,inLanguage:'id-ID',publisher:{'@id':origin+'/#org'}},
+    {'@type':'Organization','@id':origin+'/#org',name,alternateName,url,logo:origin+'/icon-512.png'},
+    {'@type':'WebSite','@id':origin+'/#website',name,alternateName,url,inLanguage:'id-ID',publisher:{'@id':origin+'/#org'}},
     {'@type':'WebApplication','@id':origin+'/#app',publisher:{'@id':origin+'/#org'},name,url,applicationCategory:'EducationalApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:0,priceCurrency:'IDR'},description:page.description}
   ] : [
     {'@type':'BreadcrumbList',itemListElement:trail.map((p,i)=>({'@type':'ListItem',position:i+1,name:i?p.heading:'Beranda',item:origin+p.path}))},
     page.schema || {'@type':path==='/panduan-belajar'||path.startsWith('/materi-utbk/')?'Article':'WebPage',headline:heading,name:heading,url,inLanguage:'id-ID',description:page.description}
   ]
   return `<!doctype html><html lang="id-ID"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-${root && index ? verificationTags(verification) : ''}<meta name="application-name" content="Matriq"><title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
+${root && index ? verificationTags(verification) : ''}<meta name="application-name" content="${name}"><title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="${index?'index,follow,max-image-preview:large':'noindex,follow'}">
 <link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest">
-<meta property="og:locale" content="id_ID"><meta property="og:site_name" content="Matriq"><meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID"><meta property="og:site_name" content="${name}"><meta property="og:type" content="website">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/matriq-og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Matriq • Belajar UTBK-SNBT gratis">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${desc}"><meta name="twitter:image" content="${origin}/matriq-og.png">
 <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')}</script>
 <style>${style}header .actions{margin:0}.dark details{color:var(--ink)}</style>
 <script>try{const root=document.documentElement,p=localStorage.getItem('matriq-theme');root.classList.toggle('dark',p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));root.classList.toggle('sun',localStorage.getItem('matriq.cursor')!=='system')}catch{}</script></head>
-<body><a class="skip" href="#isi">Lewati ke isi</a><header><a href="/" class="brand"><img src="/icon-192.png" width="44" height="44" alt="">Matriq</a>
+<body><a class="skip" href="#isi">Lewati ke isi</a><header><a href="/" class="brand"><img src="/icon-192.png" width="44" height="44" alt="">${name}</a>
 <nav aria-label="Utama"><a href="/materi-utbk">Materi</a><a href="/bank-soal">Bank Soal</a><a href="/quiz-kilat">Quiz Kilat</a><a href="/ptn">Daftar PTN</a></nav>
 <div class="actions"><button type="button" aria-label="Mode gelap" id="mode">◐</button><a class="btn" id="login" href="/login">Masuk</a></div></header>
-<main id="isi">${root?`<div class="hero"><div><span class="label">PERSIAPAN 2027</span><h1>${heading}</h1><p class="lead">${esc(page.intro)}</p>
+<main id="isi">${root?`<div class="hero"><div><span class="label">${alternateName} · 2027</span><h1>${heading}</h1><p class="lead">${esc(page.intro)}</p>
 <div class="actions"><a href="/register" class="btn primary">Mulai belajar gratis</a><a href="/bank-soal">Coba contoh soal →</a></div></div>
 <img width="448" height="448" fetchpriority="high" alt="" srcset="/mascot/duduk-bg-320.webp 320w, /mascot/duduk-bg-448.webp 448w" sizes="(max-width:840px) 290px, 448px" src="/mascot/duduk-bg-448.webp"></div>${html}`:
 `<article class="${path==='/ptn'?'wide':''}"><nav class="crumb" aria-label="Jejak halaman">${trail.map((p,i)=>i===trail.length-1?`<span aria-current="page">${esc(heading)}</span>`:`<a href="${p.path}">${i?esc(p.heading):'Beranda'}</a>`).join(' / ')}</nav>
